@@ -4,6 +4,8 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
+  // Noraa Consulting. Naming it here means the site can't be published to another account by mistake.
+  "account_id": "4c18bf5d23385e15091d86e4205486ad",
   // Request logs stay off: they would record list ids and visitor addresses.
   "observability": { "enabled": false },
   "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },

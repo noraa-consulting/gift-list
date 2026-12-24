@@ -153,9 +153,10 @@ function wireDetails(form, save) {
 /* ---------- The foot of every page ---------- */
 const foot = html`<div class="wrap foot"><p>We can’t read your list. It’s scrambled on your device before it’s saved.</p>
   <details class="panel"><summary>How this site works, and why it’s different</summary><ul>
+    <li><b>Who runs this site.</b> Noraa Consulting. When we say “we”, that’s who we mean.</li>
     <li><b>Only people with the link can read a list.</b> Your browser scrambles everything before sending it to us. This is called encryption. What’s needed to unscramble it is in the link itself, in a part that browsers never send to websites. So we store your list, but we can’t read it.</li>
     <li><b>The link works like a house key.</b> Anyone who has it can open the list, so only send it to people you trust.</li>
-    <li><b>No sign-up, no ads, and nothing earned from what you buy.</b> Many wish list sites ask everyone to make an account, show ads, or get paid when someone buys through their links. Here, the links are exactly the ones that were pasted in.</li>
+    <li><b>No sign-up, no ads, and nothing earned from what you buy.</b> Many wish list sites ask everyone to make an account, show ads, or get paid when someone buys through their links. Here, the links are exactly the ones that were pasted in, and Noraa Consulting earns nothing from them.</li>
     <li><b>Pictures come straight from the shop.</b> We don’t keep them. The shop can tell that someone’s device looked at the product or its picture, but it isn’t told whose list it’s on.</li>
     <li><b>What can still be seen.</b> We can tell when a list is opened or changed and roughly how big it is, but not what it says. Cloudflare, the company that stores the lists for us, can also see visitors’ internet addresses, as with any website.</li>
   </ul></details></div>`
