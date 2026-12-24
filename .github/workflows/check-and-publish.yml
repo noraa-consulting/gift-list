@@ -1,0 +1,51 @@
+# Every change is checked. Changes to main are then published to the live site, but only if every check passes.
+# Publishing stays off until the repository has these (Settings > Secrets and variables > Actions):
+#   secret CLOUDFLARE_API_TOKEN, variable CLOUDFLARE_ACCOUNT_ID
+# To run on our own computer, set the variable RUNNER to that runner's label. Without it, GitHub's computers are used.
+# Only use our own computer while this repository is private: on a public one, strangers' changes could run there.
+name: Check and publish
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    container:
+      image: node:24-bookworm
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm ci
+      - name: Rules, scrambling and shop links
+        run: npm test
+      - name: Server
+        run: npm run test:server
+      - name: Install a browser
+        run: npx playwright-core install --with-deps chromium
+      - name: Accessibility (axe and Sa11y, every screen at three widths)
+        run: npm run test:a11y
+
+  publish:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != ''
+    runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    container:
+      image: node:24-bookworm
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm ci
+      - name: Publish
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'

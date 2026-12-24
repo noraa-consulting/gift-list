@@ -1,0 +1,25 @@
+{
+  "name": "gift-list",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "vendor": "esbuild src/vendor-entry.js --bundle --format=esm --minify --outfile=public/vendor/sign.js",
+    "start": "wrangler dev --port 8787",
+    "test": "node --test test/replay.test.mjs test/linkname.test.mjs",
+    "test:server": "node test/server.mjs",
+    "test:a11y": "node test/accessibility.mjs",
+    "test:all": "npm test && npm run test:server && npm run test:a11y",
+    "deploy": "wrangler deploy",
+    "a11y:on": "cp test/accessibility.js public/vendor/audit-test-only.js && cp node_modules/axe-core/axe.min.js public/vendor/axe-test-only.js",
+    "a11y:off": "rm -f public/vendor/*-test-only.js",
+    "predeploy": "npm run a11y:off && npm run test:all"
+  },
+  "devDependencies": {
+    "@sa11y/browser-lib": "^8.4.1",
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
+    "nostr-tools": "^2.26.1",
+    "playwright-core": "^1.66.1",
+    "wrangler": "^4.177.0"
+  }
+}

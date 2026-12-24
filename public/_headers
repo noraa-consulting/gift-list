@@ -1,0 +1,10 @@
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://m.media-amazon.com https://pisces.bbystatic.com https://cdn.shopify.com; connect-src 'self' https://darntough.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Referrer-Policy: no-referrer
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Browsers must not keep this page. If they do, they also keep its old security rules, even after a reload.
+/
+  Cache-Control: no-store

@@ -1,0 +1,3 @@
+{ "version": "0.0.1", "configurations": [
+  { "name": "gift-list", "runtimeExecutable": "npm", "runtimeArgs": ["start"], "port": 8787 }
+] }

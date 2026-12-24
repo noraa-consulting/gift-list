@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gift-list",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // Request logs stay off: they would record list ids and visitor addresses.
+  "observability": { "enabled": false },
+  "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "LISTS", "class_name": "GiftList" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GiftList"] }],
+  "ratelimits": [{ "name": "WRITES", "namespace_id": "1001", "simple": { "limit": 100, "period": 60 } }]
+}

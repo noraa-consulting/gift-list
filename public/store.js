@@ -1,0 +1,154 @@
+// The only file that talks to the server. The pages use:
+//   createList(details) -> { ownerKey, link }
+//   openList(link, { guestKey, server, copy }) -> list
+//   list.load() -> { state: 'ok' | 'offline' | 'missing' | 'deleted', details, items }
+//   list.saveDetails / saveItem / removeItem / deleteList   (owner)
+//   list.claim / withdraw                                    (friends and family)
+import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent } from './vendor/sign.js'
+import { CLAIM, ITEM, LIST, MAX_BATCH, isDelete, isNewer, keyOf, listIdFor, wellFormed } from './rules.js'
+import { editLink, listLink, openBox, readLink } from './secret.js'
+
+export class SaveError extends Error {}
+
+export async function createList(details, options) {
+  const ownerKey = generateSecretKey()
+  const info = await readLink(editLink(ownerKey))
+  await (await openList(info, options)).saveDetails(details)
+  return { ownerKey, info, link: listLink(info) }
+}
+
+// `copy` is this device's scrambled backup: { get() -> events[], set(events), clear() }
+export async function openList(info, { guestKey, server = '', copy = { get: () => [], set() {}, clear() {} } } = {}) {
+  const { owner, ownerKey, listId } = info
+  const box = await openBox(info)
+  const me = !ownerKey && guestKey ? getPublicKey(guestKey) : null
+  const opened = new Map() // event id -> unlocked content, so each is only checked once
+  let events = [] // newest version of everything, in the order the server accepted it
+
+  const saved = new Map() // newest of our own saves, so the next save always counts as newer, even within a second
+
+  async function call(method, body) {
+    const res = await fetch(`${server}/api/lists/${listId}`, {
+      method,
+      signal: AbortSignal.timeout(10_000),
+      headers: { Authorization: `Bearer ${box.token}`, ...(body && { 'Content-Type': 'application/json' }) },
+      body: body && JSON.stringify(body),
+    })
+    return { status: res.status, body: await res.json().catch(() => ({})) }
+  }
+
+  const genuine = async e => wellFormed(e, listId, typeof e?.pubkey === 'string' ? await listIdFor(e.pubkey) : null) && verifyEvent(e)
+
+  async function publish(kind, d, value, key, extra = []) {
+    const pubkey = getPublicKey(key)
+    const place = `${kind}:${pubkey}:${d}`
+    const previous = Math.max(0, ...[events.find(e => keyOf(e) === place), saved.get(place)].map(e => e?.created_at ?? 0))
+    const event = finalizeEvent({
+      kind,
+      created_at: Math.max(Math.floor(Date.now() / 1000), previous + 1),
+      tags: [['d', d], ['a', listId], ...extra],
+      content: value ? await box.lock(value, { kind, pubkey, d }) : '',
+    }, key)
+    let res
+    try { res = await call('POST', { events: [event] }) } catch { throw new SaveError('offline') }
+    if (res.status !== 200) throw new SaveError(res.status === 429 ? 'busy' : `status ${res.status}`)
+    if (!res.body.saved) throw new SaveError('changed on another device')
+    saved.set(place, event)
+    return event
+  }
+
+  const asOwner = () => { if (!ownerKey) throw new SaveError('not the owner'); return ownerKey }
+  const asGuest = () => { if (!me) throw new SaveError('not a guest'); return guestKey }
+
+  // Sends back anything this device has that the server lost.
+  async function repair(fromServer, backup) {
+    const have = new Map(fromServer.map(e => [keyOf(e), e]))
+    const lost = backup.filter(e => !have.has(keyOf(e)) || isNewer(e, have.get(keyOf(e))))
+      .sort((a, b) => a.kind - b.kind) // the title comes first: the server needs it to recreate a list
+    for (let i = 0; i < lost.length; i += MAX_BATCH) {
+      const { status } = await call('POST', { events: lost.slice(i, i + MAX_BATCH) })
+      if (status !== 200) return false
+    }
+    return lost.length > 0
+  }
+
+  return {
+    listId,
+    isOwner: !!ownerKey,
+
+    async load() {
+      const backup = []
+      for (const e of copy.get()) if (await genuine(e)) backup.push(e)
+      let res, state = 'ok'
+      try {
+        res = await call('GET')
+        if (res.status === 200 || res.status === 404) {
+          if (await repair(res.body.events ?? [], backup)) res = await call('GET')
+        }
+      } catch { res = null }
+
+      if (res?.status === 410 && await genuine(res.body.deleted) && isDelete(res.body.deleted)) {
+        copy.clear()
+        return { state: 'deleted', items: [] }
+      }
+      if (res?.status === 200) events = res.body.events
+      else {
+        if (!backup.length) return { state: res && res.status < 500 && res.status !== 429 ? 'missing' : 'offline', items: [] }
+        events = backup
+        state = 'offline'
+      }
+
+      const good = []
+      for (const e of events) {
+        if (!opened.has(e.id)) {
+          let content = null
+          try { if (await genuine(e)) content = await box.unlock(e.content, { kind: e.kind, pubkey: e.pubkey, d: e.tags[0][1] }) } catch { /* not made by someone with the link */ }
+          opened.set(e.id, content)
+        }
+        if (opened.get(e.id)) good.push({ e, content: opened.get(e.id) })
+      }
+      if (state === 'ok') copy.set(good.map(g => g.e))
+      return { state, ...replay(good, me) }
+    },
+
+    saveDetails: details => publish(LIST, 'list', details, asOwner()),
+    saveItem: ({ id = crypto.randomUUID(), ...item }) => publish(ITEM, id, item, asOwner()),
+    removeItem: ({ id, name }) => publish(ITEM, id, { name, removed: true }, asOwner()),
+    deleteList: async () => { await publish(LIST, 'list', null, asOwner(), [['delete', '1']]); copy.clear() },
+
+    claim: async ({ itemId, quantity = 1, name = '' }) => publish(CLAIM, await box.hideId(itemId), { itemId, quantity, name }, asGuest()),
+    // Signed with the same key as the claim, so nobody else can undo it.
+    withdraw: async itemId => publish(CLAIM, await box.hideId(itemId), { itemId, quantity: 0 }, asGuest()),
+  }
+}
+
+const validQuantity = n => Number.isInteger(n) && n >= 1 && n <= 99
+const text = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : ''
+
+// Turns the server's ordered entries into what people see. First come, first served.
+export function replay(entries, me = null) {
+  const of = kind => entries.filter(x => x.e.kind === kind)
+  const claims = of(CLAIM).filter(x => validQuantity(x.content.quantity)) // 0 = changed their mind
+  const d = of(LIST).at(-1)?.content ?? {}
+  const details = { title: text(d.title, 80), when: text(d.when, 80), note: text(d.note, 300), look: text(d.look, 20), years: Number.isInteger(d.years) ? d.years : null }
+
+  const items = of(ITEM).filter(x => text(x.content.name, 200)).map(({ e, content: c }) => {
+    const id = e.tags[0][1]
+    const quantity = validQuantity(c.quantity) ? c.quantity : 1
+    let remaining = quantity
+    const seen = new Set()
+    const itemClaims = claims.filter(x => x.content.itemId === id && !seen.has(x.e.pubkey) && seen.add(x.e.pubkey)).map(({ e: ce, content }) => {
+      const secured = Math.min(content.quantity, remaining)
+      remaining -= secured
+      return { id: ce.id, name: text(content.name, 60), quantity: content.quantity, secured, mine: ce.pubkey === me } // secured < quantity: someone got there first
+    })
+    return {
+      id, name: text(c.name, 200), url: text(c.url, 2000), price: text(c.price, 40), picture: text(c.picture, 500), noPicture: c.noPicture === true, quantity, exact: c.exact === true,
+      removed: c.removed === true, added: Number.isFinite(c.added) ? c.added : e.created_at, remaining, claims: itemClaims,
+    }
+  })
+    // A gift taken off the list stays visible to anyone who already said they'd get it.
+    .filter(i => !i.removed || i.claims.some(c => c.mine))
+    .sort((a, b) => b.added - a.added || (a.id < b.id ? -1 : 1))
+  return { details, items }
+}
