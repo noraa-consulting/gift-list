@@ -27,7 +27,7 @@ A gift list anyone can make and share with one link. No accounts, no ads, no aff
 
 **Changing a list (list maker)**
 - C1 Add a gift: optional shop link, name, price, how many, and "something similar is fine" or "this exact one"
-- C2 Pasting a shop link fills in the name when it can, and the price if the shop lets a web page ask (see shops.md; general rules for other shops)
+- C2 Pasting a shop link fills in the name when it can, and the price if the shop lets a web page ask (see shops.md; general rules for other shops). Changing a link looks again, and so does opening a gift that only has a drawing
 - C3 Pictures from some shops (see shops.md); a drawing for the rest; "no picture" is possible
 - C4 Change a gift, or take it off the list. Someone who had already picked it still sees it, and is told
 - C5 Change the list's name, date, note or look

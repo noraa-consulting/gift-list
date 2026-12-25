@@ -107,6 +107,11 @@ Rules for all of them:
 - Steps: Paste a Darn Tough link and save straight away. Next, paste one and swap it for a different link before the shop answers. Next, have the shop fail.
 - Expect: The first gift gets its picture and price, and the price shows in the form unless one was typed. The late answer never lands on the wrong gift. A shop that fails still lets the gift be saved.
 
+**C2-3** · C2, C3 · F · should · several browsers
+- Start: Family list, with a made-up Darn Tough that has no pictures yet.
+- Steps: Add its socks with a typed name and price. The shop gets pictures. Open the gift to change it, and save. Open it again, and change its link. Add a second choice while the shop has no picture for it, save, and open the gift once the shop does. Change that choice's link.
+- Expect: A gift or choice with only a drawing is looked up again when it's opened, and any changed link always is. One that has its picture isn't. Typed names and prices stay, and the page says what the shop's price is today.
+
 **C3-1** · C3 · F · should · several browsers
 - Start: Family list, with made-up pictures.
 - Steps: Add an Amazon gift with its picture, one with "Show this picture" unticked, and two whose pictures fail or are a single dot. Paste a Best Buy link that has no product number.
@@ -393,8 +398,8 @@ Rules for all of them:
 | M5 | browser (unsent mark only) | M5-1, C7-1, W-4, W-9 |
 | M6 | nohost (saved file) | M6-1 |
 | C1 | browser (name only), server | C1-1, C1-2, M4-1, R5-1, U-2, U-3, U-5, U-6, U-8, U-9, W-1, W-3, W-5, W-6, W-8, W-11 |
-| C2 | linkname (the rules, not the form) | C2-1, C2-2 |
-| C3 | linkname (the rules, not the page) | C2-2, C3-1 |
+| C2 | linkname (the rules, not the form) | C2-1, C2-2, C2-3 |
+| C3 | linkname (the rules, not the page) | C2-2, C2-3, C3-1 |
 | C4 | server, replay, a11y (how it looks) | C4-1, C4-2, C4-3, C4-4, F5-1, U-2, U-3, U-4, W-7 |
 | C5 | server (two devices) | C5-1, C5-2, C5-3, M2-1, U-4, W-7 |
 | C6 | a11y (switched on, looks only) | C6-1, U-2 |
