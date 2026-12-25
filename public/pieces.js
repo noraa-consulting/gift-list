@@ -199,6 +199,13 @@ export function hosting({ server = '', expect, shelf, hold = HOLD, onLie = () =>
       const names = (await shelf.keys('seals')).map(name => [name, ...name.split('/')]).sort((a, b) => (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : b[2] - a[2])), newest = names[0]?.[0]
       return { host, pieces: sizes.size, bytes: used(), lists: index.size, seals: names.length, newest: newest && { name: newest, id: (await shelf.get('seals', newest)).id } }
     },
+    // Checks every piece here from scratch: its entries against the seal, and the seal against the host's key.
+    async recheck(key) {
+      const names = await shelf.keys('pieces'), began = performance.now()
+      let good = 0
+      for (const name of names) { const says = readSegment(await shelf.get('pieces', name), key); if (says && nameOf(says) === name) good++ }
+      return { all: names.length, good, ms: performance.now() - began }
+    },
     start() { closed = false; join() },
     leave() { closed = true; socket?.close(); socket = null },
     async stop() { this.leave(); await ready; await shelf.clear('pieces'); sizes.clear(); index.clear() },

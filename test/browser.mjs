@@ -32,6 +32,16 @@ await suite(async check => {
   await friend.click('.foot-links a[href="nerds"]'); await friend.waitForFunction(() => /Fewer than 10/.test(document.querySelector('#numbers')?.textContent) && /[0-9a-f]{64}/.test(document.querySelector('#here')?.textContent))
   await friend.goBack(); await friend.waitForSelector('#gifts li h3'); check('the footer leads to the page for nerds, and back', true)
   await friend.goto(site + '/#nerds'); await friend.waitForURL(site + '/nerds'); check('old links to the page for nerds still work', /For nerds/.test(await friend.textContent('h1')))
+  // The two buttons on the page for nerds. Only one pretend relay answers, and no real one is contacted.
+  const told = async (p, id) => { await p.click(`#${id}`); await p.waitForFunction(id => !/^(Checking…)?$/.test(document.getElementById(`${id}-said`).textContent), id); return p.textContent(`#${id}-said`) }
+  const nerd = await person(); let contacted = 0
+  await nerd.routeWebSocket(/^wss:/, ws => { contacted++; if (ws.url().includes('nos.lol')) ws.onMessage(m => ws.send(JSON.stringify(['EOSE', JSON.parse(m)[1]]))); else ws.close() })
+  await nerd.goto(site + '/nerds'); check('a device that holds nothing says so', /doesn’t hold any/.test(await told(nerd, 'recheck')))
+  await nerd.goto(link); await nerd.waitForSelector('#gifts li h3'); for (let i = 0; i < 40 && !await holding(nerd); i++) await nerd.waitForTimeout(200)
+  await nerd.goto(site + '/nerds'); check('the segments on a device can be checked', /^All good: \d+ segments? checked, in \d+ ms\.$/.test(await told(nerd, 'recheck')))
+  await nerd.evaluate(() => new Promise((yes, no) => { const r = indexedDB.open('gift-pieces', 1); r.onerror = no; r.onsuccess = () => { const t = r.result.transaction('pieces', 'readwrite'), s = t.objectStore('pieces'), c = s.openCursor(); c.onsuccess = () => { const v = c.result.value; v.entries.reverse(); v.entries.pop(); c.result.update(v) }; t.oncomplete = yes } }))
+  check('and one that was tampered with is caught', /don’t match our signature/.test(await told(nerd, 'recheck')))
+  check('no relay is contacted until someone asks', contacted === 0); check('the relays that answer are counted', /^1 of 6 answered: nos\.lol\./.test(await told(nerd, 'relays')))
   const plain = await (await browser.newContext({ javaScriptEnabled: false })).newPage(); await plain.goto(site + '/how-it-works'); const how = await plain.textContent('main'); await plain.goto(site + '/nerds')
   check('both pages of words can be read without JavaScript', /Does anyone need an account/.test(how) && /What it can’t promise/.test(await plain.textContent('main')))
   await friend.goto(link); await friend.waitForSelector('#gifts li h3')

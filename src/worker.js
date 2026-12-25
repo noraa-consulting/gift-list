@@ -234,12 +234,12 @@ export class Record extends DurableObject {
     if (!this.key) return { status: 503 }
     const day = new Date().toISOString().slice(0, 10), kept = this.rows(`SELECT value FROM meta WHERE key = 'numbers'`)[0]
     let now = kept && JSON.parse(kept.value)
-    if (now?.day !== day) {
+    if (now?.day !== day || now.fewest === undefined) {
       const one = query => Number(Object.values(this.rows(query)[0])[0] ?? 0), down = (n, step) => n - n % step
       now = {
         day, lists: down(one('SELECT COUNT(*) FROM lists WHERE voided IS NULL'), 10), closed: down(one('SELECT COUNT(*) FROM lists WHERE voided IS NOT NULL'), 10),
         changes: down(one('SELECT COUNT(*) FROM entries WHERE number IS NOT NULL'), 100), segments: one('SELECT COUNT(*) FROM segments'),
-        bytes: one('SELECT SUM(bytes) FROM segments'), copies: one('SELECT SUM(copies) FROM segments'), epochs: one('SELECT COUNT(DISTINCT epoch) FROM segments'),
+        bytes: one('SELECT SUM(bytes) FROM segments'), copies: one('SELECT SUM(copies) FROM segments'), fewest: one('SELECT MIN(copies) FROM segments'), epochs: one('SELECT COUNT(DISTINCT epoch) FROM segments'),
       }
       this.sql.exec(`INSERT OR REPLACE INTO meta VALUES ('numbers', ?)`, JSON.stringify(now))
     }

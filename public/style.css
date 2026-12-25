@@ -362,3 +362,7 @@ a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
 .name,.gl h1[dir],.head :is(.when,.note){width:fit-content}
 .l-centred .head :is(.when,.note){margin-inline:auto}
 @container (min-width:45rem){.l-centred .gifts .name{margin-inline:auto}}
+.nerds h3{margin-top:26px;font-size:1.0625rem}
+.nerds h3~.act{margin-top:12px;padding-bottom:0}
+.nerds .said{font-weight:650;overflow-wrap:anywhere}
+.nerds .said:empty{display:none}

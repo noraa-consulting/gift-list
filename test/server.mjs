@@ -217,7 +217,7 @@ await suite(async check => {
 
   // The page for nerds
   const totals = await (await fetch(`${main.url}/api/numbers`)).json()
-  check('the site’s numbers are rounded totals and nothing else', Object.keys(totals).sort().join() === 'bytes,changes,closed,copies,day,epochs,lists,segments' && totals.lists % 10 === 0 && totals.changes % 100 === 0 && totals.segments > 0)
+  check('the site’s numbers are rounded totals and nothing else', Object.keys(totals).sort().join() === 'bytes,changes,closed,copies,day,epochs,fewest,lists,segments' && totals.fewest <= totals.copies && totals.lists % 10 === 0 && totals.changes % 100 === 0 && totals.segments > 0)
   await (await friend(link)).load(); await owner.saveItem({ name: 'Extra', quantity: 1 }); await pause(800)
   check('and stay the same all day', JSON.stringify(await (await fetch(`${main.url}/api/numbers`)).json()) === JSON.stringify(totals))
 
