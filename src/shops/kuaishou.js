@@ -1,3 +1,4 @@
+// No picture or price: they aren't in the link, and we found no way for a web page to ask Kuaishou for them. See “Shops” in DESIGN.md.
 export default {
   name: 'Kuaishou',
   owns: host => /(^|\.)(kuaishou|kwaixiaodian)\.com$/.test(host),

@@ -1,4 +1,5 @@
 // Links look like /shop/y3/goods/75509596/
+// No picture or price: they aren't in the link, and we found no way for a web page to ask ZOZOTOWN for them. See “Shops” in DESIGN.md.
 export default {
   name: 'ZOZOTOWN',
   owns: host => /(^|\.)zozo\.jp$/.test(host),

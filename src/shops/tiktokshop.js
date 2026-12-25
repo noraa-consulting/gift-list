@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
-
 // Links look like /shop/pdp/coma-inducer-oversized-comforter-set/1730203047317443078. Some leave the name out.
+// No picture or price: they aren't in the link, and we found no way for a web page to ask TikTok Shop for them. See “Shops” in DESIGN.md.
 export default {
   name: 'TikTok Shop',
   owns: host => /(^|\.)tiktok\.com$/.test(host),
