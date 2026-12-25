@@ -3,7 +3,7 @@ import { wordsIn } from '../../public/linkname.js'
 const pictureHost = 'https://images.footlocker.com'
 
 // Links look like /product/nike-air-force-1-qs-mens/R1940600.html, or /product/~/R1940600.html
-// No price: it isn't in the link, and Foot Locker turned away our question about it.
+// No price: it isn't in the link, and Foot Locker doesn’t let other sites read its pages.
 export default {
   name: 'Foot Locker',
   owns: host => /(^|\.)footlocker\.com$/.test(host),

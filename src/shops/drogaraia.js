@@ -1,6 +1,12 @@
+import { askPage } from './page.js'
+
+const pictureHost = 'https://product-data.raiadrogasil.io'
+
 // Links look like /pampers-premium-care-tamanho-grande-com-68-tiras.html
-// No picture or price: they aren’t in the link. Its product pages seemed open to other sites, but it then turned us away, so we couldn’t check that.
 export default {
   name: 'Droga Raia',
   owns: host => /(^|\.)drogaraia\.com\.br$/.test(host),
+  ask: askPage(url => /\.html$/.test(url.pathname), pictureHost),
+  askHost: 'https://www.drogaraia.com.br',
+  pictureHost,
 }

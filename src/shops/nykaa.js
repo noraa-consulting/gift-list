@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /nykaa-cosmetics-matte-to-last-lipstick/p/21317427
-// No picture or price: they aren't in the link, and Nykaa turned our questions away, so we couldn't check.
+// No picture or price: they aren't in the link, and Nykaa doesn’t let other sites read its pages.
 export default {
   name: 'Nykaa',
   owns: host => /(^|\.)nykaa\.com$/.test(host),

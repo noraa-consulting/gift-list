@@ -1,5 +1,5 @@
 // Links look like https://electronics.sony.com/audio/headphones/headband/p/wh1000xm6-b
-// No picture or price: Sony turned our questions away, so we couldn’t check whether the link leads to either.
+// No picture or price: they aren’t in the link, and Sony doesn’t let other sites read its pages.
 export default {
   name: 'Sony',
   owns: host => /^((www|electronics)\.)?sony\.com$/.test(host),

@@ -1,7 +1,7 @@
 const pictureHost = 'https://cdn-shop.adafruit.com'
 
 // Links look like /product/6558
-// No name or price: the link has only a number, and Adafruit doesn't let other sites read its answers about products.
+// No name or price: they aren’t in the link, and Adafruit doesn’t let other sites read its pages.
 export default {
   name: 'Adafruit',
   owns: host => /(^|\.)adafruit\.com$/.test(host),

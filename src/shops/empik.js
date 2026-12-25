@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /atomic-habits-clear-james,p1148352716,ksiazka-p: the name, the number, then the kind of thing
-// No picture or price: they aren’t in the link, and Empik turned our questions away, so we couldn’t check for another way.
+// No picture or price: they aren’t in the link, and Empik doesn’t let other sites read its pages.
 export default {
   name: 'Empik',
   owns: host => /(^|\.)empik\.com$/.test(host),

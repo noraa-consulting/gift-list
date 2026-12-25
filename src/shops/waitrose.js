@@ -1,7 +1,7 @@
 const pictureHost = 'https://ecom-su-static-prod.wtrecom.com'
 
 // Links look like /ecom/products/waitrose-christmas-mincemeat/959801-1-2
-// No price: it isn't in the link, and Waitrose cut off our questions, so we couldn't check.
+// No price: it isn't in the link, and Waitrose doesn’t let other sites read its pages.
 export default {
   name: 'Waitrose',
   owns: host => /(^|\.)waitrose\.com$/.test(host),

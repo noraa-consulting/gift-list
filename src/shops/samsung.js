@@ -4,7 +4,7 @@ const askHost = 'https://searchapi.samsung.com', pictureHost = 'https://images.s
 
 // Links look like /us/mobile-accessories/1-8m-cable-3a-black-sku-ep-dx310jbegus/ or /uk/smartphones/galaxy-a/galaxy-a37-5g-awesome-white-256gb-sm-a376bzwgeub/
 // Samsung lets any web page ask about a model, by the code at the end of the link.
-// No price: it isn't in the link, and the answer Samsung gives any web page has none in it.
+// No price: it isn’t in the link, and Samsung doesn’t let other sites read its pages.
 export default {
   name: 'Samsung',
   owns: host => /(^|\.)samsung\.com$/.test(host),

@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /jewellery/cetra-gold-ring-ur02798-8y0000.html, or /floral-evil-eye-baby-nazarias.html on caratlane.us
-// No picture or price: they aren't in the link, and CaratLane turned our questions away, so we couldn't check for another way.
+// No picture or price: they aren't in the link, and CaratLane doesn’t let other sites read its pages.
 export default {
   name: 'CaratLane',
   owns: host => /(^|\.)caratlane\.(com|us)$/.test(host),

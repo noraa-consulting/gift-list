@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /product/prd-3292246/keurig-k-select-single-serve-k-cup-pod-coffee-maker.jsp
-// No picture or price: the number in the link only found a picture for one of four products, and Kohl's turned our questions away, so we couldn't check for prices.
+// No picture or price: the number in the link only found a picture for one of four products, and Kohl’s answers other sites with a check for robots or an error.
 export default {
   name: 'Kohl’s',
   owns: host => /(^|\.)kohls\.com$/.test(host),

@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /product/c18f8cca126130b1/43-smartfon-dns-s4502-4-gb-cernyj/
-// No picture or price: they aren’t in the link, and DNS didn’t answer us, so we couldn’t check.
+// No picture or price: they aren’t in the link, and DNS doesn’t answer other sites.
 export default {
   name: 'DNS',
   owns: host => /(^|\.)dns-shop\.ru$/.test(host),

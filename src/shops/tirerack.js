@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /tires/tires.jsp?tireMake=Michelin&tireModel=Defender2&partnum=355HR8DEF2XL
-// No picture or price: they aren't in the link, and Tire Rack turned our questions away, so we couldn't check.
+// No picture or price: they aren't in the link, and Tire Rack answers other sites with a check for robots or an error.
 export default {
   name: 'Tire Rack',
   owns: host => /(^|\.)tirerack\.com$/.test(host),

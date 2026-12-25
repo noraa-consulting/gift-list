@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /ProductDetail/Arduino/A000056: the maker, then the part number
-// No picture or price: they aren't in the link, and Mouser turned our questions away, so we couldn't check for them.
+// No picture or price: they aren't in the link, and Mouser answers other sites with a check for robots or an error.
 export default {
   name: 'Mouser',
   owns: host => /(^|\.)mouser\.com$/.test(host),

@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /Wickes-Multipurpose-Drill-Bit---6-x-100mm/p/215661
-// No picture or price: they aren't in the link, and Wickes turned our questions away, so we couldn't check.
+// No picture or price: they aren't in the link, and Wickes doesn’t let other sites read its pages.
 export default {
   name: 'Wickes',
   owns: host => /(^|\.)wickes\.co\.uk$/.test(host),

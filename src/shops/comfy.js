@@ -1,5 +1,5 @@
 // Links look like /ua/konstruktor-lego-friends-advent-kalendar-2026-42698.html
-// No picture or price: they aren’t in the link, and Comfy turned our questions away, so we couldn’t check for another way.
+// No picture or price: they aren’t in the link, and Comfy doesn’t let other sites read its pages.
 export default {
   name: 'Comfy',
   owns: host => /(^|\.)comfy\.ua$/.test(host),

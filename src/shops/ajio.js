@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /performax-men-lace-up-running-shoes/p/450157020_black
-// No picture or price: they aren't in the link, and AJIO turned our question away, so we couldn't check for another way.
+// No picture or price: they aren't in the link, and AJIO doesn’t let other sites read its pages.
 export default {
   name: 'AJIO',
   owns: host => /(^|\.)ajio\.com$/.test(host),

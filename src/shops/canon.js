@@ -1,5 +1,5 @@
 // Links look like /shop/p/eos-r50-v-body
-// No picture or price: Canon turned our questions away, so we couldn't check for them.
+// No picture or price: they aren’t in the link, and Canon doesn’t let other sites read its pages.
 export default {
   name: 'Canon',
   owns: host => /(^|\.)usa\.canon\.com$/.test(host),

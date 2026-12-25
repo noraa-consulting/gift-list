@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /en-us/shop/product/the-row/clothing/round-neck/jayad-cashmere-sweater/1647597357670965
-// No picture or price: Net-a-Porter turned our questions away, so we couldn't check for them.
+// No picture or price: they aren’t in the link, and Net-a-Porter doesn’t let other sites read its pages.
 export default {
   name: 'Net-a-Porter',
   owns: host => /(^|\.)net-a-porter\.com$/.test(host),

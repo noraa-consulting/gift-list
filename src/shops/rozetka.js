@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /ua/samsung-sm-a175fzkeeuc/p524958584/. The model number is part of the name, so it's kept.
-// No picture or price: they aren't in the link, and Rozetka turned our questions away, so we couldn't check for another way.
+// No picture or price: they aren't in the link, and Rozetka doesn’t let other sites read its pages.
 export default {
   name: 'Rozetka',
   owns: host => /(^|\.)rozetka\.com\.ua$/.test(host),

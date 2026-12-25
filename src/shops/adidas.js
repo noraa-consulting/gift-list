@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /us/samba-og-shoes/B75806.html
-// No picture or price: they aren’t in the link, and adidas turned our questions away, so we couldn’t check for another way.
+// No picture or price: they aren’t in the link, and adidas answers other sites with a check for robots or an error.
 export default {
   name: 'adidas',
   owns: host => /(^|\.)adidas\.com$/.test(host),

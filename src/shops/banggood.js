@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /Some-Backpack-Name-p-2035125.html
-// No picture or price: they aren't in the link, and Banggood didn't answer us, so we couldn't check for another way.
+// No picture or price: they aren't in the link, and Banggood doesn’t let other sites read its pages.
 export default {
   name: 'Banggood',
   owns: host => /(^|\.)banggood\.com$/.test(host),

@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /products/dahlia-floral-duvet-cover/
-// No picture or price: they aren't in the link, and Pottery Barn turned our questions away, so we couldn't check for another way.
+// No picture or price: they aren't in the link, and Pottery Barn doesn’t let other sites read its pages.
 export default {
   name: 'Pottery Barn',
   owns: host => /(^|\.)potterybarn\.com$/.test(host),

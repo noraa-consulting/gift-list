@@ -36,7 +36,7 @@ The same shop can also have very different sales in different sources. Shops tha
 | 21 | Zalando | 279 million | reported | 278.6 million orders in 2025. [Source](https://corporate.zalando.com/node/10959) | yes | – | – |
 | 22 | Rakuten Ichiba | 169 million | visits | 563.37 million visits a month (March 2023), assuming 1 in 40 leads to an order. [Source](https://www.webretailer.com/b/online-marketplaces) | – | – | – |
 | 23 | AliExpress | 158 million | visits | 525.45 million visits a month (March 2023), assuming 1 in 40 leads to an order. [Source](https://www.webretailer.com/b/online-marketplaces) | – | – | – |
-| 24 | Hepsiburada | 87.5 million | reported | 87.5 million orders in 2025. [Source](https://www.financialcontent.com/article/gnwcq-2026-2-26-hepsiburada-announces-fourth-quarter-and-full-year-2025-financial-results) | yes | – | – |
+| 24 | Hepsiburada | 87.5 million | reported | 87.5 million orders in 2025. [Source](https://www.financialcontent.com/article/gnwcq-2026-2-26-hepsiburada-announces-fourth-quarter-and-full-year-2025-financial-results) | yes | yes | yes |
 | 25 | Lazada | 63.5 million | visits | 211.72 million visits a month (March 2023), assuming 1 in 40 leads to an order. [Source](https://www.webretailer.com/b/online-marketplaces) | yes | – | – |
 | 26 | Allegro | 59.6 million | visits | 198.62 million visits a month (March 2023), assuming 1 in 40 leads to an order. [Source](https://www.webretailer.com/b/online-marketplaces) | yes | – | – |
 | 27 | Flipkart | 48.3 million | visits | 161.1 million visits a month (March 2023), assuming 1 in 40 leads to an order. [Source](https://www.webretailer.com/b/online-marketplaces) | yes | – | – |
@@ -73,7 +73,7 @@ The same shop can also have very different sales in different sources. Shops tha
 | 58 | Overstock | 7.01 million | visits | 23.38 million visits a month (March 2023), assuming 1 in 40 leads to an order. [Source](https://www.webretailer.com/b/online-marketplaces) | yes | – | – |
 | 59 | Blibli | 6.96 million | visits | 23.2 million visits a month (March 2023), assuming 1 in 40 leads to an order. [Source](https://www.webretailer.com/b/online-marketplaces) | yes | – | – |
 | 60 | Netshoes | 6.91 million | visits | 23.03 million visits a month (March 2023), assuming 1 in 40 leads to an order. [Source](https://www.webretailer.com/b/online-marketplaces) | yes | – | – |
-| 61 | Dafiti | 6.61 million | visits | 22.03 million visits a month (March 2023), assuming 1 in 40 leads to an order. [Source](https://www.webretailer.com/b/online-marketplaces) | yes | – | – |
+| 61 | Dafiti | 6.61 million | visits | 22.03 million visits a month (March 2023), assuming 1 in 40 leads to an order. [Source](https://www.webretailer.com/b/online-marketplaces) | yes | yes | yes |
 | 62 | Houzz | 6.29 million | visits | 20.96 million visits a month (March 2023), assuming 1 in 40 leads to an order. [Source](https://www.webretailer.com/b/online-marketplaces) | yes | – | – |
 | 63 | Fruugo | 6.02 million | visits | 20.08 million visits a month (March 2023), assuming 1 in 40 leads to an order. [Source](https://www.webretailer.com/b/online-marketplaces) | yes | – | – |
 | 64 | Trade Me | 5.94 million | visits | 19.8 million visits a month (March 2023), assuming 1 in 40 leads to an order. [Source](https://www.webretailer.com/b/online-marketplaces) | – | – | – |
@@ -132,9 +132,9 @@ These are in the order of how popular each website is, not how much it sells, be
 | SHEIN | shein.com | 480 | yes | – | – |
 | PlayStation | playstation.com | 528 | yes | – | – |
 | IKEA | ikea.com, ikea.fr | 639 | yes | – | – |
-| Nike | nike.com | 662 | yes | – | – |
+| Nike | nike.com | 662 | yes | yes | yes |
 | ASUS | asus.com | 715 | yes | – | – |
-| Home Depot | homedepot.com, homedepot.ca, homedepot.com.mx | 757 | yes | yes | – |
+| Home Depot | homedepot.com, homedepot.ca, homedepot.com.mx | 757 | yes | yes | yes |
 | Lenovo | lenovo.com | 767 | yes | – | – |
 | Nintendo | nintendo.com | 855 | yes | – | – |
 | H&M | hm.com | 959 | – | – | – |
@@ -159,7 +159,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Oura | ouraring.com, oura.com | 2,817 | yes | yes | yes |
 | iHerb | iherb.com | 2,943 | yes | – | – |
 | Redbubble | redbubble.com | 3,059 | yes | – | – |
-| Walgreens | walgreens.com | 3,222 | yes | – | – |
+| Walgreens | walgreens.com | 3,222 | yes | yes | yes |
 | adidas | adidas.com | 3,257 | yes | – | – |
 | Zara | zara.com | 3,322 | yes | – | – |
 | Macy’s | macys.com | 3,342 | yes | – | – |
@@ -171,7 +171,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Gap | gap.com | 3,702 | – | – | – |
 | Tesco | tesco.com | 3,788 | – | – | – |
 | MSI | msi.com | 3,807 | yes | – | – |
-| CVS | cvs.com | 3,989 | yes | – | – |
+| CVS | cvs.com | 3,989 | yes | yes | yes |
 | Chewy | chewy.com | 3,995 | yes | – | – |
 | Next | next.co.uk | 4,080 | – | – | – |
 | Victoria’s Secret | victoriassecret.com | 4,169 | yes | – | – |
@@ -204,7 +204,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Dyson | dyson.com | 5,341 | yes | – | – |
 | Swarovski | swarovski.com | 5,379 | yes | – | – |
 | Boots | boots.com | 5,415 | yes | – | – |
-| Zazzle | zazzle.com | 5,443 | yes | – | – |
+| Zazzle | zazzle.com | 5,443 | yes | yes | yes |
 | Yodobashi | yodobashi.com | 5,476 | – | – | – |
 | Sweetwater | sweetwater.com | 5,514 | yes | – | – |
 | Skechers | skechers.com | 5,522 | yes | yes | – |
@@ -213,7 +213,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Ulta Beauty | ulta.com | 5,614 | yes | yes | – |
 | Canon | canon.com | 5,636 | yes | – | – |
 | iFixit | ifixit.com | 5,638 | yes | yes | yes |
-| B&Q | diy.com | 5,652 | yes | – | – |
+| B&Q | diy.com | 5,652 | yes | yes | yes |
 | Tractor Supply | tractorsupply.com | 5,664 | yes | – | – |
 | Harbor Freight | harborfreight.com | 5,671 | yes | – | – |
 | MediaMarkt | mediamarkt.de, mediamarkt.nl, mediamarkt.es, mediamarkt.com.tr | 5,699 | yes | – | – |
@@ -232,13 +232,13 @@ These are in the order of how popular each website is, not how much it sells, be
 | Lidl | lidl.com, lidl.de | 6,186 | yes | yes | yes |
 | Currys | currys.co.uk | 6,232 | yes | – | – |
 | Coppel | coppel.com | 6,271 | yes | yes | – |
-| PUMA | puma.com | 6,285 | yes | yes | – |
+| PUMA | puma.com | 6,285 | yes | yes | yes |
 | O'Reilly Auto Parts | oreillyauto.com | 6,381 | yes | – | – |
 | Hobby Lobby | hobbylobby.com | 6,389 | yes | – | – |
 | Smyths Toys | smythstoys.com | 6,400 | yes | – | – |
 | Academy | academy.com | 6,406 | yes | – | – |
 | Bunnings | bunnings.com.au | 6,473 | yes | – | – |
-| REVOLVE | revolve.com | 6,495 | yes | – | – |
+| REVOLVE | revolve.com | 6,495 | yes | yes | yes |
 | Michael Kors | michaelkors.com | 6,498 | yes | – | – |
 | Stylevana | stylevana.com | 6,558 | yes | – | – |
 | Bambu Lab | bambulab.com | 6,672 | yes | – | – |
@@ -269,7 +269,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Anker | anker.com | 7,445 | yes | – | – |
 | The Range | therange.co.uk | 7,474 | yes | – | – |
 | Boulanger | boulanger.com | 7,493 | – | – | – |
-| Dior | dior.com | 7,493 | yes | – | – |
+| Dior | dior.com | 7,493 | yes | yes | – |
 | O Boticário | boticario.com.br | 7,531 | yes | – | – |
 | Mattel | mattel.com | 7,534 | yes | yes | yes |
 | BUT | but.fr | 7,559 | yes | – | – |
@@ -278,7 +278,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | RTV Euro AGD | euro.com.pl | 7,876 | yes | – | – |
 | Adafruit | adafruit.com | 7,926 | – | yes | – |
 | Office Depot | officedepot.com | 7,943 | yes | yes | yes |
-| Croma | croma.com | 7,987 | yes | – | – |
+| Croma | croma.com | 7,987 | yes | yes | yes |
 | Nitori | nitori-net.jp | 8,048 | – | yes | – |
 | Nykaa Fashion | nykaafashion.com | 8,148 | yes | – | – |
 | Mouser | mouser.com | 8,159 | yes | – | – |
@@ -323,7 +323,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Urban Outfitters | urbanoutfitters.com | 11,141 | yes | – | – |
 | Bass Pro Shops | basspro.com | 11,268 | yes | – | – |
 | L.L.Bean | llbean.com | 11,301 | yes | – | – |
-| Droga Raia | drogaraia.com.br | 11,329 | yes | – | – |
+| Droga Raia | drogaraia.com.br | 11,329 | yes | yes | yes |
 | ASICS | asics.com | 11,440 | yes | – | – |
 | Levi’s | levi.com | 11,443 | yes | – | – |
 | L’Occitane | loccitane.com | 11,465 | yes | yes | – |
@@ -335,7 +335,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | SteelSeries | steelseries.com | 11,791 | yes | – | – |
 | Under Armour | underarmour.com | 11,804 | yes | – | – |
 | Hollister | hollisterco.com | 11,913 | yes | – | – |
-| Drogasil | drogasil.com.br | 12,024 | yes | – | – |
+| Drogasil | drogasil.com.br | 12,024 | yes | yes | yes |
 | Books-A-Million | booksamillion.com | 12,033 | yes | – | – |
 | OBI | obi.de | 12,056 | yes | – | – |
 | Threadless | threadless.com | 12,067 | yes | – | – |
@@ -413,7 +413,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Cultura | cultura.com | 15,449 | yes | – | – |
 | Епіцентр | epicentrk.ua | 15,484 | yes | – | – |
 | Withings | withings.com | 15,493 | yes | yes | yes |
-| Natura | natura.com.br | 15,513 | yes | – | – |
+| Natura | natura.com.br | 15,513 | yes | yes | yes |
 | Minted | minted.com | 15,593 | yes | – | – |
 | Lush | lush.com | 15,763 | yes | – | – |
 | JB Hi-Fi | jbhifi.com.au | 15,789 | yes | yes | yes |
@@ -427,7 +427,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | NFL Shop | nflshop.com | 16,104 | yes | – | – |
 | 11번가 | 11st.co.kr | 16,114 | – | – | – |
 | Powell’s Books | powells.com | 16,158 | yes | – | – |
-| Safeway | safeway.com | 16,158 | yes | yes | – |
+| Safeway | safeway.com | 16,158 | yes | yes | yes |
 | Trek | trekbikes.com | 16,215 | yes | – | – |
 | Meijer | meijer.com | 16,346 | yes | – | – |
 | J.Crew | jcrew.com | 16,368 | yes | – | – |
@@ -437,7 +437,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Myer | myer.com.au | 16,647 | yes | – | – |
 | Wickes | wickes.co.uk | 16,660 | yes | – | – |
 | Frávega | fravega.com | 16,803 | yes | – | – |
-| Castorama | castorama.fr, castorama.pl | 16,885 | yes | – | – |
+| Castorama | castorama.fr, castorama.pl | 16,885 | yes | yes | yes |
 | New Look | newlook.com | 16,887 | yes | – | – |
 | Intermarché | intermarche.com | 16,904 | yes | – | – |
 | Superdrug | superdrug.com | 16,948 | yes | – | – |
@@ -493,7 +493,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Society6 | society6.com | 20,630 | yes | yes | yes |
 | Adorama | adorama.com | 20,640 | – | – | – |
 | Creality | creality.com | 20,653 | yes | – | – |
-| CASETiFY | casetify.com | 20,817 | yes | – | – |
+| CASETiFY | casetify.com | 20,817 | yes | yes | – |
 | KitchenAid | kitchenaid.com | 21,211 | yes | – | – |
 | JD Sports | jdsports.co.uk, jdsports.com | 21,247 | yes | – | – |
 | Beats | beatsbydre.com | 21,261 | yes | – | – |
@@ -514,7 +514,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Morrisons | morrisons.com | 23,591 | yes | – | – |
 | Zoro | zoro.com | 23,847 | yes | – | – |
 | Aéropostale | aeropostale.com | 23,919 | yes | – | – |
-| Warby Parker | warbyparker.com | 23,944 | yes | – | – |
+| Warby Parker | warbyparker.com | 23,944 | yes | yes | yes |
 | Galeries Lafayette | galerieslafayette.com | 23,989 | yes | – | – |
 | Namshi | namshi.com | 24,171 | yes | – | – |
 

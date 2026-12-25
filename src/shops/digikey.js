@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /en/products/detail/raspberry-pi/SC1112/21658257: the maker, then the part number
-// No picture or price: they aren't in the link, and DigiKey turned our questions away, so we couldn't check.
+// No picture or price: they aren't in the link, and DigiKey doesn’t let other sites read its pages.
 export default {
   name: 'DigiKey',
   owns: host => /(^|\.)digikey\.com$/.test(host),

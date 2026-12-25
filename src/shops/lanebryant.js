@@ -3,7 +3,7 @@ import { wordsIn } from '../../public/linkname.js'
 const pictureHost = 'https://assets.lanebryant.com'
 
 // Links look like /satin-blouson-sleeve-tiered-midi-dress/prd-405344.html?dwvar_405344_color=0000111442
-// No price: it isn't in the link, and Lane Bryant's pages sent us to a robot check, so we couldn't look for another way.
+// No price: it isn’t in the link, and Lane Bryant doesn’t let other sites read its pages.
 export default {
   name: 'Lane Bryant',
   owns: host => /(^|\.)lanebryant\.com$/.test(host),

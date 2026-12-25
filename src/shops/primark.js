@@ -1,7 +1,7 @@
 const pictureHost = 'https://cdn.media.amplience.net'
 
 // Links look like /en-gb/p/printed-short-sleeve-pyjama-set-white-991143852002
-// No price: Primark turned our questions away, so we couldn’t check.
+// No price: it isn’t in the link, and Primark doesn’t let other sites read its pages.
 export default {
   name: 'Primark',
   owns: host => /(^|\.)primark\.com$/.test(host),

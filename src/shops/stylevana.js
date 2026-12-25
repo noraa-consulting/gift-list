@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /en_US/cosrx-aloe-soothing-sun-cream.html
-// No picture or price: Stylevana turned our questions away, so we couldn’t check whether the link leads to either.
+// No picture or price: they aren’t in the link, and Stylevana doesn’t let other sites read its pages.
 export default {
   name: 'Stylevana',
   owns: host => /(^|\.)stylevana\.com$/.test(host),

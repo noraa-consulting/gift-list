@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /product/ambrane-ack-01-20-in-1-productivity-cleaning-kit-grey-me9xi8-9322226
-// No picture or price: they aren't in the link, and Reliance Digital turned our questions away, so we couldn't check for another way.
+// No picture or price: they aren't in the link, and Reliance Digital doesn’t let other sites read its pages.
 export default {
   name: 'Reliance Digital',
   owns: host => /(^|\.)reliancedigital\.in$/.test(host),

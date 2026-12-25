@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /photo-coffee-mug-11-oz, or /p/drinkware/photo-coffee-mug/… where the name follows the category.
-// No picture or price: they aren't in the link, and Snapfish turned our questions away, so we couldn't check for another way.
+// No picture or price: they aren't in the link, and Snapfish doesn’t let other sites read its pages.
 export default {
   name: 'Snapfish',
   owns: host => /(^|\.)snapfish\.com$/.test(host),

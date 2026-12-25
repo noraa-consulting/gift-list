@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /clothing/sweaters/catl000012/everyday-sweater/758100.html, sometimes without the name
-// No picture or price: they aren't in the link, and LOFT turned our question away, so we couldn't check for another way.
+// No picture or price: they aren't in the link, and LOFT doesn’t let other sites read its pages.
 export default {
   name: 'LOFT',
   owns: host => /(^|\.)loft\.com$/.test(host),

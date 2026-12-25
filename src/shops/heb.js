@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /product-detail/h-e-b-white-corn-tortillas/324988
-// No picture or price: they aren't in the link, and H-E-B turned our questions away, so we couldn't check.
+// No picture or price: they aren't in the link, and H-E-B doesn’t let other sites read its pages.
 export default {
   name: 'H-E-B',
   owns: host => /(^|\.)heb\.com$/.test(host),

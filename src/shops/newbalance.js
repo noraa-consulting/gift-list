@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /pd/574/U574V2-42730.html
-// No picture or price: the picture's address isn't known from the link, and New Balance turned our questions away, so we couldn't check.
+// No picture or price: the picture's address isn't known from the link, and New Balance answers other sites with a check for robots or an error.
 export default {
   name: 'New Balance',
   owns: host => /(^|\.)newbalance\.com$/.test(host),

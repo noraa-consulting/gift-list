@@ -1,7 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /en/men/product/maison-margiela/black-heel-less-western-flame-boot/19347901
-// No picture or price: pictures are filed under a code that isn't in the link, and SSENSE turned our questions away for a price.
+// No picture or price: pictures are filed under a code that isn't in the link, and SSENSE doesn’t let other sites read its pages.
 export default {
   name: 'SSENSE',
   owns: host => /(^|\.)ssense\.com$/.test(host),
