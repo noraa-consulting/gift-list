@@ -1,4 +1,5 @@
-# Every change is checked. Changes to main are then published to the live site, but only if every check passes.
+# Every change is checked. Changes only reach main through a pull request that passed.
+# Main is then checked again, and waits for someone to approve publishing it (the live-site environment, Settings > Environments).
 # Publishing stays off until the repository has these (Settings > Secrets and variables > Actions):
 #   secret CLOUDFLARE_API_TOKEN, variable CLOUDFLARE_ACCOUNT_ID
 # The second address (GitHub Pages) needs Settings > Pages > Source set to GitHub Actions, and a variable PAGES set to on.
@@ -16,9 +17,9 @@ permissions:
   contents: read
 
 # A newer push to a pull request replaces the checks still running for the older one.
-# On main, runs take turns, so older code can never be published over newer code.
+# On main, runs don't wait for each other, because one can be waiting for approval for days. Publishing refuses anything but the newest code instead.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -29,7 +30,7 @@ jobs:
       matrix: # side by side, because none of them needs another
         include:
           - name: Rules, scrambling, shop links and the server
-            run: npm test && npm run test:server
+            run: npm test && npm run test:vendor && npm run test:server
           - name: Losing everything, our site gone for good, and hostile copies
             run: npm run test:browser && npm run test:nohost && npm run test:lookalike
             browser: true
@@ -62,9 +63,16 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != ''
     runs-on: ${{ vars.RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
+    environment: # waits here for approval
+      name: live-site
+      url: https://gift-list.noraa-consulting.workers.dev
     container:
       image: node:24-bookworm
     steps:
+      - name: Check that this is still the newest code
+        run: |
+          newest=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          [ "$newest" = "$GITHUB_SHA" ] || { echo "::error::There is newer code on main. Approve that run instead."; exit 1; }
       - uses: actions/checkout@v7
         with:
           persist-credentials: false

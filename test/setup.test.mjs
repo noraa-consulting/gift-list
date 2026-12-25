@@ -32,3 +32,10 @@ test('every file the page loads is kept for when there’s no connection', () =>
   const kept = read('public/sw.js').match(/const FILES = \[([\s\S]*?)\]/)[1], files = readdirSync('public', { recursive: true }).filter(f => /\.(js|css)$/.test(f) && f !== 'sw.js' && !f.includes('test-only'))
   for (const f of files) assert.ok(kept.includes(`'/${f}'`), `${f} is missing from sw.js`)
 })
+
+test('publishing waits for approval, and only ever publishes the newest code', () => {
+  const publish = read('.github/workflows/check-and-publish.yml').split(/^  publish:$/m)[1].split(/^  live-pagespeed:$/m)[0]
+  assert.match(publish, /needs: check\n/)
+  assert.match(publish, /environment:.*\n\s+name: live-site\n/)
+  assert.ok(publish.indexOf('refs/heads/main | cut') > 0 && publish.indexOf('refs/heads/main | cut') < publish.indexOf('wrangler deploy'))
+})
