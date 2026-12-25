@@ -27,12 +27,13 @@ A gift list anyone can make and share with one link. No accounts, no ads, no aff
 
 **Changing a list (list maker)**
 - C1 Add a gift: optional shop link, name, price, how many, and "something similar is fine" or "this exact one"
-- C2 Pasting a shop link fills in the name when it can (Amazon, Best Buy, Target, Darn Tough, and general rules for others)
-- C3 Pictures from Amazon, Best Buy and Darn Tough; a drawing for the rest; "no picture" is possible
+- C2 Pasting a shop link fills in the name when it can, and the price if the shop lets a web page ask (see shops.md; general rules for other shops)
+- C3 Pictures from some shops (see shops.md); a drawing for the rest; "no picture" is possible
 - C4 Change a gift, or take it off the list. Someone who had already picked it still sees it, and is told
 - C5 Change the list's name, date, note or look
 - C6 "Show who's getting what", off unless chosen
 - C7 Close the list for good, after confirming. Its contents are erased from the record
+- C8 One gift can be a choice of up to six things. Someone picks which, and the whole gift is taken
 
 **Using a list (friends and family)**
 - F1 See each gift, how many are still needed, and links to shops exactly as they were pasted

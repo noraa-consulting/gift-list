@@ -5,7 +5,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { linkReader } from '../public/linkname.js'
 import { shops as listed } from '../src/shops/index.js'
 import { asPrice } from '../src/shops/price.js'
-import { hosts, made } from '../scripts/shops.mjs'
+import { hosts, made, table } from '../scripts/shops.mjs'
 
 const helpers = ['index.js', 'price.js', 'shopify.js']
 // SHOPS=ebay,etsy checks only those, also before they're listed.
@@ -21,7 +21,7 @@ test('every shop file is listed once, and has examples', { skip: !!only }, async
   assert.equal(new Set(shops.map(s => s.name)).size, shops.length)
 })
 test('the page’s file and its security rules match the shops', { skip: !!only }, async () => {
-  for (const [file, text] of Object.entries(await made())) assert.equal(readFileSync(file, 'utf8'), text, `${file} is out of date. Run: npm run shops`)
+  for (const [file, text] of Object.entries({ ...await made(), 'docs/shops.md': await table() })) assert.equal(readFileSync(file, 'utf8'), text, `${file} is out of date. Run: npm run shops`)
   assert.ok([...hosts('pictureHost'), ...hosts('askHost')].every(secure), 'only whole https addresses, with no paths or stars')
 })
 test('prices are written the way people write them, or left out', () => {
