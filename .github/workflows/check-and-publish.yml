@@ -29,6 +29,8 @@ jobs:
       fail-fast: false
       matrix: # side by side, because none of them needs another
         include:
+          - name: Shared list format (if this fails, the change needs its own approval, see CLAUDE.md)
+            run: node --test test/shared-list.test.mjs
           - name: Rules, scrambling, shop links and the server
             run: npm test && npm run test:vendor && npm run test:server
           - name: Losing everything, our site gone for good, and hostile copies
@@ -76,6 +78,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # A change to the shared list format needs a second approval, on top of the one above. See CLAUDE.md. To give it, set the repository
+      # variable SHARED_LIST_APPROVED to the value this step prints. Don't change the value written here instead.
+      - name: Check that the shared list format is the approved one
+        run: |
+          print=$(node scripts/shared-list-print.mjs)
+          [ "$print" = "$APPROVED" ] || { echo "::error::The shared list format has changed. To approve that, set the repository variable SHARED_LIST_APPROVED to $print, then run this again."; exit 1; }
+        env:
+          APPROVED: ${{ vars.SHARED_LIST_APPROVED || 'f9d0451930e903fd' }}
       - run: npm ci
       - name: Check that the host's signing key is set, because no list opens without it
         run: npx wrangler secret list | grep -q '"HOST_KEY"'
