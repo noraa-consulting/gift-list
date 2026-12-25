@@ -68,6 +68,9 @@ export async function audit() {
     for (const [a, b, min] of pairs) { const r = ratio(a, b); if (r < min) bad.push(`${look}: ${a} on ${b} is ${r}, needs ${min}`); contrast[look] = Math.min(contrast[look] ?? 99, r) }
     q('[data-act=get][aria-label*=glasses]').click(); await run(look + ' dialog')
     q('dialog').close('no')
+    const real = window.fetch
+    window.fetch = async () => { throw new TypeError('offline') }
+    try { q('[data-act=get][aria-label*=glasses]').click(); q('dialog button[value=yes]').click(); await until(() => q('.unsent')); await run(look + ' friends, not connected') } finally { window.fetch = real; localStorage.removeItem('gift:unsent:' + l.id) }
     localStorage.setItem('gift:own:' + l.id, JSON.stringify(l.own)); localStorage.removeItem('gift:saved:' + l.id)
     location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); location.hash = l.link; await until(() => q('#gift-form h2') && q('#gifts li h3'))
     q('#spoil').click(); document.querySelectorAll('details').forEach(d => { d.open = true }); await run(look + ' own list')

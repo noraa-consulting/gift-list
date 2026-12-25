@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CLAIM, ITEM, LIST } from '../public/rules.js'
+import { readFileSync, readdirSync } from 'node:fs'
 import { replay } from '../public/store.js'
 import { editLink, listLink, openBox, readLink } from '../public/secret.js'
 import { generateSecretKey } from '../public/vendor/sign.js'
@@ -16,6 +17,17 @@ test('first saved claim wins the last one, and the later one is flagged', () => 
 })
 test('changing your mind frees the gift', () => {
   assert.deepEqual(secured([item(), claim('ben'), claim('ann', 0)]), [['ben', 1, false]])
+})
+test('changes that are not sent yet are marked, and nothing else is', () => {
+  const mug = item(), lamp = entry(ITEM, 'owner', 'lamp', { name: 'Lamp' }), mine = claim('ben'), waiting = ids => replay([mug, lamp, mine], 'ben', new Set(ids)).items.filter(i => i.waiting).map(i => i.id)
+  assert.deepEqual(waiting([]), [])
+  assert.deepEqual(waiting([mine.e.id]), ['mug'])
+  assert.deepEqual(waiting([lamp.e.id]), ['lamp'])
+})
+test('every file of the site is kept for opening without internet', () => {
+  const files = readdirSync('public', { recursive: true, withFileTypes: true }).filter(f => f.isFile() && !['_headers', 'sw.js'].includes(f.name) && !f.name.endsWith('-test-only.js')).map(f => `${f.parentPath}/${f.name}`.replace('public', '').replace('/index.html', '/')).sort()
+  const listed = [...readFileSync('public/sw.js', 'utf8').match(/const FILES = \[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort()
+  assert.deepEqual(listed, files)
 })
 test('several of one gift are shared out in order', () => {
   const entries = [item({ quantity: 3 }), claim('ann', 2), claim('ben', 2)]

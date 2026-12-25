@@ -180,6 +180,34 @@ try {
   await oldOwner.deleteList()
   check('and it can be closed', (await (await friend(oldLink, { server: upgraded.url })).load()).state === 'deleted')
 
+  // Changes made without internet
+  const tray = () => { let v = []; return { get: () => v, set: x => { v = x; return true } } }
+  const cut = async work => { globalThis.fetch = async () => { throw new TypeError('offline') }; try { return await work() } finally { globalThis.fetch = realFetch } }
+  const trip = await createList({ title: 'ZEBRATRIP' }, { server: main.url }), tripBox = tray(), tripCopy = device(), phone = await openList(trip.info, { server: main.url, waiting: tripBox, copy: tripCopy }), laptop = await openList(trip.info, { server: main.url })
+  await phone.load(); await laptop.load()
+  await cut(async () => { await phone.saveItem({ id: 'hat', name: 'ZEBRAHAT', quantity: 1 }); await phone.saveItem({ id: 'hat', name: 'ZEBRAHAT2', quantity: 1 }); view = await phone.load() })
+  check('a change made offline shows on this device and waits, and only its newest version', view.state === 'offline' && view.waiting === 1 && view.items[0].name === 'ZEBRAHAT2' && view.items[0].waiting && !view.onlyHere)
+  check('what waits is scrambled', !JSON.stringify(tripBox.get()).includes('ZEBRA'))
+  view = await phone.load()
+  check('it’s sent on the next load', view.waiting === 0 && !tripBox.get().length && (await laptop.load()).items[0].name === 'ZEBRAHAT2' && tripCopy.get().length === 2)
+  await cut(() => phone.saveDetails({ title: 'ZEBRAOLDER' }))
+  await pause(1100); await laptop.saveDetails({ title: 'ZEBRANEWER' }); await pause(5); view = await phone.load()
+  check('a newer change from another device wins, and the owner is told', view.details.title === 'ZEBRANEWER' && view.replaced === 1 && !tripBox.get().length && (await phone.load()).replaced === 0)
+  const annBox = tray(), away = await friend(trip.link, { waiting: annBox, copy: device() }); await away.load()
+  await cut(() => away.claim({ itemId: 'hat', name: 'cat' })); await (await friend(trip.link)).claim({ itemId: 'hat', name: 'dan' })
+  view = await away.load()
+  check('an offline choice counts from when it arrives, not when it was made', view.items[0].claims.map(c => c.name + c.secured).join() === 'dan1,cat0')
+  const twice = annBox.get().length; await cut(() => away.withdraw('hat')); const again = annBox.get(); await away.load(); annBox.set(again); view = await away.load()
+  check('sending something twice does no harm', twice === 0 && view.waiting === 0 && view.replaced === 0 && view.items[0].claims.length === 1)
+  const seaBox = tray(), sea = await cut(() => createList({ title: 'ZEBRASEA' }, () => ({ server: main.url, waiting: seaBox }))), seaOwner = await openList(sea.info, { server: main.url, waiting: seaBox, copy: device() })
+  await cut(async () => { await seaOwner.saveItem({ name: 'Shell', quantity: 1 }); view = await seaOwner.load() })
+  check('a list can be made offline', view.onlyHere && view.waiting === 2 && view.items.length === 1 && (await (await friend(sea.link)).load()).state === 'missing')
+  await seaOwner.load(); check('and arrives whole', (await (await friend(sea.link)).load()).items[0]?.name === 'Shell')
+  check('without a place to wait, a change that can’t be sent is refused', await cut(() => laptop.saveDetails({ title: 'x' })).then(() => false, e => e.message === 'offline'))
+  check('closing never waits', await cut(() => phone.deleteList()).then(() => false, e => e.message === 'offline') && !tripBox.get().length)
+  await cut(() => away.claim({ itemId: 'hat', name: 'cat' })); await laptop.deleteList(); view = await away.load()
+  check('changes waiting for a list that was closed are dropped', view.state === 'deleted' && !annBox.get().length)
+
   // Close
   await owner.deleteList()
   view = await ann.load()

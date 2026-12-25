@@ -1,7 +1,7 @@
 // Opens, reads and changes one list. (pieces.js looks after this device's share of everyone's lists.) The pages use:
 //   createList(details) -> { ownerKey, link }
-//   openList(link, { guestKey, server, copy, others }) -> list
-//   list.load() -> { state: 'ok' | 'offline' | 'missing' | 'deleted', details, items }
+//   openList(link, { guestKey, server, copy, waiting, others }) -> list
+//   list.load() -> { state: 'ok' | 'offline' | 'missing' | 'deleted', details, items, waiting, ... }
 //   list.saveDetails / saveItem / removeItem / deleteList   (owner)
 //   list.claim / withdraw                                    (friends and family)
 import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent } from './vendor/sign.js'
@@ -14,19 +14,21 @@ export class SaveError extends Error {}
 export async function createList(details, options) {
   const ownerKey = generateSecretKey()
   const info = await readLink(editLink(ownerKey))
-  await (await openList(info, options)).saveDetails(details)
+  await (await openList(info, typeof options === 'function' ? options(info.listId) : options)).saveDetails(details)
   return { ownerKey, info, link: listLink(info) }
 }
 
 // `copy` is this device's scrambled backup: { get() -> events[], set(events), clear() }
+// `waiting` holds changes that haven't reached the server yet, already scrambled and signed: { get() -> events[], set(events) -> whether it worked }
 // `others` is this device's link to other visitors: { ask(listId) -> events[], check(answer) -> whether the host is being honest }
-export async function openList(info, { guestKey, server = '', copy = { get: () => [], set() {}, clear() {} }, others = { ask: async () => [], check: async () => true } } = {}) {
+export async function openList(info, { guestKey, server = '', copy = { get: () => [], set() {}, clear() {} }, waiting = { get: () => [], set: () => false }, others = { ask: async () => [], check: async () => true } } = {}) {
   const { owner, ownerKey, listId } = info
   const box = await openBox(info)
   const me = !ownerKey && guestKey ? getPublicKey(guestKey) : null
   const opened = new Map() // event id -> unlocked content, so each is only checked once
   let events = [] // newest version of everything, in the order the server accepted it
 
+  let news = { replaced: 0, refused: 0 } // changes that waited and then didn't make it, until load() reports them
   const saved = new Map() // newest of our own saves, so the next save always counts as newer, even within a second
 
   async function call(method, body) {
@@ -41,22 +43,66 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
 
   const genuine = async e => wellFormed(e, listId, typeof e?.pubkey === 'string' ? await listIdFor(e.pubkey) : null) && verifyEvent(e)
 
-  async function publish(kind, d, value, key, extra = []) {
+  // Changes are kept on this device first, then sent. If they can't be sent now, they go with the next load().
+  async function publish(kind, d, value, key, { extra = [], canWait = true } = {}) {
     const pubkey = getPublicKey(key)
     const place = `${kind}:${pubkey}:${d}`
-    const previous = Math.max(0, ...[events.find(e => keyOf(e) === place), saved.get(place)].map(e => e?.created_at ?? 0))
+    const previous = Math.max(0, ...[events.find(e => keyOf(e) === place), waiting.get().find(e => keyOf(e) === place), saved.get(place)].map(e => e?.created_at ?? 0))
     const event = finalizeEvent({
       kind,
       created_at: Math.max(Math.floor(Date.now() / 1000), previous + 1),
       tags: [['d', d], ['a', listId], ...extra],
       content: value ? await box.lock(value, { kind, pubkey, d }) : '',
     }, key)
-    let res
-    try { res = await call('POST', { events: [event] }) } catch { throw new SaveError('offline') }
-    if (res.status !== 200) throw new SaveError(res.status === 429 ? 'busy' : `status ${res.status}`)
-    if (!res.body.saved) throw new SaveError('changed on another device')
+    const kept = canWait && waiting.set([...waiting.get().filter(e => keyOf(e) !== place), event])
+    const { sent, replaced, refused, stuck } = await send(kept ? await queue() : [event])
+    if (!sent.includes(event.id)) {
+      if (replaced.includes(event.id)) { news.replaced--; throw new SaveError('changed on another device') }
+      const later = stuck === 'offline' || stuck === 404 || stuck === 429 || stuck >= 500
+      if (!kept || !later) {
+        forget([event.id])
+        if (refused.includes(event.id)) news.refused--
+        throw new SaveError(stuck === 'offline' ? stuck : stuck === 429 ? 'busy' : `status ${stuck ?? 409}`)
+      }
+    }
     saved.set(place, event)
     return event
+  }
+
+  // What's waiting, title first: the server needs it to create a list.
+  async function queue() {
+    const good = []
+    for (const e of waiting.get()) if (await genuine(e)) good.push(e)
+    return good.sort((a, b) => (b.kind === LIST) - (a.kind === LIST))
+  }
+  // Another tab may have added something meanwhile, so this only takes out what it's told to.
+  function forget(ids) { const now = waiting.get(), left = now.filter(e => !ids.includes(e.id)); if (left.length < now.length) waiting.set(left) }
+
+  // Sends changes and works out what became of each. Sending the same one twice does no harm.
+  async function send(all) {
+    const out = { sent: [], replaced: [], refused: [], stuck: null } // ids, and why the rest couldn't go
+    for (let i = 0; i < all.length; i += MAX_BATCH) {
+      const batch = all.slice(i, i + MAX_BATCH)
+      try {
+        const res = await call('POST', { events: batch })
+        if (res.status !== 200 && res.status !== 409) { out.stuck = res.status; break }
+        let there = batch
+        if (res.status === 409 || res.body.saved < batch.length) {
+          const now = await call('GET')
+          if (now.status !== 200) { out.stuck = now.status; break }
+          const newest = new Map(now.body.events.map(e => [keyOf(e), e]))
+          there = batch.filter(e => newest.get(keyOf(e))?.id === e.id)
+          for (const e of batch) if (!there.includes(e)) (newest.has(keyOf(e)) && isNewer(newest.get(keyOf(e)), e) ? out.replaced : out.refused).push(e.id)
+        }
+        out.sent.push(...there.map(e => e.id))
+        // Keep them in the backup from now on, in case the connection drops before the next load.
+        const backup = copy.get()
+        if (backup.length || there.some(e => e.kind === LIST && !isDelete(e))) copy.set(newestOf([...backup, ...there]))
+        forget(batch.map(e => e.id))
+      } catch { out.stuck = 'offline'; break }
+    }
+    news.replaced += out.replaced.length; news.refused += out.refused.length
+    return out
   }
 
   const asOwner = () => { if (!ownerKey) throw new SaveError('not the owner'); return ownerKey }
@@ -75,12 +121,21 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
   }
 
   // The owner signs a fingerprint of the access code, so a host rebuilt from visitors' pieces knows who to let in.
-  const saveDetails = details => publish(LIST, 'list', details, asOwner(), [['t', sha(box.token)]])
+  const saveDetails = details => publish(LIST, 'list', details, asOwner(), { extra: [['t', sha(box.token)]] })
 
   async function fromOthers(have) {
     const ids = new Set(have.map(e => e.id)), good = []
     try { for (const e of await others.ask(listId)) if (!ids.has(e.id) && await genuine(e)) good.push(e) } catch { /* nobody could help */ }
     return good
+  }
+  // An entry's content, or null if it wasn't made by someone with the link.
+  async function unlock(e) {
+    if (!opened.has(e.id)) {
+      let content = null
+      try { if (await genuine(e)) content = await box.unlock(e.content, { kind: e.kind, pubkey: e.pubkey, d: e.tags[0][1] }) } catch { /* not ours */ }
+      opened.set(e.id, content)
+    }
+    return opened.get(e.id)
   }
   // The newest version of each entry, in the order they were recorded.
   function newestOf(all) {
@@ -99,45 +154,52 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
       let res, state = 'ok', honest = true
       try {
         res = await call('GET')
-        if (res.status === 404) backup.push(...await fromOthers(backup))
+        const isNew = !backup.length && waiting.get().some(e => e.kind === LIST) // made offline, so nobody else can have it
+        if (res.status === 404 && !isNew) backup.push(...await fromOthers(backup))
         if (res.status === 200 || res.status === 404) {
           if (await repair(res.body.events ?? [], backup)) res = await call('GET')
+          const mine = await queue()
+          if (mine.length) {
+            if ((await send(mine)).stuck !== 'offline') res = await call('GET')
+          }
         }
       } catch { res = null }
       if (res?.status !== 200 && res?.status !== 410 && res?.status !== 404) backup.push(...await fromOthers(backup))
 
       if (res?.status === 410 && await genuine(res.body.deleted) && isDelete(res.body.deleted)) {
-        copy.clear()
+        copy.clear(); waiting.set([])
         return { state: 'deleted', items: [] }
       }
-      if (res?.status === 200) { events = res.body.events; honest = await others.check(res.body) }
+      const unsent = await queue(), ids = new Set(unsent.map(e => e.id))
+      if (res?.status === 200) { honest = await others.check(res.body); events = newestOf([...res.body.events, ...unsent]) }
       else {
-        if (!backup.length) return { state: res && res.status < 500 && res.status !== 429 ? 'missing' : 'offline', items: [] }
-        events = newestOf(backup)
-        if (events.some(isDelete)) { copy.clear(); return { state: 'deleted', items: [] } }
+        if (!backup.length && !unsent.some(e => e.kind === LIST)) return { state: res && res.status < 500 && res.status !== 429 ? 'missing' : 'offline', items: [] }
+        events = newestOf([...backup, ...copy.get(), ...unsent])
+        if (events.some(isDelete)) { copy.clear(); waiting.set([]); return { state: 'deleted', items: [] } }
         state = 'offline'
       }
 
       const good = []
-      for (const e of events) {
-        if (!opened.has(e.id)) {
-          let content = null
-          try { if (await genuine(e)) content = await box.unlock(e.content, { kind: e.kind, pubkey: e.pubkey, d: e.tags[0][1] }) } catch { /* not made by someone with the link */ }
-          opened.set(e.id, content)
-        }
-        if (opened.get(e.id)) good.push({ e, content: opened.get(e.id) })
+      for (const e of events) { const content = await unlock(e); if (content) good.push({ e, content }) }
+      if (state === 'ok') { // only what the server has: the rest is still in `waiting`
+        const safe = []
+        for (const e of res.body.events) if (await unlock(e)) safe.push(e)
+        copy.set(safe)
       }
-      if (state === 'ok') copy.set(good.map(g => g.e))
       // Lists made before the shared record don't carry the access fingerprint yet. The owner's device adds it.
       const title = good.find(g => g.e.kind === LIST)
       if (ownerKey && state === 'ok' && title && !accessOf(title.e)) try { await saveDetails(title.content) } catch { /* next time */ }
-      return { state, honest, ...replay(good, me) }
+      const onlyHere = ids.has(title?.e.id) && !copy.get().some(e => e.kind === LIST)
+      const { replaced, refused } = news
+      news = { replaced: 0, refused: 0 }
+      return { state, honest, waiting: ids.size, onlyHere, replaced, refused, ...replay(good, me, ids) }
     },
 
     saveDetails,
     saveItem: ({ id = crypto.randomUUID(), ...item }) => publish(ITEM, id, item, asOwner()),
     removeItem: ({ id, name }) => publish(ITEM, id, { name, removed: true }, asOwner()),
-    deleteList: async () => { await publish(LIST, 'list', null, asOwner(), [['delete', '1']]); copy.clear() },
+    // Can't be undone, so it never waits: it either happens now or not at all.
+    deleteList: async () => { await publish(LIST, 'list', null, asOwner(), { extra: [['delete', '1']], canWait: false }); copy.clear(); waiting.set([]) },
 
     claim: async ({ itemId, quantity = 1, name = '' }) => publish(CLAIM, await box.hideId(itemId), { itemId, quantity, name }, asGuest()),
     // Signed with the same key as the claim, so nobody else can undo it.
@@ -149,11 +211,14 @@ const validQuantity = n => Number.isInteger(n) && n >= 1 && n <= 99
 const text = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : ''
 
 // Turns the server's ordered entries into what people see. First come, first served.
-export function replay(entries, me = null) {
+// `unsent` has the ids of entries that are only on this device so far.
+export function replay(entries, me = null, unsent = new Set()) {
   const of = kind => entries.filter(x => x.e.kind === kind)
   const claims = of(CLAIM).filter(x => validQuantity(x.content.quantity)) // 0 = changed their mind
   const d = of(LIST).at(-1)?.content ?? {}
   const details = { title: text(d.title, 80), when: text(d.when, 80), note: text(d.note, 300), look: text(d.look, 20), years: Number.isInteger(d.years) ? d.years : null }
+
+  const unsure = new Set(entries.filter(x => unsent.has(x.e.id)).map(x => x.e.kind === CLAIM ? x.content.itemId : x.e.tags[0][1]))
 
   const items = of(ITEM).filter(x => text(x.content.name, 200)).map(({ e, content: c }) => {
     const id = e.tags[0][1]
@@ -167,7 +232,7 @@ export function replay(entries, me = null) {
     })
     return {
       id, name: text(c.name, 200), url: text(c.url, 2000), price: text(c.price, 40), picture: text(c.picture, 500), noPicture: c.noPicture === true, quantity, exact: c.exact === true,
-      removed: c.removed === true, added: Number.isFinite(c.added) ? c.added : e.created_at, remaining, claims: itemClaims,
+      removed: c.removed === true, added: Number.isFinite(c.added) ? c.added : e.created_at, remaining, claims: itemClaims, waiting: unsure.has(id),
     }
   })
     // A gift taken off the list stays visible to anyone who already said they'd get it.

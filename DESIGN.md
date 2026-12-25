@@ -5,7 +5,7 @@ Notes for running it, and raw material for a blog post.
 ## Run it
 - `npm install`, then `npm start` and open http://localhost:8787
 - Tests: `npm test` (rules and scrambling) and `npm run test:server` (attacks two real local servers)
-- Accessibility check: `npm run test:a11y` opens all 22 screens at three widths and checks them with axe and Salesforce's Sa11y. `npm run test:browser` wipes a real host and gets a list back. `npm run test:all` runs every check.
+- Accessibility check: `npm run test:a11y` opens all 27 screens at three widths and checks them with axe and Salesforce's Sa11y. `npm run test:browser` wipes a real host and gets a list back, then cuts the connection and checks that changes arrive later. `npm run test:all` runs every check.
 - Put it online: `npx wrangler login`, then `npm run deploy`
 - Pipeline: GitHub runs every check on each change, and publishes `main` if they all pass. See `.github/workflows/check-and-publish.yml`
 
@@ -50,6 +50,14 @@ After the own link is opened, the page swaps the address bar to the friends link
 
 **Backups.** Each device also keeps a scrambled copy of the lists it opens. This covers changes too new to be sealed. If the server loses entries, the next visitor's device puts them back. A deletion signed by the owner overrides every backup.
 
+**Without internet** (`public/sw.js`, and `waiting` in `public/store.js`).
+- A service worker keeps the site's own files. It always tries the network first and gives up after 5 seconds, so people who are online get the newest page and its newest security rules. It never touches `/api` or other sites.
+- Every change is scrambled, signed and kept on the device before it's sent. If it can't be sent, it goes the next time the site is open and connected. Browsers don't reliably send things while a site is closed, so the page doesn't promise that.
+- An offline choice counts from when it reaches the record, not when it was made. The page says so until it's sent, and says who got there first if someone did.
+- If the owner changed the same thing on two devices, the later change wins, and the device whose change lost says so. This goes by the devices' clocks.
+- Making a new list works offline too. Closing one never waits, because it can't be undone.
+- Unsent changes are only on that device. If its browser data is cleared first, they're gone.
+
 **Names from links.** When someone pastes a shop link, the page fills in the gift's name using the words in the link itself. Looking the page up would find more names, but the server would then learn what people want, and many shops block such lookups. Links with no words in them, such as short links from shopping apps, still need a typed name.
 
 **Shops.** What's special about each shop sits in its own small file in `public/shops/`, listed in `index.js`. `linkReader(shops)` is handed that list, so adding a shop means one new file and one line, and tests can hand it made-up shops. Shops not on the list still get a name from general rules.
@@ -62,7 +70,7 @@ After the own link is opened, the page swaps the address bar to the friends link
 - An earlier version stored scrambled pictures, including people's own uploads. It was dropped to store as little as possible, so uploads went too: they'd have to be kept somewhere until friends open the list.
 - The cost: the shop sees each visitor's network address and which product pictures they load. It isn't sent the list's link or any names. Amazon is told the request came from this site, but gets no cookies. Best Buy isn't told which site it came from, but its picture store doesn't support cookie-free requests, so a browser could send cookies if that store ever set any. It set none when checked.
 - The page's security rules let it load pictures from those shops' picture addresses, `m.media-amazon.com`, `pisces.bbystatic.com` and `cdn.shopify.com`, and ask `darntough.com` about products. Nothing else outside is allowed.
-- Browsers are told never to store the main page. Chromium was found to keep a stored page's old security rules even after a reload (it ignores new ones on a "304 Not Modified" reply), which blocked pictures for anyone who had visited before.
+- Browsers are told never to store the main page themselves (`sw.js` keeps a copy for offline use only). Chromium was found to keep a stored page's old security rules even after a reload (it ignores new ones on a "304 Not Modified" reply), which blocked pictures for anyone who had visited before.
 
 **The foot of every page** explains all this in plain words, including what can still be seen. If what we store or who can see it changes, update it too (`foot` in `public/app.js`).
 
@@ -114,7 +122,7 @@ Covered by `test/server.mjs`:
 - **Nobody independent has reviewed this.** The building blocks are standard, but the way they're combined is ours.
 
 ## Accessibility
-Target: WCAG 2.2 level AA in all five looks. Checked with axe on 22 screens at 320, 740 and 1280 pixels wide, plus contrast of controls and focus rings, text spacing, target size, sideways scrolling and keyboard use. Things axe missed and other checks caught: weak control contrast on the anniversary header, lost focus after picking a gift, a stale page title, and faint hint text on dark. Endless candle flicker was also removed. **Not yet done:** testing with a real screen reader or with disabled users, which a claim of conformance should rest on.
+Target: WCAG 2.2 level AA in all five looks. Checked with axe on 27 screens at 320, 740 and 1280 pixels wide, plus contrast of controls and focus rings, text spacing, target size, sideways scrolling and keyboard use. Things axe missed and other checks caught: weak control contrast on the anniversary header, lost focus after picking a gift, a stale page title, and faint hint text on dark. Endless candle flicker was also removed. **Not yet done:** testing with a real screen reader or with disabled users, which a claim of conformance should rest on.
 
 ## After launch
 1. **AI skill.** Lets an assistant such as Claude make a list and add, change or remove gifts.

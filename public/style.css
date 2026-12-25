@@ -100,6 +100,7 @@ html{-webkit-text-size-adjust:100%}
 .pip svg{width:12px;height:12px}
 .state{margin-top:8px;font-size:15.5px;overflow-wrap:anywhere}
 .state strong{font-weight:700}
+.unsent{margin-top:8px;font-size:15.5px;font-weight:600;overflow-wrap:anywhere}
 .act{grid-column:2;display:flex;flex-wrap:wrap;gap:10px}
 .btn{min-height:46px;padding:9px 18px;border:1.5px solid var(--accent);border-radius:var(--btn-r);background:var(--accent);color:var(--on-accent);font-weight:650;cursor:pointer;flex:1 1 auto}
 .btn:hover{filter:brightness(1.12)}

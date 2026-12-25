@@ -54,6 +54,11 @@ document.addEventListener('change', async ev => {
   else (await helping).pieces.stop()
 })
 const photos = new Map() // picture address -> whether it loads
+// Where one list is kept on this device: `copy` is a backup, `waiting` is changes that haven't been sent yet. Both are scrambled.
+const keptHere = id => ({
+  copy: { get: () => memory.get(`copy:${id}`, []), set: v => memory.set(`copy:${id}`, v), clear: () => memory.drop(`copy:${id}`) },
+  waiting: { get: () => memory.get(`unsent:${id}`, []), set: v => v.length ? memory.set(`unsent:${id}`, v) : (memory.drop(`unsent:${id}`), true) },
+})
 const lookOf = d => looks[d?.look] ? d.look : 'general'
 function remember(listId, change) {
   const all = memory.get('lists', {})
@@ -87,7 +92,7 @@ async function doing(work, done = '') {
   if (busy) return false
   busy = true
   say('Saving…')
-  try { await work(); say(typeof done === 'function' ? done() : done); return true }
+  try { await work(); const said = typeof done === 'function' ? done() : done; if (said !== null) say(said); return true }
   catch (err) { console.error(err); say(whyNot(err), true); return false }
   finally { busy = false }
 }
@@ -134,7 +139,7 @@ function giftRow(look, i, { owner = false, spoil = false, kept = [], photo }) {
   else if (i.remaining) act = html`<div class="act"><button class="btn" data-act="get" data-id="${i.id}" aria-label="I’m getting this: ${i.name}">I’m getting this</button></div>`
 
   return html`<li data-gift="${i.id}" class="item ${mine && !beaten ? 'is-mine' : ''}"><div class="stage">${giftArt(look, i, tie, photo(i))}${tie > 1 && html`<span class="badge">${tick}</span>`}</div>
-    <div class="info"><h3 class="name">${name}</h3>${facts(i)}${choiceLine(i)}${seeClaims && html`${i.quantity > 1 && !beaten && !i.removed && html`<div class="pips" aria-hidden="true">${Array.from({ length: i.quantity }, (_, n) => html`<span class="pip ${n < taken ? 'on' : ''}">${n < taken ? tick : ''}</span>`)}</div>`}${state && html`<p class="state">${state}</p>`}`}</div>${act}</li>`
+    <div class="info"><h3 class="name">${name}</h3>${facts(i)}${choiceLine(i)}${seeClaims && html`${i.quantity > 1 && !beaten && !i.removed && html`<div class="pips" aria-hidden="true">${Array.from({ length: i.quantity }, (_, n) => html`<span class="pip ${n < taken ? 'on' : ''}">${n < taken ? tick : ''}</span>`)}</div>`}${state && html`<p class="state">${state}</p>`}`}${i.waiting && html`<p class="unsent">${owner || i.removed ? 'Not sent yet.' : mine ? 'Not sent yet, so someone else could still pick it first.' : 'Not sent yet, so others still see that you’re getting it.'}</p>`}</div>${act}</li>`
 }
 
 // Swaps in new content without losing the keyboard position.
@@ -177,27 +182,54 @@ const foot = () => html`<div class="wrap foot"><p>We can’t read your list. It�
     <li><b>No sign-up, no ads, and nothing earned from what you buy.</b> Many wish list sites ask everyone to make an account, show ads, or get paid when someone buys through their links. Here, the links are exactly the ones that were pasted in, and Noraa Consulting earns nothing from them.</li>
     <li><b>Pictures come straight from the shop.</b> We don’t keep them. The shop can tell that someone’s device looked at the product or its picture, but it isn’t told whose list it’s on.</li>
     <li><b>Visitors help keep the lists safe.</b> All the lists are kept in one long, scrambled record. We have a full copy, and each visitor’s device keeps a few small pieces of it. If we ever lose something, those pieces are used to put it back. Your device can’t read the pieces it keeps, and other visitors can’t read yours. They take up to 5 MB of space.</li>
+    <li><b>It works without internet.</b> Your device keeps this site and the lists you’ve opened, so you can still see and change them. Changes wait on your device, scrambled, and are sent the next time the site is open and you’re online. If two people pick the same gift, the first one to reach us gets it.</li>
     <li><b>Closing a list is for good, but copies stay.</b> The record is never erased, only added to. When you close a list, nobody can open it here again, but scrambled copies of it remain.</li>
     <li><b>What can still be seen.</b> We can tell when a list is opened or changed and roughly how big it is, but not what it says. A visitor who examined the pieces on their device could see when lists changed, but not what they say or whose they are. Cloudflare, the company that stores the lists for us, can also see visitors’ internet addresses, as with any website.</li>
     <li><b>Everyone can check our work.</b> We sign each part of the record, so if we changed something later, visitors’ devices could notice and warn you.</li>
   </ul><label class="reveal"><input type="checkbox" role="switch" id="help" ${memory.get('help', true) ? new Safe('checked') : ''}><span>Let this device keep pieces of the record</span></label></details></div>`
 
 /* ---------- Start page ---------- */
+const myLists = () => Object.entries(memory.get('lists', {})).reverse().map(([id, l]) => html`<li><a href="${l.link}">${l.title || 'Gift list'}<span>${l.own ? 'You made this' : 'Shared with you'}${l.check ? '. Something changed: please check it' : memory.get(`unsent:${id}`) ? '. Has changes that aren’t sent yet' : ''}</span></a></li>`)
 function startPage() {
   setLook('general')
   document.title = 'Gift list'
   const lists = Object.values(memory.get('lists', {})).reverse()
   app.innerHTML = show(html`${header({ title: 'Make a gift list', note: 'Add what you’d like, from any shop. Then send one link to friends and family, so no one buys the same thing twice. Nobody needs to sign up.' })}
     <div class="wrap start">
-    ${lists.length ? html`<section><h2>Your lists on this device</h2><ul class="mine-lists">${lists.map(l => html`<li><a href="${l.link}">${l.title || 'Gift list'}<span>${l.own ? 'You made this' : 'Shared with you'}</span></a></li>`)}</ul></section><h2>Make a new list</h2>` : ''}
+    ${lists.length ? html`<section><h2>Your lists on this device</h2><ul class="mine-lists">${myLists()}</ul></section><h2>Make a new list</h2>` : ''}
     ${detailsForm({}, 'Make my list')}</div>${foot()}${status}`)
   wireDetails($('#details-form'), details => doing(async () => {
-    const made = await createList(details)
+    const made = await createList(details, keptHere)
     memory.set(`own:${made.info.listId}`, toText(made.ownerKey))
     remember(made.info.listId, { title: details.title, link: made.link, own: true })
     location.hash = made.link
   }))
 }
+
+/* ---------- Changes made without internet ---------- */
+const visitors = pieces => ({ ask: x => pieces.ask(x), check: x => pieces.check(x) })
+const lost = i => i.claims.some(c => c.mine && c.secured < c.quantity)
+let openId = null, sending = false
+// The open list sends its own changes. This sends the ones for every other list on this device.
+async function sendOthers() {
+  if (sending) return
+  sending = true
+  try {
+    for (const [id, l] of Object.entries(memory.get('lists', {}))) {
+      const mine = memory.get(`unsent:${id}`)
+      if (!mine || id === openId) continue
+      try {
+        const me = memory.get(`me:${id}`)
+        const list = await openList(await readLink(l.link), { guestKey: me && toBytes(me), others: visitors((await helping).pieces), ...keptHere(id) })
+        const was = new Set(mine.map(e => e.id)), now = await list.load()
+        if (now.state === 'deleted' || now.replaced || now.refused || now.items.some(i => lost(i) && i.claims.some(c => c.mine && was.has(c.id)))) remember(id, { check: true })
+      } catch (err) { console.warn(err) }
+    }
+  } finally { sending = false }
+  const shown = $('.mine-lists')
+  if (shown && !shown.contains(document.activeElement)) shown.innerHTML = show(myLists())
+}
+addEventListener('online', sendOthers)
 
 /* ---------- A list ---------- */
 let current = 0 // goes up whenever another page opens, so old ones stop refreshing
@@ -215,14 +247,15 @@ async function listPage(info, turn) {
     guestKey = memory.get(`me:${id}`) ? toBytes(memory.get(`me:${id}`)) : generateSecretKey()
   }
   try { caches.delete(`gift-pictures-${id}`).catch(() => {}) } catch { /* nothing kept */ } // an early version kept pictures here
-  const { pieces } = await helping, others = { ask: x => pieces.ask(x), check: x => pieces.check(x) }
-  const list = await openList(info, { guestKey, others, copy: { get: () => memory.get(`copy:${id}`, []), set: v => memory.set(`copy:${id}`, v), clear: () => memory.drop(`copy:${id}`) } })
+  openId = id
+  const { pieces } = await helping
+  const list = await openList(info, { guestKey, others: visitors(pieces), ...keptHere(id) })
 
   app.innerHTML = show(html`<p class="empty wrap">Opening the list…</p>${status}`)
   let view = await list.load(), before = '', loads = 0
   if (turn !== current) return
   if (view.state === 'missing' || view.state === 'deleted') {
-    if (view.state === 'deleted') { for (const k of ['own', 'me', 'copy']) memory.drop(`${k}:${id}`) }
+    if (view.state === 'deleted') { for (const k of ['own', 'me', 'copy', 'unsent']) memory.drop(`${k}:${id}`) }
     remember(id, null)
     return messagePage(view.state === 'deleted' ? 'This list has been closed' : 'This list can’t be found', view.state === 'deleted' ? 'The person who made it closed it.' : 'The link may be incomplete. Ask for it to be sent again.')
   }
@@ -235,8 +268,12 @@ async function listPage(info, turn) {
     const d = view.details, look = lookOf(d)
     setLook(look)
     document.title = d.title || 'Gift list'
-    remember(id, { title: d.title, link, own: owner })
-    $('#banner').hidden = view.state !== 'offline'
+    remember(id, { title: d.title, link, own: owner, check: false })
+    const away = view.state === 'offline', n = view.waiting
+    $('#banner').hidden = !away && !n
+    const text = !n ? 'We can’t connect right now, so this may be out of date.'
+      : `${away ? 'We can’t connect right now. ' : ''}${n === 1 ? 'One change is' : `${n} changes are`} saved on this device, but not sent yet. We’ll send ${n === 1 ? 'it' : 'them'} when you’re online and this site is open.${view.onlyHere ? ' Until then, nobody else can open this list.' : ''}`
+    if ($('#banner').textContent !== text) $('#banner').textContent = text // the same words aren't read out twice
     $('#doubt').hidden = view.honest !== false && !pieces.lied
     if (owner) $('#title').textContent = d.title || 'Gift list'
     else {
@@ -252,10 +289,22 @@ async function listPage(info, turn) {
     if (turn !== current || n !== loads) return
     if (next.state === 'deleted' || next.state === 'missing') return route()
     if (next.state === 'offline' && !next.details) return
+    const was = view
     view = next
     const now = JSON.stringify(view)
     if (now !== before) { before = now; draw() }
     loadPhotos()
+    tell(was)
+  }
+  let bad = false // whether tell() said something that shouldn't be covered up by “Saved.”
+  // Says what became of changes that had been waiting.
+  function tell(was) {
+    const beaten = view.items.find(i => !i.waiting && lost(i) && was.items.find(w => w.id === i.id)?.waiting)
+    bad = !!(view.refused || beaten || view.replaced)
+    if (view.refused) say('This list is full, so some of your changes couldn’t be saved.', true)
+    else if (beaten) say(`Someone else got to “${beaten.name}” before your choice was sent.`, true)
+    else if (view.replaced) say('One of your changes wasn’t used, because a newer one was made on another phone or computer.', true)
+    else if (was.waiting && !view.waiting) say('Your changes have been sent.')
   }
   // Gifts show a drawing until their picture is known to load. Each is tried once per visit.
   let soon
@@ -271,9 +320,9 @@ async function listPage(info, turn) {
       })
     }
   }
-  const act = (work, done) => doing(async () => { await work(); before = ''; await refresh() }, done)
+  const act = (work, done) => doing(async () => { await work(); before = ''; bad = false; await refresh() }, () => bad ? null : view.waiting ? 'Saved on this device. We’ll send it when you’re online.' : typeof done === 'function' ? done() : done)
 
-  const banner = html`<p class="banner" id="banner" hidden>You’re offline, so this may be out of date.</p><p class="banner" id="doubt" role="alert" hidden>Something about this list doesn’t add up. Check with the person who made it before you buy anything.</p>`
+  const banner = html`<p class="banner" id="banner" role="status" hidden></p><p class="banner" id="doubt" role="alert" hidden>Something about this list doesn’t add up. Check with the person who made it before you buy anything.</p>`
   if (owner) {
     app.innerHTML = show(html`${banner}<div class="maker-head"><div><h1 class="h" id="title"></h1><a class="more" href="#">Make another list</a></div><div class="share"><p>Anyone you send the link to can see your list.</p><button class="btn" id="copy-list" type="button">Copy link for friends and family</button></div></div>
       <div class="wrap">
@@ -295,7 +344,7 @@ async function listPage(info, turn) {
     $('#spoil').onchange = draw
     $('#delete').onclick = () => ask({ title: 'Close this list?', text: 'Nobody will be able to open it again, and it can’t be undone.', yes: 'Close it', run: () => doing(async () => {
       await list.deleteList()
-      for (const k of ['own', 'saved', 'copy']) memory.drop(`${k}:${id}`)
+      for (const k of ['own', 'saved', 'copy', 'unsent']) memory.drop(`${k}:${id}`)
       remember(id, null)
       location.hash = ''
     }) })
@@ -437,12 +486,14 @@ async function listPage(info, turn) {
   if (owner) giftForm()
   before = JSON.stringify(view)
   draw()
+  tell({ items: [] })
   loadPhotos()
   // Someone else may pick a gift while this page is open, or while it was in the background.
   const check = () => { if (turn !== current) return stop(); if (!document.hidden && !busy) refresh() }
   const timer = setInterval(check, 20_000)
-  const stop = () => { clearInterval(timer); document.removeEventListener('visibilitychange', check) }
+  const stop = () => { clearInterval(timer); removeEventListener('online', check); document.removeEventListener('visibilitychange', check) }
   document.addEventListener('visibilitychange', check)
+  addEventListener('online', check)
 }
 
 function messagePage(title, note, retry = false) {
@@ -454,6 +505,7 @@ function messagePage(title, note, retry = false) {
 
 async function route() {
   const turn = ++current
+  openId = null
   scrollTo(0, 0)
   if (location.hash.length < 2) return startPage()
   let info
@@ -465,5 +517,7 @@ async function route() {
 }
 // Tells screen reader and keyboard users that the page has changed.
 const announce = () => { const h = $('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) } }
-addEventListener('hashchange', () => route().then(announce))
-route().then(help)
+addEventListener('hashchange', () => route().then(() => { announce(); sendOthers() }))
+route().then(() => { help(); sendOthers() })
+// Keeps the site itself on this device, so it opens without internet. See sw.js.
+navigator.serviceWorker?.register('sw.js').catch(err => console.warn(err))

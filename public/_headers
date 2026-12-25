@@ -6,5 +6,6 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
 # Browsers must not keep this page. If they do, they also keep its old security rules, even after a reload.
+# sw.js keeps its own copy, but only uses it when the site can't be reached.
 /
   Cache-Control: no-store
