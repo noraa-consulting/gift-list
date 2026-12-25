@@ -4,6 +4,7 @@ const pictureHost = 'https://pictures.abebooks.com'
 
 // A book's page is /9780141439518/Pride-Prejudice-Jane-Austen-0141439513/plp, and one seller's copy is /Pride-Prejudice-Austen-Jane/31456445077/bd
 // The author is part of the name, and small words such as "and" are left out.
+// No price: it isn't in the link, and we found no way for a web page to ask AbeBooks for it. See “Shops” in DESIGN.md.
 export default {
   name: 'AbeBooks',
   owns: host => /(^|\.)(abebooks\.(com|co\.uk|de|fr|it)|iberlibro\.com)$/.test(host),

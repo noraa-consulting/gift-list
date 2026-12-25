@@ -1,6 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /Home-Garden/Gemma-Tencel-Viscose-Rug/35502212/product.html
+// No picture or price: they aren't in the link, and we found no way for a web page to ask Overstock for them. See “Shops” in DESIGN.md.
 export default {
   name: 'Overstock',
   owns: host => /(^|\.)overstock\.com$/.test(host),

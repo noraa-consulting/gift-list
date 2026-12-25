@@ -1,6 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /uae-en/airpods-pro-2nd-generation-with-magsafe-case-usb-c-white/N53437240A/p/
+// No picture or price: they aren't in the link, and we found no way for a web page to ask noon for them. See “Shops” in DESIGN.md.
 export default {
   name: 'noon',
   owns: host => /(^|\.)noon\.com$/.test(host),

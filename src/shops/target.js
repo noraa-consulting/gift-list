@@ -1,6 +1,7 @@
 import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /p/men-39-s-socks-goodfellow-38-co-8482/-/A-12345678
+// No price: it isn't in the link, and we found no way for a web page to ask Target for it. See “Shops” in DESIGN.md.
 export default {
   name: 'Target',
   owns: host => /(^|\.)target\.com$/.test(host),
@@ -12,5 +13,5 @@ export default {
     name = name.replace(/([a-z])-39-(s|t|re|ll|ve|d|m)(?=-|$)/g, '$1’$2').replace(/(^|-)(\d+)-(\d)-(?=fl-oz)/g, '$1$2.$3-')
     return wordsIn(name, { codes: true }) // numbers here are part of the name, such as a Lego set's
   },
-  // No pictures: Target gives each one a random name that isn't in the link, and doesn't let other sites read its pages.
+  // No picture: Target gives each one a random name that isn't in the link, and doesn't let other sites read its pages.
 }

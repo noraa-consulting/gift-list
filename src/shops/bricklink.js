@@ -1,6 +1,7 @@
 const pictureHost = 'https://img.bricklink.com'
 
 // Links look like /v2/catalog/catalogitem.page?S=10190-1 for a set, or ?M=sw0180 for a minifigure
+// No name: the link has only numbers or codes, so there are no words to read.
 export default {
   name: 'BrickLink',
   owns: host => /(^|\.)bricklink\.com$/.test(host),
@@ -14,5 +15,5 @@ export default {
   pictureTip: 'We can only show BrickLink pictures for whole sets and minifigures, so this one gets a drawing.',
   pictureHost,
   anonymous: true,
-  // No prices: BrickLink doesn't let other sites read its pages.
+  // No price: BrickLink doesn't let other sites read its pages.
 }

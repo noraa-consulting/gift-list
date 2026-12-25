@@ -2,5 +2,5 @@
 export default {
   name: 'Digitec Galaxus',
   owns: host => /(^|\.)(digitec\.ch|galaxus\.(ch|de|at|fr|it|nl|be|eu))$/.test(host),
-  // No pictures or prices: the link has neither, and we couldn't get an answer from the shop to see if it can be asked.
+  // No picture or price: the link has neither, and we couldn't get an answer from the shop to see if it can be asked.
 }

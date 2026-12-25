@@ -1,6 +1,7 @@
 const pictureHost = 'https://images.stockx.com'
 
 // Links look like /air-jordan-1-high-og-black-white, sometimes with a language first, such as /en-gb/
+// No price: it isn't in the link, and we found no way for a web page to ask StockX for it. See “Shops” in DESIGN.md.
 export default {
   name: 'StockX',
   owns: host => /(^|\.)stockx\.com$/.test(host),

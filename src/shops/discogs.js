@@ -8,5 +8,5 @@ export default {
     const name = parts[parts.findIndex(p => p === 'release' || p === 'master') + 1] ?? ''
     return /^\d+-/.test(name) ? wordsIn(name.replace(/^\d+-/, ''), { codes: true }) : [] // numbers here can be the title, such as 1984
   },
-  // No pictures or prices: Discogs only answers questions from people with a key.
+  // No picture or price: Discogs only answers questions from people with a key.
 }

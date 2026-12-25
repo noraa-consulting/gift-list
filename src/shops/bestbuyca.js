@@ -3,6 +3,7 @@ import { wordsIn } from '../../public/linkname.js'
 const pictureHost = 'https://multimedia.bbycastatic.ca'
 
 // Links look like /en-ca/product/lego-star-wars-millennium-falcon-1351-pieces-75257/13699023, or /fr-ca/produit/… in French
+// No price: it isn't in the link, and we found no way for a web page to ask Best Buy Canada for it. See “Shops” in DESIGN.md.
 export default {
   name: 'Best Buy Canada',
   owns: host => /(^|\.)bestbuy\.ca$/.test(host),

@@ -8,5 +8,5 @@ export default {
     const name = parts[parts.indexOf('p') - 1] ?? ''
     return wordsIn(name.replace(/(^|-)([dl])-(?=[aeiouyh])/gi, '$1$2’'), { codes: true }) // "d-angle" was "d'angle"
   },
-  // No pictures or prices: the link has neither, and Conforama doesn't let other sites read its pages.
+  // No picture or price: the link has neither, and Conforama doesn't let other sites read its pages.
 }

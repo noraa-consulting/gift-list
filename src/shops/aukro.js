@@ -2,5 +2,5 @@
 export default {
   name: 'Aukro',
   owns: host => /(^|\.)aukro\.cz$/.test(host),
-  // No pictures or prices: the link has neither, and Aukro doesn't let other sites read its pages.
+  // No picture or price: the link has neither, and Aukro doesn't let other sites read its pages.
 }

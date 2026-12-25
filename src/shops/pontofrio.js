@@ -8,5 +8,5 @@ export default {
     const name = parts[parts.indexOf('p') - 1] ?? ''
     return wordsIn(name.replace(/(\d)-quot(?=-|$)/g, '$1”'), { codes: true }) // "50-quot" was 50", a size in inches
   },
-  // No pictures or prices: the link has neither, and Ponto doesn't let other sites read its pages.
+  // No picture or price: the link has neither, and Ponto doesn't let other sites read its pages.
 }

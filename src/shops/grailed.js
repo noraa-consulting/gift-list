@@ -9,5 +9,5 @@ export default {
     // The brand comes first, and "other" when there isn't one. Sellers often write the brand again.
     return wordsIn(name.replace(/^other-/, '').replace(/^(.+)-\1(?=-)/, '$1'), { codes: true })
   },
-  // No pictures or prices: the link has neither, and Grailed doesn't let other sites read its pages.
+  // No picture or price: the link has neither, and Grailed doesn't let other sites read its pages.
 }

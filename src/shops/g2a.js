@@ -2,5 +2,5 @@
 export default {
   name: 'G2A',
   owns: host => /(^|\.)g2a\.com$/.test(host),
-  // No pictures or prices: the link has neither, and G2A doesn't let other sites read its pages.
+  // No picture or price: the link has neither, and G2A doesn't let other sites read its pages.
 }

@@ -4,6 +4,7 @@ const code = /-(mpg)?(\d{6,})\.html$/
 const pictureHosts = { 'com.ng': 'https://ng.jumia.is', 'co.ke': 'https://ke.jumia.is', ma: 'https://ma.jumia.is' }
 
 // Links look like /oraimo-20000mah-powerbank-381393955.html, or end in -mpg465342.html for one with several sellers
+// No price: it isn't in the link, and we found no way for a web page to ask Jumia for it. See “Shops” in DESIGN.md.
 export default {
   name: 'Jumia',
   owns: host => /(^|\.)jumia\.(com\.ng|co\.ke|com\.eg|com\.gh|ma|ci|sn|ug|dz)$/.test(host),

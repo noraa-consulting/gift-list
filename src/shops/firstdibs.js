@@ -5,5 +5,6 @@ export default {
   name: '1stDibs',
   owns: host => /(^|\.)1stdibs\.com$/.test(host),
   title: parts => wordsIn(parts[parts.findIndex(p => /^id-\w+$/.test(p)) - 1] ?? '', { codes: true }),
-  // No pictures: their addresses have extra numbers that aren't in the link. No prices: 1stDibs doesn't let other sites read its pages.
+  // No picture: their addresses have extra numbers that aren't in the link.
+// No price: 1stDibs doesn't let other sites read its pages.
 }

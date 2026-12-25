@@ -9,5 +9,5 @@ export default {
     // Symbols are written as their code numbers: 174 is ®, unless it's counting pieces, and 8482 is ™.
     return wordsIn(name.replace(/-(8482|174(?!-(pc|piece)))(?=-|$)/g, ''), { codes: true })
   },
-  // No pictures or prices: the link has neither, and Sears doesn't let other sites read its pages.
+  // No picture or price: the link has neither, and Sears doesn't let other sites read its pages.
 }
