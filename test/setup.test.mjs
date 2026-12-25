@@ -4,10 +4,20 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
 import { COPY, HOME, HOST, RELAYS } from '../public/where.js'
+import { hosts } from '../scripts/shops.mjs'
 import { cover, coveredSize, hostCover, listCover } from '../public/cover.js'
-const read = f => readFileSync(f, 'utf8'), connect = read('public/_headers').match(/connect-src ([^;]+)/)[1].split(' ')
+const read = f => readFileSync(f, 'utf8'), pages = readdirSync('public').filter(f => f.endsWith('.html'))
 
-test('the page may contact exactly the relays it’s told to use', () => assert.deepEqual(connect.filter(x => x.startsWith('wss:')).sort(), [...RELAYS].sort()))
+test('every page may contact exactly the relays it’s told to use, and shops only where a list can be made', () => {
+  for (const f of pages) {
+    const page = read(`public/${f}`), rules = [...page.matchAll(/http-equiv="Content-Security-Policy" content="connect-src ([^";]+)"/g)]
+    assert.equal(rules.length, 1, f)
+    assert.ok(rules[0].index < page.search(/<link rel="(?!icon|apple|canonical)|<script/), `${f}: the rule only holds for what comes after it`)
+    const allowed = rules[0][1].split(' '), shops = page.includes('src="app.js"') ? hosts('askHost') : []
+    assert.deepEqual(allowed.sort(), ["'self'", ...RELAYS, ...shops].sort(), f)
+  }
+})
+test('no security rule is too long for Cloudflare, which would leave it out', () => { for (const line of read('public/_headers').split('\n')) assert.ok(line.length < 1900, line.slice(0, 60)) })
 test('there are several relays, run by different people', () => assert.ok(new Set(RELAYS.map(r => new URL(r).hostname.split('.').slice(-2).join('.'))).size >= 5))
 test('the site’s public key looks like one', () => assert.match(HOST, /^[0-9a-f]{64}$/))
 test('the page lists every file it needs up front', () => {
