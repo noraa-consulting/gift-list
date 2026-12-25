@@ -49,7 +49,7 @@ export default {
     await tabTo(p, 'Candles on a cake', { most: 1 }); await type('Age', '7'); await type(fields.note, 'Hello'); await tabTo(p, 'Make my list', { most: 1 }); await p.keyboard.press('Enter')
     await heading(p, 'By keyboard').waitFor(); await toAdd(p).waitFor()
     await t.check('a list can be made, going through the form in order', p.locator('body.l-table').isVisible())
-    await tabTo(p, 'Link (optional)'); await type(fields.name, 'Kite'); await tabTo(p, 'Something similar', { most: 1 }); await p.keyboard.press('ArrowDown'); await type(fields.price, '$20'); await type(fields.many, ''); await tabTo(p, 'Add to list', { most: 1 }); await p.keyboard.press('Enter')
+    await tabTo(p, 'Link (optional)'); await type(fields.name, 'Kite'); await tabTo(p, 'Something similar', { most: 1 }); await p.keyboard.press('ArrowDown'); await type(fields.price, '$20'); await type(fields.many, ''); await tabTo(p, 'Add another choice', { most: 1 }); await tabTo(p, 'Add to list', { most: 1 }); await p.keyboard.press('Enter')
     await t.check('a gift can be added, going through the form in order', async () => /^Kite \$20 Wants 1 This exact one/.test(await text(row(p, 'Kite'))))
     await status(p).getByText('Added.').waitFor(); await tabTo(p, 'Change Kite'); await p.keyboard.press('Enter')
     await t.check('“Change” leads straight to the gift’s name', async () => { const f = await focus(p); return f.form === 'gift-form' && f.name.startsWith(fields.name) })
