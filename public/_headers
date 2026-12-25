@@ -1,5 +1,5 @@
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://m.media-amazon.com https://pisces.bbystatic.com https://cdn.shopify.com; connect-src 'self' https://darntough.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://m.media-amazon.com https://pisces.bbystatic.com https://cdn.shopify.com; connect-src 'self' https://darntough.com wss://nos.lol wss://relay.primal.net wss://nostr.mom wss://offchain.pub wss://relay.snort.social wss://relay.nostr.net; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Referrer-Policy: no-referrer
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff

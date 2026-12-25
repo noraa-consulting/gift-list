@@ -61,7 +61,7 @@ export async function audit() {
   localStorage.removeItem('gift:kept')
   for (const [look, l] of Object.entries(lists)) {
     localStorage.removeItem('gift:own:' + l.id)
-    location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); if (look === 'general') { q('.about details').open = true; await run('start page') }
+    location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); if (look === 'general') { q('.about details').open = true; q('#have').open = true; q('#helping').hidden = false; await run('start page') }
     location.hash = l.link; await until(() => q('#count')?.textContent)
     await until(() => q('.beaten') && q('.is-mine')); q('.about details').open = true; await run(look + ' friends')
     const pairs = [['line-strong', 'bg', 3], ['line-strong', 'field', 3], ['accent', 'bg', 3], ['head-ink', 'head-bg', 3], ['accent', 'accent-soft', 4.5], ['accent', 'alert-soft', 4.5], ['on-accent', 'accent', 4.5], ['alert', 'alert-soft', 4.5], ['alert', 'bg', 3], ['ink', 'bg', 4.5], ['ink', 'accent-soft', 4.5], ['ink', 'alert-soft', 4.5], ['soft', 'bg', 4.5], ['soft', 'field', 4.5], ['soft', 'accent-soft', 4.5], ['head-ink', 'head-bg', 4.5], ['head-soft', 'head-bg', 4.5]]

@@ -18,7 +18,8 @@ try {
   await start()
   const own = process.env.CHROMIUM ?? (existsSync(chromium.executablePath()) ? undefined : spawnSync('which', ['chromium']).stdout.toString().trim() || undefined)
   browser = await chromium.launch({ executablePath: own })
-  const errors = [], person = async () => { const c = await browser.newContext(), p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/404|410|ERR_CONNECTION|ERR_INTERNET|WebSocket|SaveError: offline/.test(m.text())) errors.push(m.text()) }); return p }
+  const errors = [], person = async () => { const c = await browser.newContext(); await c.routeWebSocket(/^wss:/, ws => ws.close()) // never contact public relays
+    const p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/404|410|ERR_CONNECTION|ERR_INTERNET|WebSocket|SaveError: offline/.test(m.text())) errors.push(m.text()) }); return p }
   const maker = await person(), stranger = await person()
   await maker.goto(site)
   await maker.fill('#details-form [name=title]', 'Robin’s birthday'); await maker.click('#details-form button.btn:not([type=button])')

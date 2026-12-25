@@ -2,6 +2,7 @@
 //   #edit-…  the owner's signing key. Everything else can be worked out from it.
 //   #list-…  the owner's public key + a reading secret. Can read and claim, can't edit.
 import { getPublicKey } from './vendor/sign.js'
+import { listCover, uncover } from './cover.js'
 import { listIdFor } from './rules.js'
 
 const enc = new TextEncoder(), dec = new TextDecoder()
@@ -35,8 +36,10 @@ export async function openBox({ reading, listId }) {
   const labels = await crypto.subtle.importKey('raw', await derive(reading, 'labels', 32), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   // Ties each message to its place, so the server can't pass one entry off as another.
   const place = e => enc.encode([listId, e.kind, e.pubkey, e.d].join(':'))
+  const token = toText(await derive(reading, 'access', 32)), list = listCover(token)
   return {
-    token: toText(await derive(reading, 'access', 32)), // proves you have the link without revealing it
+    uncover: e => uncover(e, { list }), // opens what strangers hold for us
+    token, // proves you have the link without revealing it
 
     async lock(value, e) {
       const plain = enc.encode(JSON.stringify(value))

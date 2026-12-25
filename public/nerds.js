@@ -20,11 +20,20 @@ export const nerds = html => html`<article class="wrap start nerds">
       <li><b>Encrypt.</b> Your browser encrypts it with AES-256-GCM. The keys come from the part of the link after the #, which browsers don’t send to servers. Text is padded to blur its length.</li>
       <li><b>Sign.</b> It’s signed as a Nostr-style event. The list’s id is a hash of its owner’s public key, so we can’t slip in a gift the owner didn’t add.</li>
       <li><b>Keep.</b> It’s saved on your device first. If you’re offline, it waits there and goes later.</li>
-      <li><b>Order.</b> One Cloudflare Durable Object adds it to a single append-only log of every change to every list. That order settles who picked a gift first.</li>
+      <li><b>Order.</b> One Cloudflare Durable Object adds it to a single append-only log of every change to every list. That order settles who picked a gift first. You get a signed receipt with your entry’s place in line, and your browser holds us to it.</li>
       <li><b>Seal.</b> Every 100 changes, or after 10 minutes, the log closes a segment. It signs the segment’s Merkle root together with the id of the seal before it.</li>
-      <li><b>Spread.</b> Visitors’ browsers each hold up to 5 MB of whole segments. If the log is wiped, returning visitors hand their segments back. Our own signature on each one is what makes a stranger’s copy safe to accept.</li>
+      <li><b>Spread.</b> Visitors’ browsers each hold up to 5 MB of whole segments. If the log is wiped, returning visitors hand their segments back. Our own signature on each one is what makes a stranger’s copy safe to accept. Each entry is wrapped again for this, padded to 1.5 KB steps, so strangers don’t see its type, exact time or real size.</li>
     </ol>
     <p>To open a list, your browser replays its entries in order, and checks each sealed one against its Merkle proof. If the site can’t reach the log, it asks the other visitors who are online. They talk through a relay and never directly, so strangers don’t see each other’s IP addresses.</p></section>
+
+  <section><h2>If we disappear</h2>
+    <p>The same page is on GitHub Pages, and your browser keeps its own copy. When our server can’t be reached for 15 seconds, open pages connect to several public Nostr relays run by other people. Someone with only a link asks there, and whoever holds pieces of that list answers.</p>
+    <ul>
+      <li><b>What relays see:</b> IP addresses, timing, and a hash standing in for the list’s id. Notes are encrypted with a key made from that id, and sent as an ephemeral kind that relays shouldn’t store. Someone who already knows the id could recognise it.</li>
+      <li><b>Who was first:</b> with no host, changes go by their own timestamps, then by id. Everyone who has seen the same changes gets the same answer, but a dishonest clock could jump the queue.</li>
+      <li><b>When we’re back:</b> the next visitor’s browser hands everything over.</li>
+      <li><b>Running a relay:</b> any one that works is enough. Code for a small one, which runs as a Cloudflare Worker, is in the repository.</li>
+    </ul></section>
 
   <section><h2>Is it a blockchain?</h2>
     <p>No. There are no coins, miners or consensus. One host decides the order, so it’s closer to the transparency logs behind web certificates. What it borrows is the useful part: a signed history that can be replayed, and that’s awkward to rewrite once other people hold a copy.</p></section>
@@ -32,10 +41,11 @@ export const nerds = html => html`<article class="wrap start nerds">
   <section><h2>What it can’t promise</h2>
     <ul>
       <li><b>We send you the page.</b> A dishonest host could send a changed one that leaks your keys. Every encrypted web app has this problem, and publishing the code doesn’t fix it.</li>
-      <li><b>Some things still show.</b> We could see when entries are saved, their type and rough size, and which came from the same person on one list. Cloudflare sees IP addresses.</li>
-      <li><b>The host could withhold or delay changes.</b> It could also reorder them before they’re sealed. After that, a rewrite is caught only by someone who saw the first version.</li>
-      <li><b>Nothing is erased.</b> Closing a list stops it opening here, but the ciphertext stays, with us and on other people’s devices.</li>
-      <li><b>Cloudflare is still needed.</b> Visitors protect against lost data more than against an outage.</li>
+      <li><b>Some things still show.</b> We could see when entries are saved, their type and rough size, and which came from the same person on one list. Strangers see only which list an entry belongs to, and roughly when. Cloudflare sees IP addresses.</li>
+      <li><b>The host could withhold or delay changes.</b> Once it signs a receipt, leaving that change out or moving it gets caught by the browser that saved it. But a host can refuse to sign, or claim it lost everything.</li>
+      <li><b>Erasing has limits.</b> When a list is closed we drop its contents and keep only hashes, so the seals still check out. Segments already on other people’s devices keep the ciphertext, and Cloudflare can keep a database’s history for up to 30 days.</li>
+      <li><b>Someone has to be there.</b> Without our server, a list comes back only if a person holding it has the page open, or you saved it as a file.</li>
+      <li><b>Lookalikes.</b> Anyone may run a copy of this site. It can’t reach what your browser keeps for ours, but if you open your link there, it has your list.</li>
       <li><b>Nobody independent has reviewed it.</b> The building blocks are standard. The way they’re put together is ours.</li>
     </ul></section>
 
@@ -50,7 +60,7 @@ export const nerds = html => html`<article class="wrap start nerds">
     <p>To check that we show everyone the same history, compare the last two with someone else’s. The key should always match. So should the seal, if you’ve both seen the same segment.</p></section>
 
   <section><h2>The code</h2>
-    <p>All of it is on GitHub, along with design notes, the simulation we used to test the hosting idea, and the tests that attack it. If you find a hole, please tell us there.</p>
+    <p>All of it is on GitHub, along with design notes, the simulation we used to test the hosting idea, the tests that attack it, and results from free code scanners. If you find a hole, please tell us there.</p>
     <p>It’s free software under the AGPL. You can run your own copy and change it. If you run a changed copy as a site, you have to offer your visitors its code too.</p>
     <p class="act"><a class="btn quiet" href="${CODE}" rel="noopener noreferrer">Read the code on GitHub</a><a class="btn quiet" href="#">Make a gift list</a></p></section>
 </article>`
@@ -66,6 +76,6 @@ export const siteNumbers = (html, x) => rows(html, [
   ['Times the log was lost and restarted', n(Math.max(0, x.epochs - 1))], ['Worked out on', x.day],
 ])
 export const deviceNumbers = (html, x) => rows(html, [
-  ['Segments kept for everyone', n(x.pieces)], ['Space they take', size(x.bytes)], ['Lists with entries in them', n(x.lists)], ['Seals seen', n(x.seals)],
+  ['Segments kept for everyone', n(x.pieces)], ['Space they take', size(x.bytes)], ['Lists with entries in them', n(x.lists)], ['Seals seen', n(x.seals)], ['Receipts held for your changes', n(x.receipts)],
   ['Our signing key', html`<code>${x.host ?? 'Not seen yet'}</code>`], ['Newest seal seen', x.newest ? html`Segment ${x.newest.name}<br><code>${x.newest.id}</code>` : 'None yet'],
 ])

@@ -5,7 +5,7 @@ A gift list you can share with one link. No accounts, no ads, no affiliate links
 - **Use it:** https://gift-list.noraa-consulting.workers.dev
 - **How and why it's built:** the site's [page for nerds](https://gift-list.noraa-consulting.workers.dev/#nerds), or [DESIGN.md](DESIGN.md) for the full notes, including what it can't promise.
 
-Lists are encrypted in the browser and kept in one signed, append-only log. Visitors' browsers hold pieces of that log and can hand them back if the host loses them.
+Lists are encrypted in the browser and kept in one signed, append-only log. Visitors' browsers hold pieces of that log and can hand them back if the host loses them. If the host is gone altogether, a [second copy of the page](https://noraa-consulting.github.io/gift-list/) and relays run by other people let visitors pass lists to each other. You can [run a relay](relay/README.md) too.
 
 ## Run it
 ```

@@ -1,11 +1,11 @@
 // Opens, reads and changes one list. (pieces.js looks after this device's share of everyone's lists.) The pages use:
 //   createList(details) -> { ownerKey, link }
-//   openList(link, { guestKey, server, copy, waiting, others }) -> list
+//   openList(link, { guestKey, server, copy, waiting, found, receipts, others }) -> list
 //   list.load() -> { state: 'ok' | 'offline' | 'missing' | 'deleted', details, items, waiting, ... }
 //   list.saveDetails / saveItem / removeItem / deleteList   (owner)
 //   list.claim / withdraw                                    (friends and family)
 import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent } from './vendor/sign.js'
-import { CLAIM, ITEM, LIST, MAX_BATCH, accessOf, isDelete, isNewer, keyOf, listIdFor, wellFormed } from './rules.js'
+import { CLAIM, ITEM, LIST, MAX_BATCH, MAX_CHANGES, accessOf, isDelete, isNewer, keyOf, listIdFor, wellFormed } from './rules.js'
 import { sha } from './record.js'
 import { editLink, listLink, openBox, readLink } from './secret.js'
 
@@ -20,8 +20,10 @@ export async function createList(details, options) {
 
 // `copy` is this device's scrambled backup: { get() -> events[], set(events), clear() }
 // `waiting` holds changes that haven't reached the server yet, already scrambled and signed: { get() -> events[], set(events) -> whether it worked }
-// `others` is this device's link to other visitors: { ask(listId) -> events[], check(answer) -> whether the host is being honest }
-export async function openList(info, { guestKey, server = '', copy = { get: () => [], set() {}, clear() {} }, waiting = { get: () => [], set: () => false }, others = { ask: async () => [], check: async () => true } } = {}) {
+// `found` holds changes that came from other people's devices and that the server hasn't seen: { get, set }
+// `receipts` holds what the host signed for our saves: { get() -> [{ receipt, key, at, id }], set }
+// `others` is this device's link to other visitors: { ask(listId, away, open) -> { ordered: events[], loose: events[] }, check(answer, receipts) -> whether the host is being honest }
+export async function openList(info, { guestKey, server = '', copy = { get: () => [], set() {}, clear() {} }, waiting = { get: () => [], set: () => false }, found = { get: () => [], set() {} }, receipts = { get: () => [], set() {} }, others = { ask: async () => ({ ordered: [], loose: [] }), check: async () => true } } = {}) {
   const { owner, ownerKey, listId } = info
   const box = await openBox(info)
   const me = !ownerKey && guestKey ? getPublicKey(guestKey) : null
@@ -32,13 +34,17 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
   const saved = new Map() // newest of our own saves, so the next save always counts as newer, even within a second
 
   async function call(method, body) {
+    const proof = receipts.get() // from before asking, so a save made meanwhile can't look like it's missing
     const res = await fetch(`${server}/api/lists/${listId}`, {
       method,
       signal: AbortSignal.timeout(10_000),
       headers: { Authorization: `Bearer ${box.token}`, ...(body && { 'Content-Type': 'application/json' }) },
       body: body && JSON.stringify(body),
     })
-    return { status: res.status, body: await res.json().catch(() => ({})) }
+    const answer = await res.json().catch(() => ({}))
+    // Sealed entries come covered, as strangers hold them. `raw` is what the seals prove, `events` is what's inside.
+    if (method === 'GET' && Array.isArray(answer.events)) { answer.raw = answer.events; answer.inside = answer.raw.map(box.uncover); answer.events = answer.inside.filter(Boolean); answer.proof = proof }
+    return { status: res.status, body: answer }
   }
 
   const genuine = async e => wellFormed(e, listId, typeof e?.pubkey === 'string' ? await listIdFor(e.pubkey) : null) && verifyEvent(e)
@@ -87,6 +93,8 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
         const res = await call('POST', { events: batch })
         if (res.status !== 200 && res.status !== 409) { out.stuck = res.status; break }
         let there = batch
+        const mine = new Map(batch.map(e => [e.id, e])), signed = (Array.isArray(res.body.receipts) ? res.body.receipts : []).flatMap(receipt => { try { const e = mine.get(JSON.parse(receipt.content).entry); return e ? [{ receipt, key: keyOf(e), at: e.created_at, id: e.id }] : [] } catch { return [] } })
+        if (signed.length) receipts.set([...receipts.get().filter(r => !signed.some(s => s.key === r.key)), ...signed])
         if (res.status === 409 || res.body.saved < batch.length) {
           const now = await call('GET')
           if (now.status !== 200) { out.stuck = now.status; break }
@@ -123,11 +131,13 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
   // The owner signs a fingerprint of the access code, so a host rebuilt from visitors' pieces knows who to let in.
   const saveDetails = details => publish(LIST, 'list', details, asOwner(), { extra: [['t', sha(box.token)]] })
 
-  async function fromOthers(have) {
-    const ids = new Set(have.map(e => e.id)), good = []
-    try { for (const e of await others.ask(listId)) if (!ids.has(e.id) && await genuine(e)) good.push(e) } catch { /* nobody could help */ }
-    return good
+  // `away` means the server can't be reached at all, so it's worth looking further afield.
+  async function fromOthers(away) {
+    const real = async all => { const good = []; for (const e of all.slice(0, MAX_CHANGES).map(box.uncover)) if (await genuine(e)) good.push(e); return good }
+    try { const got = await others.ask(listId, away, box.uncover); return { ordered: await real(got.ordered), loose: await real(got.loose) } } catch { return { ordered: [], loose: [] } }
   }
+  const without = (all, taken) => { const ids = new Set(taken.map(e => e.id)); return all.filter(e => !ids.has(e.id)) }
+  const inTime = all => all.sort((a, b) => a.created_at - b.created_at || (a.id < b.id ? -1 : 1))
   // An entry's content, or null if it wasn't made by someone with the link.
   async function unlock(e) {
     if (!opened.has(e.id)) {
@@ -149,33 +159,42 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
     isOwner: !!ownerKey,
 
     async load() {
-      const backup = []
+      const backup = [], strays = []
       for (const e of copy.get()) if (await genuine(e)) backup.push(e)
+      for (const e of found.get()) if (await genuine(e)) strays.push(e)
+      let elsewhere = { ordered: [], loose: [] }
       let res, state = 'ok', honest = true
       try {
         res = await call('GET')
         const isNew = !backup.length && waiting.get().some(e => e.kind === LIST) // made offline, so nobody else can have it
-        if (res.status === 404 && !isNew) backup.push(...await fromOthers(backup))
+        if (res.status === 404 && !isNew) { elsewhere = await fromOthers(false); backup.push(...without(elsewhere.ordered, backup)) }
         if (res.status === 200 || res.status === 404) {
-          if (await repair(res.body.events ?? [], backup)) res = await call('GET')
-          const mine = await queue()
+          // Changes made while the server was gone go in by their own time, ours included, so they land in the order people were shown.
+          const mine = await queue(), late = strays.length ? inTime([...without(strays, mine), ...mine]) : []
+          if (await repair(res.body.events ?? [], [...backup, ...without(late, backup)])) res = await call('GET')
           if (mine.length) {
             if ((await send(mine)).stuck !== 'offline') res = await call('GET')
           }
         }
       } catch { res = null }
-      if (res?.status !== 200 && res?.status !== 410 && res?.status !== 404) backup.push(...await fromOthers(backup))
+      if (!res || res.status >= 500) elsewhere = await fromOthers(true)
 
       if (res?.status === 410 && await genuine(res.body.deleted) && isDelete(res.body.deleted)) {
-        copy.clear(); waiting.set([])
+        copy.clear(); waiting.set([]); found.set([]); receipts.set([])
         return { state: 'deleted', items: [] }
       }
       const unsent = await queue(), ids = new Set(unsent.map(e => e.id))
-      if (res?.status === 200) { honest = await others.check(res.body); events = newestOf([...res.body.events, ...unsent]) }
+      if (res?.status === 200) { honest = await others.check(res.body, res.body.proof); events = newestOf([...res.body.events, ...unsent]) }
       else {
-        if (!backup.length && !unsent.some(e => e.kind === LIST)) return { state: res && res.status < 500 && res.status !== 429 ? 'missing' : 'offline', items: [] }
-        events = newestOf([...backup, ...copy.get(), ...unsent])
-        if (events.some(isDelete)) { copy.clear(); waiting.set([]); return { state: 'deleted', items: [] } }
+        // What the server had put in order stays in that order. Everything it never saw follows by its own time, then by id,
+        // so every device that has seen the same changes agrees who was first.
+        const ordered = [...backup, ...without(copy.get(), backup)]
+        ordered.push(...without(elsewhere.ordered, ordered))
+        const loose = without([...new Map([...strays, ...elsewhere.loose].map(e => [e.id, e])).values()], ordered)
+        if (![...ordered, ...loose, ...unsent].some(e => e.kind === LIST)) return { state: res && res.status < 500 && res.status !== 429 ? 'missing' : 'offline', items: [] }
+        if (elsewhere.ordered.length || elsewhere.loose.length) { copy.set(newestOf(ordered)); found.set(newestOf(without(loose, unsent))) }
+        events = newestOf([...ordered, ...inTime(without([...loose, ...unsent], ordered))])
+        if (events.some(isDelete)) { copy.clear(); waiting.set([]); found.set([]); receipts.set([]); return { state: 'deleted', items: [] } }
         state = 'offline'
       }
 
@@ -185,6 +204,8 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
         const safe = []
         for (const e of res.body.events) if (await unlock(e)) safe.push(e)
         copy.set(safe)
+        const there = new Map(safe.map(e => [keyOf(e), e]))
+        if (strays.length) found.set(strays.filter(e => !there.has(keyOf(e)) || isNewer(e, there.get(keyOf(e)))))
       }
       // Lists made before the shared record don't carry the access fingerprint yet. The owner's device adds it.
       const title = good.find(g => g.e.kind === LIST)
@@ -199,7 +220,7 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
     saveItem: ({ id = crypto.randomUUID(), ...item }) => publish(ITEM, id, item, asOwner()),
     removeItem: ({ id, name }) => publish(ITEM, id, { name, removed: true }, asOwner()),
     // Can't be undone, so it never waits: it either happens now or not at all.
-    deleteList: async () => { await publish(LIST, 'list', null, asOwner(), { extra: [['delete', '1']], canWait: false }); copy.clear(); waiting.set([]) },
+    deleteList: async () => { await publish(LIST, 'list', null, asOwner(), { extra: [['delete', '1']], canWait: false }); copy.clear(); waiting.set([]); found.set([]); receipts.set([]) },
 
     claim: async ({ itemId, quantity = 1, name = '' }) => publish(CLAIM, await box.hideId(itemId), { itemId, quantity, name }, asGuest()),
     // Signed with the same key as the claim, so nobody else can undo it.

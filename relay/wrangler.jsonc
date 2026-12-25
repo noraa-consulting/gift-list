@@ -1,0 +1,12 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "gift-list-relay",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // Off on purpose: request logs would record visitors' internet addresses.
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [{ "name": "MEET", "class_name": "Meet" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Meet"] }],
+  "ratelimits": [{ "name": "JOINS", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }]
+}

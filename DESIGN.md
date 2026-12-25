@@ -5,7 +5,8 @@ Notes for running it, and raw material for a blog post.
 ## Run it
 - `npm install`, then `npm start` and open http://localhost:8787
 - Tests: `npm test` (rules and scrambling) and `npm run test:server` (attacks two real local servers)
-- Accessibility check: `npm run test:a11y` opens all 28 screens at three widths and checks them with axe and Salesforce's Sa11y. `npm run test:browser` wipes a real host and gets a list back, then cuts the connection and checks that changes arrive later. `npm run test:all` runs every check.
+- Accessibility check: `npm run test:a11y` opens all 28 screens at three widths and checks them with axe and Salesforce's Sa11y. `npm run test:browser` wipes a real host and gets a list back, then cuts the connection and checks that changes arrive later. `npm run test:nohost` switches the site off for good and carries on without it (`--public` after `node test/nohost.mjs` does it through real public relays, with made-up lists). `npm run test:lookalike` attacks from a hostile copy of the site. `npm run test:all` runs every check.
+- The second address: `npm run copy` makes it, and the pipeline publishes it to GitHub Pages
 - Put it online: `npx wrangler login`, then `npm run deploy`
 - Pipeline: GitHub runs every check on each change, and publishes `main` if they all pass. See `.github/workflows/check-and-publish.yml`
 
@@ -33,7 +34,9 @@ After the own link is opened, the page swaps the address bar to the friends link
 **The shared record.** All lists live in one append-only record (`public/record.js`, `src/worker.js`).
 - Changes are closed off in segments of up to 100, or after 10 minutes. The host signs a seal over each one: its number, a fingerprint tree of its entries, and the seal before it.
 - A list is replayed from the record. The host sends proof of where each entry sits, and the browser checks the proof and the order.
-- Closing a list is just another signed entry. Nothing is erased.
+- Closing a list is a signed entry. The host then drops the list's contents and keeps only each entry's fingerprint, so the seals can still be checked. If pieces with such holes come back after a wipe and the list wasn't really closed, the host keeps asking until someone brings the whole piece.
+- **Receipts.** The host signs a receipt for every save, with the entry's place in line. Each seal says how many entries came before it, so the browser that saved can tell if its entry was left out or moved. A host that claims it lost everything gets the benefit of the doubt.
+- **Covers** (`public/cover.js`). When a segment is sealed, each entry is wrapped again and padded to 1.5 KB steps, so strangers holding it can't see its type, exact time or real size. The host's key opens it, and so does one made from the list's access code. Entries sealed before this was added stay as they were.
 - There are no coins, fees or miners. The host alone decides the order, so this is a signed log like those behind web certificates, not a blockchain.
 
 **Visitors as hosts** (`public/pieces.js`). Each device keeps up to 5 MB of whole segments, mostly of other people's lists, and takes on up to 1 MB more per visit, least-copied and newest first. Not on mobile data where the browser says so, and there's a switch in the foot of the page.
@@ -41,6 +44,16 @@ After the own link is opened, the page swaps the address bar to the friends link
 - A host that lost its storage starts a new chapter instead of guessing what the old one said. Old segments slot in ahead of it as they come back.
 - If the host can't answer, the page asks the other visitors who are there, through the room. They never connect directly, because that would show strangers each other's internet addresses.
 - Visitors swap seals. Two different seals for one place prove the host rewrote history, and the page shows a warning.
+
+**Without our site** (`public/away.js`, `public/meet.js`, `public/where.js`).
+- The page is also on GitHub Pages, at a second address. Links work there: only the part before the `#` differs. GitHub can't send our security headers, so they're written into the page, and the page refuses to run inside another one.
+- When our server can't be reached, someone opening a list asks on six public Nostr relays at once. Any one is enough. After 15 seconds, open pages start answering such questions, and say so. While our server works, nothing connects to a relay.
+- Relays carry short-lived encrypted notes. They see internet addresses and a one-way code for the list.
+- People who have opened a list answer at once. Strangers wait up to 2 seconds and stay quiet if someone else already helped.
+- With no host to set the order, changes go by their own time, then by id. That's fair only if clocks are honest. Relays that sign when they saw a choice could fix that, once at least three independent ones exist. `experiments/no-host/witness.js` has the rule and its tests.
+- When our server returns, the next visitor hands over everyone's changes, in the order people were shown.
+- A list can also be saved as a file and opened anywhere. The file holds the friends link, so it's as private as the link.
+- `relay/` has a small relay anyone can host on Cloudflare. It stores nothing.
 
 **The signing key.** `HOST_KEY` is a Cloudflare secret, kept apart from the storage so it survives a wipe. If it's lost or changed, visitors' pieces can no longer be put back, and browsers warn people. Keep a copy.
 
@@ -107,15 +120,19 @@ Covered by `test/server.mjs`:
 - The server's files contain no readable titles, gifts, names or links.
 - A server that alters, swaps or invents gifts, or fakes a closing, is caught by the browser. So is one that changes who was first, once the entries are sealed.
 - Damaged or forged segments are refused, and strangers' pieces rebuild a wiped host with its order intact.
+- A host that leaves out or moves a change it signed a receipt for is caught.
+- A hostile copy of the site (`test/lookalike.mjs`) can't read what a browser keeps for ours, use our server from its page, show our page inside its own, open pieces it collects, or get our server to accept its pieces.
 - Pages opened over plain `http` move to `https`, and browsers are told to use only `https` from then on.
 
 ## Security: what doesn't
 - **The server sends the page itself.** A dishonest operator could send a changed page that leaks the secrets. This is the biggest limit of any encrypted web app. Publishing the code helps, but doesn't remove it.
 - **The operator still sees some things:** visitors' network addresses (through Cloudflare), when entries are saved, how many there are, their rough size, and that several entries came from the same person on one list.
-- **The operator can withhold or delay entries,** and can choose the order before they're sealed. Browsers can't detect that. Rewriting a sealed segment is noticed only by someone who saw the first version.
-- **Closing a list doesn't erase it.** Scrambled copies stay with the host and on strangers' devices, and anyone with the link and a copy could still read them.
-- **Strangers hold scrambled entries.** They can see list ids, when entries were made, their type and rough size, and which came from the same person on one list.
-- **Cloudflare is still needed** to serve the page, set the order and pass notes. Visitors protect against lost data more than against an outage.
+- **The operator can refuse or delay entries,** or claim it lost everything. Receipts only bind it once it has signed one.
+- **Erasing a closed list has limits.** Pieces already on strangers' devices keep their scrambled copy, and Cloudflare can keep a database's history for up to 30 days.
+- **Strangers hold scrambled entries.** They can see list ids, how many entries each has, and roughly when a segment was sealed. Very long entries still show as longer.
+- **Without our server, someone has to be there.** A list comes back only if a person holding it has the page open.
+- **A hostile copy gets whatever is typed or opened on it.** If someone opens their link there, it has their list. Only checking the address protects against that.
+- **The second address is shared.** Any other GitHub Pages site under the same GitHub organisation could read what a browser keeps there, so don't publish one.
 - **One record is one target.** Someone could fill it with junk, slowed only by a limit per internet address.
 - **The link is the only lock.** Anyone it's forwarded to can read the list and pick gifts under any name. It can't be cancelled without making a new list. Messaging and email services that carry it can see it.
 - **Hiding who's getting what is a courtesy, not a lock.** An owner who opens the friends link in another browser sees everything.
@@ -133,3 +150,4 @@ Target: WCAG 2.2 level AA in all five looks. Checked with axe on 28 screens at 3
    - Privacy: Cloudflare still sees nothing readable, but the AI service does see whatever the assistant reads. The own link gives full control, so the script should keep it in a local file and never print it.
    - Surprises: the script must leave out who's getting what unless the user asks for it.
 2. **Blog post,** based on these notes.
+3. **Seals kept somewhere we don't control.** Not designed yet. It would stop the operator quietly claiming to have lost everything.

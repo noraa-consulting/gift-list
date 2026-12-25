@@ -1,0 +1,54 @@
+# Free scanners for public projects. Results show on each pull request, and in the Security tab.
+name: Security scan
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1' # new kinds of holes are found in old code too
+
+permissions:
+  contents: read
+
+jobs:
+  code:
+    name: Look for known mistakes (CodeQL)
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+          config: |
+            paths-ignore:
+              - public/vendor
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}
+
+  packages:
+    name: Look for unsafe packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: npm audit --audit-level=high
+      - uses: actions/dependency-review-action@v5.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fail-on-severity: high

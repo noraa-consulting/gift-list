@@ -38,6 +38,7 @@ try {
   const picture = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500"><rect width="500" height="500" fill="#999"/></svg>')
   await page.route(url => url.origin !== site, r => r.request().resourceType() === 'image'
     ? r.fulfill({ contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' }, body: picture }) : r.abort())
+  await page.routeWebSocket(/^wss:/, ws => ws.close()) // never contact public relays
   await page.goto(site)
   await page.evaluate(readFileSync('node_modules/@sa11y/browser-lib/dist/sa11y.min.js', 'utf8') + ';window.sa11y = sa11y; 0')
   await page.evaluate(async () => { window.A = await import('/vendor/audit-test-only.js'); await A.build() })

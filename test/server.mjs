@@ -8,7 +8,8 @@ import { createList, openList } from '../public/store.js'
 import { editLink, listLink, openBox, readLink } from '../public/secret.js'
 import { CLAIM, ITEM, LIST } from '../public/rules.js'
 import { hosting, memoryShelf } from '../public/pieces.js'
-import { readSeal, sealUp } from '../public/record.js'
+import { isGone, leaf, listOf, readReceipt, readSeal, receiptFor, sealUp } from '../public/record.js'
+import { isCover } from '../public/cover.js'
 import { finalizeEvent, generateSecretKey, getPublicKey } from '../public/vendor/sign.js'
 
 const hostKey = Buffer.from(generateSecretKey()).toString('hex')
@@ -66,7 +67,8 @@ try {
   const make = (kind, d, key = stranger, extra = []) => finalizeEvent({ kind, created_at: 2e9, tags: [['d', d], ['a', info.listId], ...extra], content: 'x' }, key)
   check('no link, no writing', await post([make(CLAIM, 'x')], wrong) === 403)
   check('a friend cannot edit, rename or delete the list', (await Promise.all([make(ITEM, mug), make(LIST, 'list'), make(LIST, 'list', stranger, [['delete', '1']])].map(e => post([e])))).every(s => s === 400))
-  const current = (await (await fetch(api, { headers: auth })).json()).events
+  const plain = b => b.events.map(box.uncover) // sealed entries come covered
+  const current = plain(await (await fetch(api, { headers: auth })).json())
   const benClaim = current.filter(e => e.kind === CLAIM)[1]
   check('nobody can undo or change someone else’s claim', await post([{ ...benClaim, created_at: benClaim.created_at + 5 }]) === 400 && await post([{ ...benClaim, content: 'x' }]) === 400)
   check('oversized entries and batches are refused', await post([{ ...make(CLAIM, 'x'), content: 'x'.repeat(7000) }]) === 400 && await post(Array(51).fill(make(CLAIM, 'x'))) === 400)
@@ -80,7 +82,7 @@ try {
     globalThis.fetch = async (...a) => { const r = await realFetch(...a), b = await r.json(); return Response.json(change(b), { status: r.status }) }
     try { return await (await friend(link)).load() } finally { globalThis.fetch = realFetch }
   }
-  const swapped = await lying(b => ({ events: b.events.map(e => e.kind === ITEM ? { ...e, content: b.events[0].content } : e) }))
+  const swapped = await lying(b => ({ events: plain(b).map(e => e.kind === ITEM ? { ...e, content: plain(b)[0].content } : e) }))
   check('a server that alters or swaps gifts is caught', swapped.items.length === 0)
   const impostor = generateSecretKey()
   const faked = await lying(b => ({ events: [...b.events, finalizeEvent({ kind: ITEM, created_at: 2e9, tags: [['d', 'fake'], ['a', info.listId]], content: 'x' }, impostor)] }))
@@ -124,6 +126,30 @@ try {
   check('a stranger’s device takes on pieces it can’t read', stranger1.pieces.holding.pieces > 0 && !JSON.stringify(await Promise.all((await stranger1.shelf.keys('pieces')).map(k => stranger1.shelf.get('pieces', k)))).includes('ZEBRA'))
   check('an honest host passes every check', await stranger1.pieces.check(answer) && stranger1.lies === 0)
 
+  // What strangers can see
+  const held = (await Promise.all((await stranger1.shelf.keys('pieces')).map(k => stranger1.shelf.get('pieces', k)))).flatMap(p => p.entries).filter(e => listOf(e) === party.info.listId)
+  check('strangers hold entries of one size, without their type or time', held.length === 4 && held.every(e => isCover(e) && Object.keys(e).sort().join() === 'b,l') && new Set(held.map(e => e.b.length)).size === 1)
+  const partyBox = await openBox(party.info), wrongBox = await openBox(info)
+  check('only the list’s link opens them', held.every(e => partyBox.uncover(e)?.sig && wrongBox.uncover(e) === null))
+
+  // Receipts
+  const slips = [], tray2 = { get: () => slips, set: v => { slips.splice(0, slips.length, ...v) } }, fay = await friend(party.link, { receipts: tray2 }), hostId = answer.host
+  await fay.load(); await fay.claim({ itemId: 'kite', name: 'fay' })
+  const slip = slips[0], promised = readReceipt(slip?.receipt, hostId)
+  check('every save gets a signed receipt with its place in line', slips.length === 1 && promised?.entry === slip.id && Number.isInteger(promised.place))
+  const cover = body => ({ ...body, raw: body.events, inside: body.events.map(partyBox.uncover) }), now = async () => cover(await (await fetch(main.url + partyApi, partyAuth)).json())
+  const early = await now(), judge = async (a, r) => { const v = visitor(); return await v.pieces.check(a, r) && !v.lies }
+  check('it holds before the entry is sealed', early.inside.some(e => e.id === slip.id) && await judge(early, slips))
+  await pause(1500); const late = await now(), n = late.inside.findIndex(e => e.id === slip.id), sealed = readSeal(late.seals[late.places[n]?.in], hostId)
+  check('and after, in exactly the promised place', sealed.start + late.places[n].i === promised.place && await judge(late, slips))
+  const less = (a, i) => ({ ...a, raw: a.raw.toSpliced(i, 1), inside: a.inside.toSpliced(i, 1), places: a.places.toSpliced(i, 1) })
+  check('a host that leaves out a change it signed for is caught', !await judge(less(late, n), slips) && await judge(less(late, n), []))
+  const other = { ...slip, receipt: receiptFor(slip.id, { epoch: promised.epoch, place: promised.place + 1 }, Buffer.from(hostKey, 'hex')) }
+  check('so is one that seals it in a different place', !await judge(late, [other]))
+  check('a host that says it lost everything isn’t called a liar', await judge({ ...less(late, n), epoch: '000000000-00000000' }, slips))
+  check('a receipt someone else signed counts for nothing', await judge(less(late, n), [{ ...slip, receipt: receiptFor(slip.id, promised, generateSecretKey()) }]))
+  await fay.withdraw('kite'); check('a newer change replaces the old receipt', slips.length === 1 && slips[0].id !== slip.id && await judge(await now(), slips))
+
   // The host misbehaves
   const moved = structuredClone(answer); moved.events.push(moved.events.splice(-2, 1)[0]); moved.places.push(moved.places.splice(-2, 1)[0])
   const v1 = visitor(); check('changing who was first is caught', !await v1.pieces.check(moved) && v1.lies === 1)
@@ -139,7 +165,7 @@ try {
 
   // Forged and damaged pieces
   const put = segments => status(`${spare.url}/api/pieces`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ segments }) })
-  const damaged = structuredClone(real); damaged.entries[0].content += 'A'
+  const damaged = structuredClone(real); damaged.entries[0].b = `AAAA${damaged.entries[0].b.slice(4)}`
   const forged = { entries: real.entries, seal: sealUp(real.entries, says, generateSecretKey()) }
   check('damaged and forged pieces are refused', await put([damaged]) === 400 && await put([forged]) === 400 && await put([{ entries: real.entries.slice(1), seal: real.seal }]) === 400)
 
@@ -157,7 +183,7 @@ try {
   // The host's storage is down, so visitors ask each other
   const reader = visitor(); reader.pieces.join()
   globalThis.fetch = async (url, o) => (String(url).includes('/api/lists/') ? new Response('{}', { status: 503 }) : realFetch(url, o))
-  const helped = await (await friend(party.link, { others: reader.pieces })).load(); globalThis.fetch = realFetch
+  const helped = await (await friend(party.link, { others: { ask: async id => ({ ordered: await reader.pieces.ask(id), loose: [] }), check: reader.pieces.check } })).load(); globalThis.fetch = realFetch
   check('with the host down, visitors can still get a list from each other', helped.state === 'offline' && helped.items[0]?.name === 'ZEBRAKITE' && helped.items[0].claims.map(c => c.name).join() === 'cat,dan')
   reader.pieces.leave()
   const small = visitor(main.url, { hold: 2000 }); await small.pieces.visit(); await small.pieces.visit()
@@ -176,7 +202,7 @@ try {
   view = await (await friend(oldLink, { server: upgraded.url })).load()
   check('a list from the old version is carried over with its order', view.state === 'ok' && view.details.title === 'ZEBRAOLD' && view.items[0].claims.map(c => c.name).join() === 'second,later')
   const oldOwner = await openList(oldInfo, { server: upgraded.url }); await oldOwner.load()
-  check('its owner’s device adds the signed access code', (await (await fetch(upgraded.url + oldApi, { headers: oldAuth })).json()).events.some(e => e.kind === LIST && e.tags[2]?.[0] === 't'))
+  check('its owner’s device adds the signed access code', (await (await fetch(upgraded.url + oldApi, { headers: oldAuth })).json()).events.map(oldBox.uncover).some(e => e.kind === LIST && e.tags[2]?.[0] === 't'))
   await oldOwner.deleteList()
   check('and it can be closed', (await (await friend(oldLink, { server: upgraded.url })).load()).state === 'deleted')
 
@@ -218,6 +244,17 @@ try {
   await owner.deleteList()
   view = await ann.load()
   check('closing works, clears backups, and backups cannot bring it back', view.state === 'deleted' && annCopy.get().length === 0 && await post(current) === 410)
+  await pause(1200)
+  const later = visitor(); for (let i = 0; i < 4; i++) await later.pieces.visit()
+  const left = (await Promise.all((await later.shelf.keys('pieces')).map(k => later.shelf.get('pieces', k)))).flatMap(p => p.entries).filter(e => listOf(e) === info.listId)
+  check('a closed list’s contents are erased, and the seals still hold', left.length > 10 && left.filter(isGone).length === left.length - 1 && later.lies === 0)
+  // A new host is first handed pieces with holes in them, then whole ones
+  const fresh = await up(start(8917)), give = segments => fetch(`${fresh.url}/api/pieces`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ segments }) }).then(r => r.json())
+  const whole = await Promise.all((await stranger2.shelf.keys('pieces')).map(k => stranger2.shelf.get('pieces', k)))
+  const holed = whole.map(p => ({ ...p, entries: p.entries.map(e => (listOf(e) === party.info.listId ? { l: listOf(e), gone: leaf(e) } : e)) }))
+  await give(holed); const missing = (await (await friend(party.link, { server: fresh.url })).load()).state
+  const again2 = await hosting({ server: fresh.url, shelf: stranger2.shelf }).visit(), filled = await (await friend(party.link, { server: fresh.url })).load()
+  check('pieces with holes don’t lock out the real ones', missing === 'missing' && filled.state === 'ok' && filled.items[0]?.name === 'ZEBRAKITE' && again2.restored === 0)
   check('a server cannot pretend a list was deleted', await (async () => {
     const kept = device(); kept.set(current)
     globalThis.fetch = async () => Response.json({ deleted: make(LIST, 'list', stranger, [['delete', '1']]) }, { status: 410 })

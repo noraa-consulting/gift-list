@@ -1,6 +1,7 @@
 // This device's share of the hosting. It keeps some sealed segments of the shared record, hands them back if the host
 // loses them, and passes them to other visitors who ask. They're other people's lists, scrambled: it can't read them.
-import { listOf, caughtLying, nameOf, proofs, provenIn, readSeal, readSegment } from './record.js'
+import { isNewer, keyOf } from './rules.js'
+import { listOf, caughtLying, nameOf, proofs, provenIn, readReceipt, readSeal, readSegment } from './record.js'
 
 export const HOLD = 5_000_000, PER_VISIT = 1_000_000
 const WAIT = 2500
@@ -102,6 +103,19 @@ export function hosting({ server = '', shelf, hold = HOLD, onLie = () => {} }) {
     }
   }
 
+  // What this device's pieces say about one list, with proof of where each entry was.
+  async function partsOf(list) {
+    await ready
+    const parts = []
+    for (const name of index.get(list) ?? []) {
+      const s = await shelf.get('pieces', name)
+      if (!s) continue
+      const paths = proofs(s.entries), entries = s.entries.flatMap((e, i) => (listOf(e) === list ? [{ e, i, path: paths[i] }] : []))
+      parts.push({ seal: s.seal, entries })
+    }
+    return parts
+  }
+
   const say = what => { if (socket?.readyState === 1) socket.send(JSON.stringify(what)) }
   // Stays reachable while the page is open, so other visitors can ask for pieces.
   function join() {
@@ -117,17 +131,12 @@ export function hosting({ server = '', shelf, hold = HOLD, onLie = () => {} }) {
     const n = JSON.parse(text)
     await ready
     if (n.t === 'ask' && index.has(n.list)) {
-      const parts = []; let bytes = 0
-      for (const name of index.get(n.list)) {
-        const s = await shelf.get('pieces', name)
-        if (!s) continue
-        const paths = proofs(s.entries), entries = s.entries.flatMap((e, i) => (listOf(e) === n.list ? [{ e, i, path: paths[i] }] : []))
-        bytes += JSON.stringify(entries).length + 700
-        if (bytes > 250_000) break
-        parts.push({ seal: s.seal, entries })
-      }
-      say({ t: 'answer', to: n.from, list: n.list, parts })
-    } else if (n.t === 'answer') waiting.get(n.list)?.(n.parts)
+      let parts = [], bytes = 0
+      const send = () => { if (parts.length) say({ t: 'answer', to: n.from, list: n.list, parts }); parts = []; bytes = 0 } // the room refuses very long notes
+      for (const p of await partsOf(n.list)) { const size = JSON.stringify(p).length; if (bytes + size > 280_000) send(); parts.push(p); bytes += size }
+      send()
+    }
+    else if (n.t === 'answer') waiting.get(n.list)?.(n.parts)
     else if (n.t === 'head' && host) {
       const says = readSeal(n.seal, host), mine = says && await shelf.get('seals', nameOf(says))
       if (mine && caughtLying(mine, n.seal, host)) { say({ t: 'seal', to: n.from, seal: mine }); lie() }
@@ -157,7 +166,8 @@ export function hosting({ server = '', shelf, hold = HOLD, onLie = () => {} }) {
   }
 
   // Checks the host's answer about a list: every sealed entry must be where the host says, and in order.
-  async function check({ host: key, events, places, seals }) {
+  // With `receipts`, every save the host signed for must still be there, in the place it promised.
+  async function check({ host: key, epoch, events: plain, raw: events = plain, inside = plain, places, seals }, receipts = []) {
     await ready
     if (!Array.isArray(places) || places.length !== events.length || !seals || !await meet(key)) return false
     let last = ['', -1, -1], open = false
@@ -171,11 +181,20 @@ export function hosting({ server = '', shelf, hold = HOLD, onLie = () => {} }) {
       last = at
     }
     for (const seal of Object.values(seals)) if (!await witness(seal)) return false
+    if (inside.includes(null)) { lie(); return false } // sealed, but not something this list's link can open
+    for (const { receipt, key: what, at, id } of receipts) {
+      const says = readReceipt(receipt, host)
+      if (!says || says.entry !== id) continue
+      const n = inside.findIndex(e => e.id === id)
+      if (n < 0) { if (says.epoch === epoch && !inside.some(e => keyOf(e) === what && isNewer(e, { created_at: at, id }))) { lie(); return false } continue }
+      const seal = places[n] && readSeal(seals[places[n].in], host)
+      if (seal && seal.epoch === says.epoch && seal.start !== undefined && seal.start + places[n].i !== says.place) { lie(); return false }
+    }
     return true
   }
 
   return {
-    visit, join, ask, check, get lied() { return lied }, get holding() { return { pieces: sizes.size, bytes: used() } },
+    visit, join, ask, check, partsOf, lists: () => [...index.keys()], get lied() { return lied }, get connected() { return socket?.readyState === 1 }, get holding() { return { pieces: sizes.size, bytes: used() } },
     // What this device knows, for the page for nerds.
     async facts() {
       await ready

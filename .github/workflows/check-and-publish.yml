@@ -1,6 +1,7 @@
 # Every change is checked. Changes to main are then published to the live site, but only if every check passes.
 # Publishing stays off until the repository has these (Settings > Secrets and variables > Actions):
 #   secret CLOUDFLARE_API_TOKEN, variable CLOUDFLARE_ACCOUNT_ID
+# The second address (GitHub Pages) needs Settings > Pages > Source set to GitHub Actions, and a variable PAGES set to on.
 # The site itself needs a secret called HOST_KEY, set in Cloudflare (Workers > gift-list > Settings). See DESIGN.md.
 # To run on our own computer, set the variable RUNNER to that runner's label. Without it, GitHub's computers are used.
 # Only use our own computer while this repository is private: on a public one, strangers' changes could run there.
@@ -30,6 +31,10 @@ jobs:
         run: npx playwright-core install --with-deps chromium
       - name: Losing everything and getting it back, in real browsers
         run: npm run test:browser
+      - name: Our site switched off for good (uses our own relay, not public ones)
+        run: npm run test:nohost
+      - name: What a hostile copy of the site could do
+        run: npm run test:lookalike
       - name: Accessibility (axe and Sa11y, every screen at three widths)
         run: npm run test:a11y
 
@@ -55,3 +60,24 @@ jobs:
       - name: Publish
         run: npx wrangler deploy
         env: *cloudflare
+
+  second-address:
+    needs: publish
+    if: vars.PAGES == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - run: node scripts/copy-site.mjs copy
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: copy
+      - id: pages
+        uses: actions/deploy-pages@v5.0.1
