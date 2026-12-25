@@ -105,7 +105,7 @@ Rules for all of them:
 **C2-2** · C2, C3 · R · should · one browser
 - Start: Family list, with a made-up Darn Tough that answers after a second.
 - Steps: Paste a Darn Tough link and save straight away. Next, paste one and swap it for a different link before the shop answers. Next, have the shop fail.
-- Expect: The first gift gets its picture. The late answer never lands on the wrong gift. A shop that fails still lets the gift be saved.
+- Expect: The first gift gets its picture and price, and the price shows in the form unless one was typed. The late answer never lands on the wrong gift. A shop that fails still lets the gift be saved.
 
 **C3-1** · C3 · F · should · several browsers
 - Start: Family list, with made-up pictures.
@@ -156,6 +156,11 @@ Rules for all of them:
 - Start: A spare list, open in two of the maker's tabs and in a friend's browser. The friend has picked something.
 - Steps: Choose "Close this list" and cancel. Do it again and confirm. Check the friend's page and the other tab, and open both links again.
 - Expect: Cancel changes nothing. After confirming, every page and link says "This list has been closed", and it's gone from "Your lists on this device". It never comes back.
+
+**C8-1** · C8, F3 · F · must · several browsers
+- Start: A list open for the maker and two friends.
+- Steps: Add a gift that is one of three things. A friend tries to pick it without saying which, then picks the second. The maker takes out the third choice, then the second. The friend changes their mind.
+- Expect: "How many" goes away. Everyone sees all the choices. Once one is picked, the whole gift is taken. Only the friend whose choice is gone is told. Changing their mind frees the gift.
 
 ## Using a list
 
@@ -379,6 +384,7 @@ Rules for all of them:
 | C5 | server (two devices) | C5-1, C5-2, M2-1, U-4, W-7 |
 | C6 | a11y (switched on, looks only) | C6-1, U-2 |
 | C7 | server, browser (offline only) | C7-1, U-2, W-1, W-4 |
+| C8 | replay, agent, a11y (how it looks) | C8-1 |
 | F1 | server, browser, replay | F1-1, F2-2, M1-1, C1-1, U-1, U-5, U-6, U-8, U-9, W-6 |
 | F2 | browser, server, replay | F2-1, F2-2, F4-2, U-1, U-3 to U-6, U-8, W-1 to W-3, W-5 to W-8, W-10, W-11 |
 | F3 | server, replay | F3-1, U-1, U-3, W-2, W-7, W-10 |

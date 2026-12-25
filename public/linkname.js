@@ -55,8 +55,6 @@ export function linkReader(shops) {
     // Most pictures come from the link. A few are addresses the shop gave when the gift was added, which must be the shop's own.
     pictureOf(gift) { return this.pictureUrl(gift.url) || (gift.picture && shops.some(s => s.ask && [s.pictureHost ?? []].flat().some(h => gift.picture.startsWith(`${h}/`))) ? gift.picture : '') },
     anonymous: picture => !!shopOf(picture)?.anonymous,
-    knows(link) { try { return !!read(link).shop.name } catch { return false } },
-    withPictures: shops.filter(s => s.pictureHost).map(s => s.name),
     canAsk(link) { try { return !!read(link).shop.ask } catch { return false } },
     // What the shop itself says about the product, { name, picture, price }, or null. Anything it left out is ''.
     async askShop(link) {

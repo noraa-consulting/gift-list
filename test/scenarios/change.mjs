@@ -1,5 +1,5 @@
-// Changing a list: C1 to C7
-import { add, answered, between, broken, button, changeIt, dialog, dot, dropIt, family, fields, fill, gate, heading, heard, home, inDialog, news, openPart, order, paste, pick, picture, reads, removeIt, row, saveDetails, saveGift, says, site, status, submit, text, toAdd, toMake } from './helpers.mjs'
+// Changing a list: C1 to C8
+import { add, answered, between, broken, button, changeIt, dialog, dot, dropIt, family, fields, fill, gate, getIt, heading, heard, home, inDialog, news, openPart, order, paste, pick, picture, reads, removeIt, row, saveDetails, saveGift, says, site, status, submit, text, toAdd, toMake } from './helpers.mjs'
 
 const value = (p, field) => p.getByLabel(fields[field]).inputValue()
 const photo = place => place.locator('img').evaluateAll(all => all.map(i => i.complete && i.naturalWidth > 0))
@@ -76,6 +76,11 @@ export default {
     await fill(maker, { name: 'Socks' }); await paste(t, maker, 'url', 'https://darntough.com/products/hiker-sock'); await toAdd(maker).click(); first.open()
     await status(maker).getByText('Added.').waitFor(); await news(friend)
     await t.check('saved before the shop answered, a gift still gets its picture', async () => (await photo(row(friend, 'Socks'))).join() === 'true')
+    await t.check('and its price', async () => /\$24\.95/.test(await text(row(friend, 'Socks'))))
+    await paste(t, maker, 'url', 'https://darntough.com/products/hiker-sock'); await t.check('pasting a link fills in the price', async () => await value(maker, 'price') === '$24.95' && /shop’s price today/.test(await text(maker.locator('#gift-form'))))
+    await maker.reload(); await toAdd(maker).waitFor(); await fill(maker, { price: '$5' }); await paste(t, maker, 'url', 'https://darntough.com/products/hiker-sock')
+    await t.check('but never replaces one someone typed', async () => await value(maker, 'name') === 'Hiker sock' && await value(maker, 'price') === '$5')
+    await maker.reload(); await toAdd(maker).waitFor()
 
     await paste(t, maker, 'url', 'https://darntough.com/products/late-sock'); await asked
     await paste(t, maker, 'url', 'https://shop.example/products/blue-mug')
@@ -207,5 +212,29 @@ export default {
     await friend.reload(); await t.check('it doesn’t come back from the friend’s device', closed(friend))
     await home(friend); await t.check('and it’s off the friend’s own page', !await reads(friend, 'Family list'))
     await maker.reload(); await toMake(maker).waitFor(); await t.check('nor from the maker’s', !await reads(maker, 'Family list'))
+  },
+
+  async 'C8-1'(t) {
+    const { list, maker, friend } = await t.family({ gifts: [{ name: 'Kite' }] }), other = await t.visit(list.friends), form = maker.locator('#gift-form'), either = 'Small tent, Big tent, or Hammock'
+    await fill(maker, { name: 'Small tent', price: '$80' })
+    for (const [n, name] of [[2, 'Big tent'], [3, 'Hammock']]) { await button(maker, 'Add another choice').click(); await form.getByRole('group', { name: `Choice ${n}` }).getByLabel('What is it?').fill(name) }
+    await t.check('“How many” goes away, because it’s only ever one', async () => !await maker.getByLabel(fields.many).isVisible())
+    await submit(maker); await news(friend); await row(friend, either).waitFor(); await news(other)
+    await t.check('a friend sees every choice, and that it’s just one of them', async () => /Just one of these.*Small tent.*\$80.*Big tent.*Hammock/.test(await text(row(friend, either))))
+    await getIt(friend, either).click(); await inDialog(friend, 'I’ll get it').click()
+    await t.check('an ordinary gift shows nothing about choices', async () => !/Just one|\b0\b/.test(await text(row(friend, 'Kite'))))
+    await t.check('nothing is picked until they say which', () => dialog(friend).isVisible())
+    await dialog(friend).getByRole('radio', { name: 'Big tent' }).check(); await inDialog(friend, 'I’ll get it').click()
+    await t.check('they’re told which one they’re getting', async () => /You’re getting Big tent/.test(await text(row(friend, either))))
+    await news(other)
+    await t.check('the whole gift is taken for everyone else', async () => /is getting Big tent/.test(await text(row(other, either))) && await getIt(other, either).count() === 0)
+    await t.check('the maker isn’t told', async () => !/is getting/.test(await text(row(maker, either))))
+
+    await changeIt(maker, either).click(); await button(maker, 'Remove choice 3').click(); await saveGift(maker).click(); await status(maker).getByText('Saved.').waitFor(); await news(friend)
+    await t.check('losing a choice they didn’t pick doesn’t bother them', async () => /You’re getting Big tent/.test(await text(row(friend, 'Small tent or Big tent'))) && !/was changed/.test(await text(row(friend, 'Small tent or Big tent'))))
+    await changeIt(maker, 'Small tent or Big tent').click(); await button(maker, 'Remove choice 2').click(); await saveGift(maker).click(); await status(maker).getByText('Saved.').waitFor(); await news(friend)
+    await t.check('losing the one they picked is pointed out', async () => /The one you picked isn’t one of the choices any more/.test(await text(row(friend, 'Small tent'))))
+    await dropIt(friend, 'Small tent').click(); await news(other)
+    await t.check('and changing their mind frees the gift', () => getIt(other, 'Small tent').isVisible())
   },
 }

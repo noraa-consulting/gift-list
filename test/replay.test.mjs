@@ -34,6 +34,17 @@ test('several of one gift are shared out in order', () => {
   assert.deepEqual(secured(entries).map(c => c[1]), [2, 1])
   assert.equal(replay(entries).items[0].remaining, 0)
 })
+test('one of several: whichever is picked, the whole gift is taken', () => {
+  const others = [{ id: 'b', name: 'Red mug', price: '$9' }, { id: 'b', name: 'Twice' }, { id: 'c', name: '' }, { id: 'no spaces', name: 'x' }, null, { id: 'first', name: 'Pretender' }], pick = (who, choice) => entry(CLAIM, who, 'hidden', { itemId: 'mug', quantity: 1, name: who, ...(choice && { choice }) })
+  const [mug] = replay([item({ quantity: 5, others }), pick('ann', 'b'), pick('ben', 'first')], 'ann').items
+  assert.deepEqual([mug.title, mug.quantity, mug.remaining, mug.choices.map(c => c.id)], ['Mug or Red mug', 1, 0, ['first', 'b']])
+  assert.deepEqual(mug.claims.map(c => [c.name, c.secured, c.choice.name]), [['ann', 1, 'Red mug'], ['ben', 0, 'Mug']])
+  // Taking the first one out moves the next one up, and a claim still knows which it was for.
+  const [after] = replay([item({ name: 'Red mug', first: 'b' }), pick('ann', 'b'), pick('ben')]).items
+  assert.deepEqual([after.choices, after.title, after.claims.map(c => c.choice?.name)], [[], 'Red mug', ['Red mug', undefined]])
+  assert.equal(replay([item({ others: 'nonsense', quantity: 2 })]).items[0].quantity, 2)
+  assert.equal(replay([item({ others: Array.from({ length: 50 }, (_, n) => ({ id: `n${n}`, name: 'x' })) })]).items[0].choices.length, 6)
+})
 test('nonsense quantities are ignored', () => {
   assert.equal(replay([item({ quantity: 2 }), claim('a', -5), claim('b', 1.5), claim('c', 1e9)]).items[0].remaining, 2)
 })

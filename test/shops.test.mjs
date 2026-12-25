@@ -3,22 +3,24 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { linkReader } from '../public/linkname.js'
-import { shops } from '../src/shops/index.js'
+import { shops as listed } from '../src/shops/index.js'
 import { asPrice } from '../src/shops/price.js'
 import { hosts, made } from '../scripts/shops.mjs'
 
 const helpers = ['index.js', 'price.js', 'shopify.js']
-const files = readdirSync('src/shops').filter(f => !helpers.includes(f)), reader = linkReader(shops)
+// SHOPS=ebay,etsy checks only those, also before they're listed.
+const only = process.env.SHOPS?.split(',').map(s => `${s}.js`), files = only ?? readdirSync('src/shops').filter(f => !helpers.includes(f))
+const shops = only ? await Promise.all(files.map(async f => (await import(`../src/shops/${f}`)).default)) : listed, reader = linkReader(shops)
 const secure = h => /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)
 
-test('every shop file is listed once, and has examples', async () => {
-  const listed = readFileSync('src/shops/index.js', 'utf8'), found = await Promise.all(files.map(async f => (await import(`../src/shops/${f}`)).default))
-  assert.deepEqual(files.filter(f => !listed.includes(`'./${f}'`) || !existsSync(`test/shops/${f.replace('.js', '.mjs')}`)), [])
+test('every shop file is listed once, and has examples', { skip: !!only }, async () => {
+  const index = readFileSync('src/shops/index.js', 'utf8'), found = await Promise.all(files.map(async f => (await import(`../src/shops/${f}`)).default))
+  assert.deepEqual(files.filter(f => !index.includes(`'./${f}'`) || !existsSync(`test/shops/${f.replace('.js', '.mjs')}`)), [])
   assert.deepEqual(found.filter(s => shops.filter(x => x === s).length !== 1).map(s => s.name), [])
   assert.equal(shops.length, files.length)
   assert.equal(new Set(shops.map(s => s.name)).size, shops.length)
 })
-test('the page’s file and its security rules match the shops', async () => {
+test('the page’s file and its security rules match the shops', { skip: !!only }, async () => {
   for (const [file, text] of Object.entries(await made())) assert.equal(readFileSync(file, 'utf8'), text, `${file} is out of date. Run: npm run shops`)
   assert.ok([...hosts('pictureHost'), ...hosts('askHost')].every(secure), 'only whole https addresses, with no paths or stars')
 })

@@ -23,7 +23,7 @@ try {
     await page.goto(site)
     await page.evaluate(async () => { window.A = await import('/vendor/audit-test-only.js'); await A.build() })
     const { screens, bad } = await page.evaluate(() => A.audit())
-    if (screens !== 37) problems.push(`${width}: expected 37 screens, got ${screens}`)
+    if (screens !== 51) problems.push(`${width}: expected 51 screens, got ${screens}`)
     problems.push(...bad.map(b => `${width} wide: ${b}`))
     console.log(`${width} pixels wide: ${screens} screens, ${bad.length} problems`)
     // The pages that are only words
