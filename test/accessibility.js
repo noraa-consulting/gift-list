@@ -57,9 +57,9 @@ export async function audit() {
   localStorage.removeItem('gift:kept')
   for (const [look, l] of Object.entries(lists)) {
     localStorage.removeItem('gift:own:' + l.id)
-    location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); if (look === 'general') { q('.about details').open = true; q('#have').open = true; q('[name=look][value=christmas]').click(); await until(() => !q('[data-themes]').hidden); q('#helping').hidden = false; await run('start page') }
+    location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); if (look === 'general') { q('[name=look][value=christmas]').click(); await until(() => !q('[data-themes]').hidden); q('#helping').hidden = false; await run('start page') }
     location.hash = l.link; await until(() => q('#count')?.textContent)
-    await until(() => q('.beaten') && q('.is-mine') && q('[data-act=checked]')); q('.about details').open = true; await run(look + ' friends')
+    await until(() => q('.beaten') && q('.is-mine') && q('[data-act=checked]')); await run(look + ' friends')
     const pairs = [['line-strong', 'bg', 3], ['line-strong', 'field', 3], ['accent', 'bg', 3], ['head-ink', 'head-bg', 3], ['accent', 'accent-soft', 4.5], ['accent', 'alert-soft', 4.5], ['on-accent', 'accent', 4.5], ['alert', 'alert-soft', 4.5], ['alert', 'bg', 3], ['ink', 'bg', 4.5], ['ink', 'accent-soft', 4.5], ['ink', 'alert-soft', 4.5], ['soft', 'bg', 4.5], ['soft', 'field', 4.5], ['soft', 'accent-soft', 4.5], ['head-ink', 'head-bg', 4.5], ['head-soft', 'head-bg', 4.5]]
     for (const [a, b, min] of pairs) { const r = ratio(a, b); if (r < min) bad.push(`${look}: ${a} on ${b} is ${r}, needs ${min}`); contrast[look] = Math.min(contrast[look] ?? 99, r) }
     q('[data-act=get][aria-label*=glasses]').click(); await run(look + ' dialog')
@@ -69,7 +69,7 @@ export async function audit() {
     try { q('[data-act=get][aria-label*=glasses]').click(); q('dialog button[value=yes]').click(); await until(() => q('.unsent')); await run(look + ' friends, not connected') } finally { window.fetch = real; localStorage.removeItem('gift:unsent:' + l.id) }
     localStorage.setItem('gift:own:' + l.id, JSON.stringify(l.own)); localStorage.removeItem('gift:saved:' + l.id)
     location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); location.hash = l.link; await until(() => q('#gift-form h2') && q('#gifts li h3'))
-    q('#spoil').click(); document.querySelectorAll('details').forEach(d => { d.open = true }); document.querySelectorAll('.link-box').forEach(b => { b.hidden = false }); await run(look + ' own list')
+    q('#spoil').click(); q('#change-open').click(); document.querySelectorAll('details').forEach(d => { d.open = true }); document.querySelectorAll('.link-box').forEach(b => { b.hidden = false }); await run(look + ' own list')
     q('[data-act=edit][aria-label*=bowl]').click(); await until(() => document.querySelectorAll('.choice-form').length === 2); q('[data-more]').click(); await run(look + ' choices form'); q('[data-cancel]').click()
     q('[data-act=remove]').click(); await run(look + ' confirm'); q('dialog').close('no')
   }

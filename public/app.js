@@ -204,14 +204,14 @@ function redraw(target, content) {
 
 /* ---------- Title, date and look: used for new lists and for changes ---------- */
 const lookCard = (name, value, label, theme, on) => html`<label><input type="radio" name="${name}" value="${value}" ${on ? new Safe('checked') : ''}>${drawing(icon(theme))}<span>${label}</span><i class="chosen">${tick}</i></label>`
-const detailsForm = (d, button) => html`<form class="form" id="details-form">
+const detailsForm = (d, button, cancel) => html`<form class="form" id="details-form">
   <label class="field wide half">What’s the list for?<input name="title" dir="auto" required maxlength="80" autocomplete="off" value="${d.title ?? ''}" placeholder="Theo is turning seven"></label>
   <label class="field wide half">Date (optional)<input name="when" dir="auto" maxlength="80" autocomplete="off" value="${d.when ?? ''}" placeholder="Party on Saturday 13 March"></label>
   <fieldset class="pick-look wide"><legend class="field">Pick a look</legend><div class="looks">${occasions.map(o => lookCard('look', o.id, o.label, themeOf({ look: o.id }), o.id === occasionOf(d).id))}</div></fieldset>
   <fieldset class="pick-look wide" data-themes hidden><legend class="field">Pick a style</legend><div class="looks"></div></fieldset>
   <label class="field wide" data-years hidden><span></span><input name="years" type="number" min="1" max="120" value="${d.years ?? ''}"></label>
   <label class="field wide">A short note (optional)<textarea name="note" dir="auto" maxlength="300">${d.note ?? ''}</textarea></label>
-  <button class="btn wide">${button}</button></form>`
+  <div class="act wide"><button class="btn">${button}</button>${cancel && html`<button class="btn quiet" type="button" data-cancel>Cancel</button>`}</div></form>`
 function wireDetails(form, save, d = {}) {
   const years = form.querySelector('[data-years]'), styles = form.querySelector('[data-themes]')
   let shown
@@ -254,21 +254,11 @@ async function forAssistant(work) {
   return { result: said }
 }
 
-/* ---------- The foot of every page ---------- */
-const foot = () => html`<section class="wrap about" aria-label="About this site"><p id="helping" role="status" ${gone.helping ? '' : new Safe('hidden')}>Our site can’t be reached right now. While this page is open, your device is helping others get their lists back. They meet through services run by others, who can see your internet address but no lists.</p><p>We can’t read your list. It’s scrambled on your device before it’s saved.</p>
-  <details class="panel"><summary>How this site works, and why it’s different</summary><ul>
-    <li><b>Who runs this site.</b> Noraa Consulting. When we say “we”, that’s who we mean.</li>
-    <li><b>Only people with the link can read a list.</b> Your browser scrambles everything before sending it to us. This is called encryption. What’s needed to unscramble it is in the link itself, in a part that browsers never send to websites. So we store your list, but we can’t read it.</li>
-    <li><b>The link works like a house key.</b> Anyone who has it can open the list, so only send it to people you trust.</li>
-    <li><b>No sign-up, no ads, and nothing earned from what you buy.</b> Many wish list sites ask everyone to make an account, show ads, or get paid when someone buys through their links. Here, the links are exactly the ones that were pasted in, and Noraa Consulting earns nothing from them.</li>
-    <li><b>Pictures and prices come straight from the shop.</b> Some shops tell your device a gift’s name and price when you add it, so it’s the price that day. We don’t keep the pictures. The shop can tell that someone’s device looked at the product or its picture, but it isn’t told whose list it’s on.</li>
-    <li><b>Visitors help keep the lists safe.</b> All the lists are kept in one long, scrambled record. We have a full copy, and each visitor’s device keeps a few small pieces of it. If we ever lose something, those pieces are used to put it back. Your device can’t read the pieces it keeps, and other visitors can’t read yours. They take up to 5 MB of space.</li>
-    <li><b>It works without internet.</b> Your device keeps this site and the lists you’ve opened, so you can still see and change them. Changes wait on your device, scrambled, and are sent the next time the site is open and you’re online. If two people pick the same gift, the first one to reach us gets it.</li>
-    <li><b>If this site goes away, your list doesn’t have to.</b> The same page is kept at <a href="${COPY}">a second address</a>, on GitHub’s computers. Your links work there too: swap everything before the # for that address. People who have your list open can then pass it to each other through meeting points run by others. Those can see internet addresses, but not lists. They’re used only when we can’t be reached. You can also save a list as a file.</li>
-    <li><b>Closing a list is for good.</b> Nobody can open it here again, and we erase what’s in it. Scrambled copies that other people’s devices already hold may stay there.</li>
-    <li><b>What can still be seen.</b> We can tell when a list is opened or changed and roughly how big it is, but not what it says. A visitor who examined the pieces on their device could see when lists changed, but not what they say or whose they are. Cloudflare, the company that stores the lists for us, can also see visitors’ internet addresses, as with any website.</li>
-    <li><b>Everyone can check our work.</b> We sign each part of the record, so if we changed something later, visitors’ devices could notice and warn you.</li>
-  </ul><label class="reveal"><input type="checkbox" role="switch" id="help" ${memory.get('help', true) ? new Safe('checked') : ''}><span>Let this device keep pieces of the record</span></label></details></section>
+/* ---------- The foot of every page. The rest of the explaining is in how-it-works.html ---------- */
+const foot = () => html`<section class="wrap about" aria-label="About this site"><p id="helping" role="status" ${gone.helping ? '' : new Safe('hidden')}>Our site can’t be reached right now. While this page is open, your device is helping others get their lists back. They meet through services run by others, who can see your internet address but no lists.</p>
+  <div class="about-parts"><div><h2>Lists here are private</h2><p>We can’t read them. They’re scrambled on your device before they’re saved, and only people with the link can open them.</p><a class="aside" href="how-it-works#private">Who can see what</a></div>
+    <div><h2>Visitors help keep them safe</h2><p id="help-about">Each visitor’s device can keep a few small, scrambled pieces of the lists made here. If we ever lose something, they’re used to put it back. Your device can’t read them, and they take up to 5 MB of space.</p>
+      <label class="reveal"><input type="checkbox" role="switch" id="help" aria-describedby="help-about" ${memory.get('help', true) ? new Safe('checked') : ''}><span>Let this device keep pieces</span></label></div></div></section>
   <footer class="wrap foot"><p>Gift list, by <b>Noraa Consulting</b></p><p class="foot-links"><a href="#">Make a gift list</a><a href="how-it-works">How it works</a><a href="nerds">For nerds: how it’s built</a></p></footer>`
 
 /* ---------- Start page ---------- */
@@ -282,9 +272,9 @@ function startPage() {
     <div class="wrap start">
     ${mine.length ? html`<section><h2>Your lists on this device</h2><ul class="mine-lists">${mine}</ul></section><h2>Make a new list</h2>` : ''}
     ${detailsForm({}, 'Make my list')}
-    <details class="panel" id="have" ${onCopy ? new Safe('open') : ''}><summary>Already have a list?</summary><p>${onCopy ? 'This is the second address, for when the main one can’t be reached. Paste any gift list link to open it here.' : 'Paste its link to open it.'}</p>
+    <section class="part" id="have"><div><h2>Already have a list?</h2><p>${onCopy ? 'This is the second address, for when the main one can’t be reached. Paste any gift list link to open it here.' : 'Paste its link to open it.'}</p></div>
       <form class="form" id="link-form"><label class="field wide">Your link<input name="link" required autocomplete="off" placeholder="https://"></label><button class="btn wide">Open the list</button></form>
-      <p>Or open a copy that was saved as a file.</p><div class="act">${openSaved}</div></details></div>${foot()}${status}`)
+      <p>Or open a copy that was saved as a file.</p><div class="act">${openSaved}</div></section></div>${foot()}${status}`)
   $('#link-form').onsubmit = async e => {
     e.preventDefault()
     const text = e.target.elements.link.value.trim(), hash = text.slice(text.indexOf('#'))
@@ -306,8 +296,8 @@ function startPage() {
 }
 
 /* ---------- A list as a file ---------- */
-const filePanel = html`<details class="panel" id="file"><summary>Save a copy of this list as a file</summary><p>For if our site ever goes away. You can open the file on another device, or send it to someone who has no other way to get the list. Anyone who has the file can read the list, just like the link.</p>
-  <div class="act"><button class="btn quiet" id="save-file" type="button">Save a copy</button>${openSaved}</div></details>`
+const filePart = html`<section class="part" id="file"><div><h2>Keep a copy of this list</h2><p>It’s a file, for if our site ever goes away. You can open it on another device, or send it to someone who has no other way to get the list. Anyone who has the file can read the list, just like the link.</p></div>
+  <div class="act"><button class="btn quiet" id="save-file" type="button">Save a copy</button>${openSaved}</div></section>`
 function saveFile(id, link, title) {
   const { copy, waiting, found } = keptHere(id)
   const file = new Blob([JSON.stringify({ type: 'gift-list', version: 1, link, ordered: copy.get(), loose: [...found.get(), ...waiting.get()] })], { type: 'application/json' })
@@ -506,8 +496,9 @@ async function listPage(info, turn) {
 
   const banner = html`<p class="banner" id="banner" role="status" hidden></p><p class="banner" id="doubt" role="alert" hidden>Something about this list doesn’t add up. Check with the person who made it before you buy anything.</p>`
   if (owner) {
-    put(app, html`${banner}<div class="maker-head"><div><h1 class="h" id="title" dir="auto"></h1><a class="more" href="#">Make another list</a></div><div class="share"><p>Anyone you send the link to can see your list.</p><button class="btn" id="copy-list" type="button">Copy link for friends and family</button>${linkBox('list-box', 'Link for friends and family')}</div></div>
+    put(app, html`${banner}<div class="maker-head"><div><h1 class="h" id="title" dir="auto"></h1><div class="ways"><button class="more" id="change-open" type="button" aria-expanded="false" aria-controls="change">Change the name, date or look</button><a class="more" href="#">Make another list</a></div></div><div class="share"><p>Anyone you send the link to can see your list.</p><button class="btn" id="copy-list" type="button">Copy link for friends and family</button>${linkBox('list-box', 'Link for friends and family')}</div></div>
       <div class="wrap">
+        <section id="change" hidden><h2 class="form-title">Change the name, date or look</h2>${detailsForm(view.details, 'Save changes', true)}</section>
         <details class="panel ${memory.get(`saved:${id}`) ? '' : 'alertish'}" id="own-link" ${memory.get(`saved:${id}`) ? '' : new Safe('open')}><summary>Your own link: keep it safe</summary>
           <p>You’ll need this to change your list on another phone or computer, or if this browser forgets it. We can’t send it to you again. Don’t share it: anyone who has it can change your list.</p>
           ${!memory.lasts(`own:${id}`) && html`<p><strong>This browser won’t remember this list.</strong> Save your own link now, before you close or reload this page. Without it, you can’t change your list again.</p>`}
@@ -515,9 +506,8 @@ async function listPage(info, turn) {
       </div>
       <div class="wrap maker-main"><div><form class="form" id="gift-form"></form></div>
       <div class="maker-list"><label class="reveal"><input type="checkbox" role="switch" id="spoil"><span>Show who’s getting what (this spoils the surprise)</span></label><ul id="gifts"></ul></div></div>
-      <div class="wrap"><details class="panel" id="change"><summary>Change the name, date or look</summary>${detailsForm(view.details, 'Save changes')}</details>
-        <details class="panel"><summary>Close this list</summary><p>Nobody will be able to open this list again, including you. It can’t be undone. We erase what’s in it. Scrambled copies that other people’s devices already hold may stay there, but only someone with the link could read them.</p><button class="btn quiet" id="delete" type="button">Close this list</button></details>
-        ${filePanel}</div>${foot()}${status}<dialog class="dialog"></dialog>`)
+      <div class="wrap">${filePart}
+        <section class="part"><div><h2>Finished with it?</h2><p>Once a list is closed, nobody can open it again, including you. It can’t be undone. We erase what’s in it. Scrambled copies that other people’s devices already hold may stay there, but only someone with the link could read them.</p></div><div class="act"><button class="btn final" id="delete" type="button">Close this list</button></div></section></div>${foot()}${status}<dialog class="dialog"></dialog>`)
     const ownUrl = home() + editLink(info.ownerKey)
     const savedOwn = () => { memory.set(`saved:${id}`, true); $('#own-link').classList.remove('alertish') }
     $('#copy-list').onclick = () => copyLink(shareAt(themeOf(view.details)) + link, 'Link copied. Paste it into a message to friends and family.', $('#list-box'))
@@ -527,18 +517,24 @@ async function listPage(info, turn) {
     $('#spoil').checked = false
     $('#spoil').onchange = draw
     $('#delete').onclick = () => askToClose()
-    renew = wireDetails($('#details-form'), async read => {
-      const panel = $('#change')
+    const panel = $('#change'), opener = $('#change-open'), form = $('#details-form')
+    const showChange = on => {
+      if (!on && (panel.contains(document.activeElement) || document.activeElement === document.body)) opener.focus() // before it closes, or the keyboard would be lost
+      panel.hidden = !on; opener.setAttribute('aria-expanded', on)
+      if (on) form.elements.title.focus()
+    }
+    opener.onclick = () => showChange(panel.hidden) // what's typed stays, unless they cancel
+    form.querySelector('[data-cancel]').onclick = () => { renew(view.details, view.details, true); showChange(false) }
+    renew = wireDetails(form, async read => {
       // Looks for changes from other devices first, so saving this form can't undo them.
       if (!await act('details', async () => { await refresh(); await list.saveDetails(read()) }, 'Saved.') || turn !== current) return
       renew(view.details, view.details, true)
-      if (panel.contains(document.activeElement)) panel.querySelector('summary').focus({ preventScroll: true }) // before it closes, or the keyboard would be lost
-      panel.open = false
+      showChange(false)
     }, view.details)
   } else {
     put(app, html`${banner}<div id="header"></div><div class="wrap"><div class="intro"><h2 class="count" id="count"></h2><p class="hint" id="hint">Tap “I’m getting this” so no one else buys the same thing.</p></div>
       <ul class="gifts" id="gifts"></ul><p class="own-hint">Is this your list? Open it with your own link instead, so the surprise isn’t spoiled.</p>
-      <section class="yours"><div><h2>Want a list of your own?</h2><p>It’s free, and nobody needs to sign up.</p></div><a class="btn quiet" href="#">Make your own list</a></section>${filePanel}</div>${foot()}${status}<dialog class="dialog"></dialog>`)
+      <section class="part"><div><h2>Want a list of your own?</h2><p>It’s free, and nobody needs to sign up.</p></div><a class="btn quiet" href="#">Make your own list</a></section>${filePart}</div>${foot()}${status}<dialog class="dialog"></dialog>`)
   }
 
   $('#save-file').onclick = () => { saveFile(id, link, view.details.title); say('Saved. Look in your downloads.') }

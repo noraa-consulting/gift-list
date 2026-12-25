@@ -9,7 +9,7 @@ import { made, pictures } from '../scripts/previews.mjs'
 import { listings } from '../scripts/listings.mjs'
 import { key, message, pages } from '../scripts/search-engines.mjs'
 import { friendTools, makerTools, startTools } from '../public/agent.js'
-import { HOME } from '../public/where.js'
+import { COPY, HOME } from '../public/where.js'
 const read = f => readFileSync(f, 'utf8')
 
 test('only our own public pages are ever mentioned', () => {
@@ -25,6 +25,15 @@ test('what chat apps show for a link gives away only the theme, and doesn’t po
   for (const [f, w, h] of [...pictures().map(f => [f, 1200, 630]), ['icon.png', 180, 180]]) { const png = readFileSync(`public/previews/${f}`); assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [w, h], f); assert.ok(png.length < 300_000, f) }
   for (const f of ['index.html', 'how-it-works.html', 'nerds.html', ...pictures().filter(p => p !== 'general.png').map(p => p.replace('png', 'html'))]) assert.ok(existsSync(`public${read(`public/${f}`).match(/og:image" content="https:\/\/[^/]+([^"]+)"/)[1]}`), f)
   assert.ok(read('public/app.js').includes(page.match(/<title>(.+)<\/title>/)[1]))
+})
+// These used to be at the foot of every list. Each is a promise, or a limit people should know about.
+test('how it works says who runs this, what can be seen, and what happens when things go wrong', () => {
+  const page = read('public/how-it-works.html')
+  for (const [about, said] of Object.entries({ 'who runs it': /run by Noraa Consulting/, 'the link': /a part that browsers never send to websites/, 'who to send it to': /works like a house key/, 'no earnings': /earn nothing from what people buy/, 'links left alone': /exactly the ones that were pasted in/,
+    'pictures': /We don’t keep the pictures/, 'why some shops have no picture': /we never look them up ourselves/, 'what shops see': /someone’s device looked at a product/, 'what we see': /when a list is opened or changed, and roughly how big it is/, 'what Cloudflare sees': /visitors’ internet addresses/, 'what visitors see': /see when lists changed, but not what they say/,
+    'visitors’ pieces': /up to 5&nbsp;MB/, 'the switch': /there’s a switch for it/, 'signing': /We also sign each part/, 'no internet': /Changes wait on your device, scrambled/, 'who was first': /first one to reach us gets it/,
+    'meeting points': /used only when we can’t be reached/, 'a file': /save a list as a file/, 'closing': /It’s for good/, 'what closing leaves': /Scrambled copies that other people’s devices already hold may stay/ })) assert.match(page, said, about)
+  assert.ok(page.includes(`href="${COPY}"`)); assert.match(page, /id="private"/)
 })
 test('the search engine key file holds its own name', () => { assert.equal(read(`public/${key()}.txt`), key()); assert.deepEqual(message(pages()).urlList, pages()) })
 test('the lists of skills match the skills (if not, run: npm run listings)', () => { for (const [f, text] of Object.entries(listings())) assert.equal(read(f), text, f) })

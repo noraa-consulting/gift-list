@@ -110,7 +110,7 @@ export default {
 
   async 'M6-1'(t) {
     const [a, b, c] = await Promise.all(['Spaces around it', 'My own', 'From the second address'].map(title => makeList({ title }))), p = await t.visit(site)
-    const box = p.getByLabel('Your link'), open = async link => { await p.locator('summary', { hasText: 'Already have a list?' }).click(); await box.fill(link); await button(p, 'Open the list').click() }
+    const box = p.getByLabel('Your link'), open = async link => { await box.fill(link); await button(p, 'Open the list').click() }
     for (const [name, link, title, edits] of [['a friends link with spaces around it', `  ${site}/${a.friends}  `, 'Spaces around it', false], ['an own link', `${site}/${b.own}`, 'My own', true], ['a link at the second address', second + c.friends, 'From the second address', false]]) {
       await open(link); await heading(p, title).waitFor()
       await t.check(`${name} opens the right page, here`, async () => await editing(p) === edits && p.url().startsWith(`${site}/#list-`))
