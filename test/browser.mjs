@@ -36,10 +36,13 @@ try {
   await stranger.reload(); await stranger.waitForTimeout(1500)
   const friend = await person(); await friend.goto(link); await friend.waitForSelector('#gifts li h3', { timeout: 8000 })
   check('a stranger’s visit brought it back for a friend with the link', /Robin/.test(await friend.textContent('h1')) && /blue kite/.test(await friend.textContent('#gifts')) && await friend.isHidden('#doubt'))
-  await friend.click('.foot summary'); await friend.click('#help'); await friend.waitForTimeout(500)
+  await friend.click('.about summary'); await friend.click('#help'); await friend.waitForTimeout(500)
   check('keeping pieces can be switched off', await holding(friend) === 0)
   await friend.reload(); await friend.waitForSelector('#gifts li h3'); await friend.waitForTimeout(1200)
   check('and it stays off', await holding(friend) === 0)
+
+  await friend.click('.foot-links a[href="#nerds"]'); await friend.waitForFunction(() => /Fewer than 10/.test(document.querySelector('#numbers')?.textContent) && /[0-9a-f]{64}/.test(document.querySelector('#here')?.textContent))
+  await friend.goBack(); await friend.waitForSelector('#gifts li h3'); check('the footer leads to the page for nerds, and back', true)
 
   // Without internet, and with an old copy of the site
   const ona = await person(), sam = await person(), lena = await person(), offline = (p, yes) => p.context().setOffline(yes)

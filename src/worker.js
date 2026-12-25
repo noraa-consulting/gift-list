@@ -31,6 +31,8 @@ export default {
       return answer(request.method === 'POST' ? await record.swap(sent.have, sent.room) : await record.takeBack(sent.segments))
     }
 
+    if (pathname === '/api/numbers') return request.method === 'GET' ? answer(await record.numbers()) : reply(405, { error: 'not allowed' })
+
     const [, id] = pathname.match(/^\/api\/lists\/([0-9a-f]{32})$/) ?? []
     if (!id) return reply(404, { error: 'not found' })
     const token = request.headers.get('Authorization')?.match(/^Bearer ([\w-]{43})$/)?.[1]
@@ -170,6 +172,24 @@ export class Record extends DurableObject {
     this.sql.exec('INSERT INTO segments (epoch, number, seal, bytes) VALUES (?, ?, ?, ?)', this.epoch, number, JSON.stringify(seal), bytes)
     waiting.forEach((r, i) => this.sql.exec('UPDATE entries SET number = ?, place = ?, path = ? WHERE seq = ?', number, i, JSON.stringify(paths[i]), r.seq))
     return true
+  }
+
+  // Totals for the whole site, from what's already stored. Worked out once a day and rounded down, so watching them
+  // doesn't show when someone used the site. Picked gifts are left out on purpose: they could spoil a surprise.
+  async numbers() {
+    if (!this.key) return { status: 503 }
+    const day = new Date().toISOString().slice(0, 10), kept = this.rows(`SELECT value FROM meta WHERE key = 'numbers'`)[0]
+    let now = kept && JSON.parse(kept.value)
+    if (now?.day !== day) {
+      const one = query => Number(Object.values(this.rows(query)[0])[0] ?? 0), down = (n, step) => n - n % step
+      now = {
+        day, lists: down(one('SELECT COUNT(*) FROM lists WHERE voided IS NULL'), 10), closed: down(one('SELECT COUNT(*) FROM lists WHERE voided IS NOT NULL'), 10),
+        changes: down(one('SELECT COUNT(*) FROM entries WHERE number IS NOT NULL'), 100), segments: one('SELECT COUNT(*) FROM segments'),
+        bytes: one('SELECT SUM(bytes) FROM segments'), copies: one('SELECT SUM(copies) FROM segments'), epochs: one('SELECT COUNT(DISTINCT epoch) FROM segments'),
+      }
+      this.sql.exec(`INSERT OR REPLACE INTO meta VALUES ('numbers', ?)`, JSON.stringify(now))
+    }
+    return { status: 200, ...now }
   }
 
   // A visitor says which segments they hold. They get the ones with the fewest copies, newest first,

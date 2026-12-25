@@ -180,6 +180,12 @@ try {
   await oldOwner.deleteList()
   check('and it can be closed', (await (await friend(oldLink, { server: upgraded.url })).load()).state === 'deleted')
 
+  // The page for nerds
+  const totals = await (await fetch(`${main.url}/api/numbers`)).json()
+  check('the site’s numbers are rounded totals and nothing else', Object.keys(totals).sort().join() === 'bytes,changes,closed,copies,day,epochs,lists,segments' && totals.lists % 10 === 0 && totals.changes % 100 === 0 && totals.segments > 0)
+  await (await friend(link)).load(); await owner.saveItem({ name: 'Extra', quantity: 1 }); await pause(800)
+  check('and stay the same all day', JSON.stringify(await (await fetch(`${main.url}/api/numbers`)).json()) === JSON.stringify(totals))
+
   // Changes made without internet
   const tray = () => { let v = []; return { get: () => v, set: x => { v = x; return true } } }
   const cut = async work => { globalThis.fetch = async () => { throw new TypeError('offline') }; try { return await work() } finally { globalThis.fetch = realFetch } }
@@ -191,7 +197,7 @@ try {
   view = await phone.load()
   check('it’s sent on the next load', view.waiting === 0 && !tripBox.get().length && (await laptop.load()).items[0].name === 'ZEBRAHAT2' && tripCopy.get().length === 2)
   await cut(() => phone.saveDetails({ title: 'ZEBRAOLDER' }))
-  await pause(1100); await laptop.saveDetails({ title: 'ZEBRANEWER' }); await pause(5); view = await phone.load()
+  await pause(2100); await laptop.saveDetails({ title: 'ZEBRANEWER' }); await pause(5); view = await phone.load()
   check('a newer change from another device wins, and the owner is told', view.details.title === 'ZEBRANEWER' && view.replaced === 1 && !tripBox.get().length && (await phone.load()).replaced === 0)
   const annBox = tray(), away = await friend(trip.link, { waiting: annBox, copy: device() }); await away.load()
   await cut(() => away.claim({ itemId: 'hat', name: 'cat' })); await (await friend(trip.link)).claim({ itemId: 'hat', name: 'dan' })

@@ -176,6 +176,12 @@ export function hosting({ server = '', shelf, hold = HOLD, onLie = () => {} }) {
 
   return {
     visit, join, ask, check, get lied() { return lied }, get holding() { return { pieces: sizes.size, bytes: used() } },
+    // What this device knows, for the page for nerds.
+    async facts() {
+      await ready
+      const names = (await shelf.keys('seals')).map(name => [name, ...name.split('/')]).sort((a, b) => (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : b[2] - a[2])), newest = names[0]?.[0]
+      return { host, pieces: sizes.size, bytes: used(), lists: index.size, seals: names.length, newest: newest && { name: newest, id: (await shelf.get('seals', newest)).id } }
+    },
     leave() { closed = true; socket?.close(); socket = null },
     async stop() { this.leave(); await ready; await shelf.clear('pieces'); sizes.clear(); index.clear() },
   }

@@ -3,7 +3,7 @@
 // It never touches lists (/api) or anything from another site, such as shop pictures.
 // If this ever has to be switched off, publish an sw.js that deletes this cache and unregisters itself. Don't just remove the file.
 const NAME = 'gift-list-site', WAIT = 5000
-const FILES = ['/', '/app.js', '/art.js', '/linkname.js', '/picture.js', '/pieces.js', '/record.js', '/rules.js', '/secret.js',
+const FILES = ['/', '/app.js', '/art.js', '/linkname.js', '/nerds.js', '/picture.js', '/pieces.js', '/record.js', '/rules.js', '/secret.js',
   '/shops/amazon.js', '/shops/bestbuy.js', '/shops/darntough.js', '/shops/index.js', '/shops/shopify.js', '/shops/target.js',
   '/store.js', '/style.css', '/vendor/sign.js'] // a test checks that nothing is missing
 

@@ -1,6 +1,7 @@
 {
   "name": "gift-list",
   "private": true,
+  "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "vendor": "esbuild src/vendor-entry.js --bundle --format=esm --minify --outfile=public/vendor/sign.js",

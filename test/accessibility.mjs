@@ -44,7 +44,7 @@ try {
   for (const width of widths) {
     await page.setViewportSize({ width, height: 800 })
     const { screens, sa11yRuns, bad } = await page.evaluate(() => A.audit())
-    if (screens !== 27 || sa11yRuns !== screens) problems.push(`${width}: expected 27 screens checked by both, got ${screens} and ${sa11yRuns}`)
+    if (screens !== 28 || sa11yRuns !== screens) problems.push(`${width}: expected 28 screens checked by both, got ${screens} and ${sa11yRuns}`)
     problems.push(...bad.map(b => `${width} wide: ${b}`))
     console.log(`${width} pixels wide: ${screens} screens, ${bad.length} problems`)
   }

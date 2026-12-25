@@ -174,7 +174,7 @@ function wireDetails(form, save) {
 }
 
 /* ---------- The foot of every page ---------- */
-const foot = () => html`<div class="wrap foot"><p>We can’t read your list. It’s scrambled on your device before it’s saved.</p>
+const foot = () => html`<section class="wrap about" aria-label="About this site"><p>We can’t read your list. It’s scrambled on your device before it’s saved.</p>
   <details class="panel"><summary>How this site works, and why it’s different</summary><ul>
     <li><b>Who runs this site.</b> Noraa Consulting. When we say “we”, that’s who we mean.</li>
     <li><b>Only people with the link can read a list.</b> Your browser scrambles everything before sending it to us. This is called encryption. What’s needed to unscramble it is in the link itself, in a part that browsers never send to websites. So we store your list, but we can’t read it.</li>
@@ -186,7 +186,8 @@ const foot = () => html`<div class="wrap foot"><p>We can’t read your list. It�
     <li><b>Closing a list is for good, but copies stay.</b> The record is never erased, only added to. When you close a list, nobody can open it here again, but scrambled copies of it remain.</li>
     <li><b>What can still be seen.</b> We can tell when a list is opened or changed and roughly how big it is, but not what it says. A visitor who examined the pieces on their device could see when lists changed, but not what they say or whose they are. Cloudflare, the company that stores the lists for us, can also see visitors’ internet addresses, as with any website.</li>
     <li><b>Everyone can check our work.</b> We sign each part of the record, so if we changed something later, visitors’ devices could notice and warn you.</li>
-  </ul><label class="reveal"><input type="checkbox" role="switch" id="help" ${memory.get('help', true) ? new Safe('checked') : ''}><span>Let this device keep pieces of the record</span></label></details></div>`
+  </ul><label class="reveal"><input type="checkbox" role="switch" id="help" ${memory.get('help', true) ? new Safe('checked') : ''}><span>Let this device keep pieces of the record</span></label></details></section>
+  <footer class="wrap foot"><p>Gift list, by <b>Noraa Consulting</b></p><p class="foot-links"><a href="#">Make a gift list</a><a href="#nerds">For nerds: how it’s built</a></p></footer>`
 
 /* ---------- Start page ---------- */
 const myLists = () => Object.entries(memory.get('lists', {})).reverse().map(([id, l]) => html`<li><a href="${l.link}">${l.title || 'Gift list'}<span>${l.own ? 'You made this' : 'Shared with you'}${l.check ? '. Something changed: please check it' : memory.get(`unsent:${id}`) ? '. Has changes that aren’t sent yet' : ''}</span></a></li>`)
@@ -499,8 +500,24 @@ async function listPage(info, turn) {
 function messagePage(title, note, retry = false) {
   setLook('general')
   document.title = title
-  app.innerHTML = show(html`${header({ title, note })}<div class="wrap start"><p class="empty">${retry ? html`<button class="btn" id="retry" type="button">Try again</button>` : html`<a href="#">Make a gift list</a>`}</p></div>`)
+  app.innerHTML = show(html`${header({ title, note })}<div class="wrap start"><p class="empty">${retry ? html`<button class="btn" id="retry" type="button">Try again</button>` : html`<a href="#">Make a gift list</a>`}</p></div>${foot()}`)
   if (retry) $('#retry').onclick = () => route().then(announce)
+}
+
+/* ---------- For nerds ---------- */
+async function nerdsPage(turn) {
+  const page = await import('./nerds.js')
+  if (turn !== current) return
+  setLook('general')
+  document.title = 'For nerds: how the gift list is built'
+  app.innerHTML = show(html`${header({ title: 'For nerds', note: 'How this site is built, why, and what it can’t promise. You don’t need any of this to use it.' })}${page.nerds(html)}${foot()}${status}`)
+  const fill = async (id, work) => {
+    let rows
+    try { rows = await work() } catch (err) { console.warn(err); rows = html`<div><dt>We can’t get these right now</dt><dd></dd></div>` }
+    if (turn === current) $(id).innerHTML = show(rows)
+  }
+  fill('#numbers', async () => { const res = await fetch('/api/numbers', { signal: AbortSignal.timeout(10_000) }); if (!res.ok) throw new Error(`numbers ${res.status}`); return page.siteNumbers(html, await res.json()) })
+  fill('#here', async () => page.deviceNumbers(html, await (await helping).pieces.facts()))
 }
 
 async function route() {
@@ -508,6 +525,7 @@ async function route() {
   openId = null
   scrollTo(0, 0)
   if (location.hash.length < 2) return startPage()
+  if (location.hash === '#nerds') return nerdsPage(turn)
   let info
   try { info = await readLink(location.hash) } catch { return messagePage('This link doesn’t open a gift list', 'Part of it may be missing. Ask for it to be sent again.') }
   try { await listPage(info, turn) } catch (err) {

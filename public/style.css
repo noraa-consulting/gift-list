@@ -348,14 +348,35 @@ a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
 .picture-row .stage{flex:none;border:1px solid var(--line)}
 
 /* The foot of the page, and the ways back to making a list */
-.foot{padding-top:36px;padding-bottom:36px}
-.foot>p{color:var(--soft);font-size:15px}
-.foot .panel{margin-top:12px}
-.foot ul{list-style:none;margin:0;padding:8px 0 4px;display:grid;gap:14px;max-width:68ch}
-.foot li{color:var(--soft);font-size:15px;line-height:1.5}
-.foot li b{color:var(--ink)}
+.about{padding-top:36px}
+.about>p{color:var(--soft);font-size:15px}
+.about .panel{margin-top:12px}
+.about ul{list-style:none;margin:0;padding:8px 0 4px;display:grid;gap:14px;max-width:68ch}
+.about li{color:var(--soft);font-size:15px;line-height:1.5}
+.about li b{color:var(--ink)}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 28px;padding-top:22px;padding-bottom:22px;background:var(--head-bg);color:var(--head-ink);border-top:1.5px solid var(--line-strong);font-size:15px}
+.foot-links{display:flex;flex-wrap:wrap;gap:4px 24px}
+.foot-links a{padding:6px 0;color:var(--head-ink);font-weight:600;text-underline-offset:3px}
+.foot :focus-visible{outline-color:var(--head-ink)}
+#app{display:flex;flex-direction:column}
+#app>*{flex:none}
+#app>.foot{margin-top:auto;order:2} /* messages show above it, never under it */
+#app>.status{order:1}
+#app>:has(+.foot){padding-bottom:44px}
 .more{display:inline-block;padding:4px 0;color:var(--head-ink);font-weight:600;font-size:15px;text-underline-offset:3px}
 .yours{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-top:32px;padding-top:28px;border-top:1px solid var(--line)}
 .yours h2{font-size:20px;line-height:1.25}
 .yours p{color:var(--soft);margin-top:4px}
 .yours .btn{flex:0 1 auto}
+
+/* The page for nerds */
+.nerds>section>*{max-width:68ch}
+.nerds p{margin-top:12px}
+.nerds :is(ul,ol){margin:12px 0 0;padding:0 0 0 22px;display:grid;gap:10px}
+.nerds ul{list-style:disc}
+.nerds dl{margin:14px 0 0;border-top:1px solid var(--line)}
+.nerds dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 20px;padding:10px 0;border-bottom:1px solid var(--line)}
+.nerds dt{color:var(--soft)}
+.nerds dd{margin:0;font-weight:650;min-width:0}
+.nerds code{font-size:14px;font-weight:400;overflow-wrap:anywhere}
+.nerds .act{display:flex;flex-wrap:wrap;gap:12px}

@@ -5,7 +5,7 @@ Notes for running it, and raw material for a blog post.
 ## Run it
 - `npm install`, then `npm start` and open http://localhost:8787
 - Tests: `npm test` (rules and scrambling) and `npm run test:server` (attacks two real local servers)
-- Accessibility check: `npm run test:a11y` opens all 27 screens at three widths and checks them with axe and Salesforce's Sa11y. `npm run test:browser` wipes a real host and gets a list back, then cuts the connection and checks that changes arrive later. `npm run test:all` runs every check.
+- Accessibility check: `npm run test:a11y` opens all 28 screens at three widths and checks them with axe and Salesforce's Sa11y. `npm run test:browser` wipes a real host and gets a list back, then cuts the connection and checks that changes arrive later. `npm run test:all` runs every check.
 - Put it online: `npx wrangler login`, then `npm run deploy`
 - Pipeline: GitHub runs every check on each change, and publishes `main` if they all pass. See `.github/workflows/check-and-publish.yml`
 
@@ -74,6 +74,8 @@ After the own link is opened, the page swaps the address bar to the friends link
 
 **The foot of every page** explains all this in plain words, including what can still be seen. If what we store or who can see it changes, update it too (`foot` in `public/app.js`).
 
+**The page for nerds** (`#nerds`, in `public/nerds.js`) explains the design and its limits, and is the only page where technical words are fine. Its site numbers are totals the record already holds, worked out once a day. Lists and changes are rounded down. It leaves out visitors, which aren't counted, and picked gifts, which could spoil a surprise while the site is small. If the design changes, update it too.
+
 ## What changed along the way
 1. **Public blockchain: dropped.** Writes need fees and a wallet, and everything is public for good. The useful part, one signed history that can be replayed, came back in step 5.
 2. **Public Nostr relays: worked, then dropped.** One refused 5 of 6 connections, and it meant relying on other people's servers. The signed-event format stayed, so copies on several servers remain possible.
@@ -122,7 +124,7 @@ Covered by `test/server.mjs`:
 - **Nobody independent has reviewed this.** The building blocks are standard, but the way they're combined is ours.
 
 ## Accessibility
-Target: WCAG 2.2 level AA in all five looks. Checked with axe on 27 screens at 320, 740 and 1280 pixels wide, plus contrast of controls and focus rings, text spacing, target size, sideways scrolling and keyboard use. Things axe missed and other checks caught: weak control contrast on the anniversary header, lost focus after picking a gift, a stale page title, and faint hint text on dark. Endless candle flicker was also removed. **Not yet done:** testing with a real screen reader or with disabled users, which a claim of conformance should rest on.
+Target: WCAG 2.2 level AA in all five looks. Checked with axe on 28 screens at 320, 740 and 1280 pixels wide, plus contrast of controls and focus rings, text spacing, target size, sideways scrolling and keyboard use. Things axe missed and other checks caught: weak control contrast on the anniversary header, lost focus after picking a gift, a stale page title, and faint hint text on dark. Endless candle flicker was also removed. **Not yet done:** testing with a real screen reader or with disabled users, which a claim of conformance should rest on.
 
 ## After launch
 1. **AI skill.** Lets an assistant such as Claude make a list and add, change or remove gifts.
