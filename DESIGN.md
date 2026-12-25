@@ -82,6 +82,7 @@ After the own link is opened, the page swaps the address bar to the friends link
 - **Name:** from the words in the link. Some shops' links are only a number, and those need a typed name.
 - **Picture:** only where its address can be worked out from the link, or where the shop lets a web page ask. Target, for example, gives its pictures random names, so finding one would need our server to look it up.
 - **Price:** only from shops that let a web page ask, such as Shopify's. The list maker's browser asks once, when the gift is added, so it's the price on that day. If versions of a product cost different amounts and the link doesn't say which, the price is left for the person to type.
+- **Why so many shops give only a name.** A browser may read another site's page only if that site allows it, and most big shops don't. Our server could ask some of them, but then it would learn what people want, and many shops block servers. We chose privacy over completeness. If people turn out to care more about pictures and prices, this is the choice to revisit, and `how-it-works.html` has to change with it.
 
 **What's wanted most.** Each gift can be marked as really wanted or nice to have. The list is ordered by that, then newest first. Changing it doesn't ask anyone who picked the gift to check it again, because what to buy hasn't changed.
 
