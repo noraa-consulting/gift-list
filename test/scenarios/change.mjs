@@ -163,7 +163,7 @@ export default {
     await fill(maker, { title: 'Renamed list', when: 'Sunday 9 May', note: 'New note', look: 'Christmas' }); await saveDetails(maker).click()
     await t.check('the maker sees “Saved.”', () => status(maker).getByText('Saved.').isVisible())
     await news(friend)
-    await t.check('the friend sees the new name, date, note and look without reopening it', async () => await heading(friend, 'Renamed list').isVisible() && await reads(friend, 'Sunday 9 May') && await reads(friend, 'New note') && !await reads(friend, 'Old note') && await friend.locator('body.t-christmas').count() === 1)
+    await t.check('the friend sees the new name, date, note and look without reopening it', async () => await heading(friend, 'Renamed list').isVisible() && await reads(friend, 'Sunday 9 May') && await reads(friend, 'New note') && !await reads(friend, 'Old note') && await friend.locator('body.l-hanging').count() === 1)
     t.same('and the browser tab has the new name', await friend.title(), 'Renamed list')
     await t.check('gifts and picks are untouched', JSON.stringify(await order(friend)) === JSON.stringify(gifts) && await dropIt(friend, 'Kite').isVisible())
   },

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "gift-list",
+      "type": "skill-md",
+      "description": "Make, change and use gift lists (wish lists) at gift-list.noraa-consulting.workers.dev for a person. Use when someone wants to make a wish list for a birthday, Christmas, wedding or anniversary, add or change gifts on their list, or was sent a gift list link and wants to see what's needed or say what they're getting.",
+      "url": "gift-list/SKILL.md",
+      "digest": "sha256:44bd07e0b214c5b5b5219e4bacf2e733a6e6c71135d38dbbb343315638e93858"
+    }
+  ]
+}

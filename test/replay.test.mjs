@@ -25,7 +25,7 @@ test('changes that are not sent yet are marked, and nothing else is', () => {
   assert.deepEqual(waiting([lamp.e.id]), ['lamp'])
 })
 test('every file of the site is kept for opening without internet', () => {
-  const files = readdirSync('public', { recursive: true, withFileTypes: true }).filter(f => f.isFile() && !['_headers', 'sw.js'].includes(f.name) && !f.name.endsWith('-test-only.js')).map(f => `${f.parentPath}/${f.name}`.replace('public', '').replace('/index.html', '/')).sort()
+  const files = readdirSync('public', { recursive: true, withFileTypes: true }).filter(f => f.isFile() && !['_headers', 'sw.js'].includes(f.name) && !/themes\/[^/]+$/.test(f.parentPath) && f.name !== 'occasions.json' && !/\.well-known/.test(f.parentPath) && !/^(robots|llms|[0-9a-f]{32})\.txt$|^sitemap\.xml$|^preview\.png$/.test(f.name) && !f.name.endsWith('-test-only.js')).map(f => `${f.parentPath}/${f.name}`.replace('public', '').replace('/index.html', '/').replace(/\.html$/, '')).sort()
   const listed = [...readFileSync('public/sw.js', 'utf8').match(/const FILES = \[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort()
   assert.deepEqual(listed, files)
 })
@@ -44,7 +44,7 @@ test('a removed gift is shown only to people who were getting it', () => {
   assert.equal(replay(entries).items.length, 0)
 })
 test('odd or missing details do not break the page', () => {
-  assert.deepEqual(replay([entry(LIST, 'owner', 'list', { title: 5, years: 'x' })]).details, { title: '', when: '', note: '', look: '', years: null })
+  assert.deepEqual(replay([entry(LIST, 'owner', 'list', { title: 5, years: 'x' })]).details, { title: '', when: '', note: '', look: '', theme: '', years: null })
 })
 
 test('both links open the same list, and the friends link has no editing key', async () => {

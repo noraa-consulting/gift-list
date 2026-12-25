@@ -1,0 +1,18 @@
+# Gift list
+
+> Make a gift list (wish list) with things from any shop and share it with one link. Friends and family mark what they're getting, so nobody buys the same thing twice. Free, no sign-up, no ads, nothing earned from what people buy. By Noraa Consulting.
+
+Lists are scrambled in the browser, and the key is in the part of the link after the #, which browsers never send to a server. So a list can only be read in a browser that opens its link. Links are private: don't share or store them.
+
+In browsers with WebMCP, the page offers tools for making a list and for saying what you're getting.
+
+## For assistants
+
+- [Gift list skill](.well-known/agent-skills/gift-list/SKILL.md): how to help someone make a list, or pick a gift from one
+
+## About
+
+- [Start page](https://gift-list.noraa-consulting.workers.dev/): make a list
+- [How it works](https://gift-list.noraa-consulting.workers.dev/how-it-works): what it does, what it costs and who can see what
+- [For nerds](https://gift-list.noraa-consulting.workers.dev/nerds): the design, and what it can't promise
+- [Source code](https://github.com/noraa-consulting/gift-list): how it works, and why (AGPL-3.0-or-later)

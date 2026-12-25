@@ -29,8 +29,12 @@ await suite(async check => {
   await friend.reload(); await friend.waitForSelector('#gifts li h3'); await friend.waitForTimeout(1200)
   check('and it stays off', await holding(friend) === 0)
 
-  await friend.click('.foot-links a[href="#nerds"]'); await friend.waitForFunction(() => /Fewer than 10/.test(document.querySelector('#numbers')?.textContent) && /[0-9a-f]{64}/.test(document.querySelector('#here')?.textContent))
+  await friend.click('.foot-links a[href="nerds"]'); await friend.waitForFunction(() => /Fewer than 10/.test(document.querySelector('#numbers')?.textContent) && /[0-9a-f]{64}/.test(document.querySelector('#here')?.textContent))
   await friend.goBack(); await friend.waitForSelector('#gifts li h3'); check('the footer leads to the page for nerds, and back', true)
+  await friend.goto(site + '/#nerds'); await friend.waitForURL(site + '/nerds'); check('old links to the page for nerds still work', /For nerds/.test(await friend.textContent('h1')))
+  const plain = await (await browser.newContext({ javaScriptEnabled: false })).newPage(); await plain.goto(site + '/how-it-works'); const how = await plain.textContent('main'); await plain.goto(site + '/nerds')
+  check('both pages of words can be read without JavaScript', /Does anyone need an account/.test(how) && /What it can’t promise/.test(await plain.textContent('main')))
+  await friend.goto(link); await friend.waitForSelector('#gifts li h3')
 
   // Without internet, and with an old copy of the site
   const ona = await person(), sam = await person(), lena = await person(), offline = (p, yes) => p.context().setOffline(yes)
@@ -60,6 +64,14 @@ await suite(async check => {
   await offline(ona, false); await ona.waitForFunction(() => !document.body.innerText.includes('aren’t sent yet'), null, { timeout: 8000 })
   await lena.goto(train); await row(lena, 'Scarf').waitFor()
   check('a list made without internet is sent later, even from the start page', /train/.test(await lena.textContent('h1')))
+  // A theme with its own pictures, opened with no connection by someone who has only ever seen another list
+  await ona.goto(site + '/#'); await ona.fill('#details-form [name=title]', 'Snow day'); await ona.check('[name=look][value=christmas]', { force: true }); await ona.check('[name=theme][value=christmas-snow]', { force: true })
+  const drawnOn = (p, what) => p.waitForFunction(q => { const all = [...document.querySelectorAll(q)]; return all.length > 0 && all.every(i => i.complete && i.naturalWidth > 0) }, what, { timeout: 8000 })
+  await drawnOn(ona, '.looks img'); check('themes show their picture in the picker', true)
+  await ona.click('#details-form button.btn:not([type=button])'); await ona.waitForSelector('#gift-form [name=name]'); await add(ona, 'Sledge'); await row(ona, 'Sledge').waitFor(); const snow = ona.url()
+  await sam.goto(snow); await row(sam, 'Sledge').waitFor(); await offline(sam, true); await sam.reload(); await row(sam, 'Sledge').waitFor(); await drawnOn(sam, '.head img.art')
+  check('a list keeps its theme and pictures without internet', await sam.evaluate(async () => { const { themes } = await (await fetch('themes/index.json')).json(); return document.body.className === 'gl l-banner' && (await Promise.all(themes.flatMap(t => (typeof t.art === 'object' ? [t.art.header, ...t.art.papers].map(f => fetch(`themes/${t.id}/${f}`).then(r => r.ok)) : [])))).every(Boolean) }))
+  await offline(sam, false)
   await offline(ona, true); await ona.goto(train); await ona.waitForSelector('#delete', { state: 'attached' }); await ona.click('summary:has-text("Close this list")'); await ona.click('#delete'); await ona.click('dialog button[value=yes]')
   await says(ona, 'Check your internet connection')
   check('closing a list never waits: without internet it doesn’t happen', await row(ona, 'Scarf').count() === 1 && await ona.isHidden('#banner') === false && await ona.locator('.unsent').count() === 0)

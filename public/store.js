@@ -241,7 +241,7 @@ export function replay(entries, me = null, unsent = new Set()) {
   const of = kind => entries.filter(x => x.e.kind === kind)
   const claims = of(CLAIM).filter(x => validQuantity(x.content.quantity)) // 0 = changed their mind
   const d = of(LIST).at(-1)?.content ?? {}
-  const details = { title: text(d.title, 80), when: text(d.when, 80), note: text(d.note, 300), look: text(d.look, 20), years: Number.isInteger(d.years) ? d.years : null }
+  const details = { title: text(d.title, 80), when: text(d.when, 80), note: text(d.note, 300), look: text(d.look, 20), theme: text(d.theme, 40), years: Number.isInteger(d.years) ? d.years : null }
 
   const unsure = new Set(entries.filter(x => unsent.has(x.e.id)).map(x => x.e.kind === CLAIM ? x.content.itemId : x.e.tags[0][1]))
 

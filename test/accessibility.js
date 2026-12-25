@@ -12,8 +12,11 @@ const until = async f => { for (let i = 0; i < 60; i++) { if (f()) return; await
 const mem = (k, v) => v === undefined ? JSON.parse(localStorage.getItem('gift:' + k)) : localStorage.setItem('gift:' + k, JSON.stringify(v))
 export async function build() {
   const out = {}
-  for (const look of ['general', 'birthday', 'christmas', 'wedding', 'anniversary']) {
-    const { ownerKey, info, link } = await createList({ title: 'A list for ' + look, look, when: 'Saturday 9 January', note: 'Only if you would like to.', years: look === 'anniversary' ? 40 : 7 })
+  // One theme for each way of arranging the page. Every theme's colours are checked in scripts/themes.mjs.
+  const { themes } = await (await fetch('/themes/index.json')).json(), kinds = [...new Map(themes.map(t => [t.layout, t]).reverse()).values()]
+  for (const { id: theme, occasion } of kinds) {
+    const look = theme
+    const { ownerKey, info, link } = await createList({ title: 'A list for ' + occasion, look: occasion, theme, when: 'Saturday 9 January', note: 'Only if you would like to.', years: occasion === 'anniversary' ? 40 : 7 })
     const owner = await openList(info), friends = await readLink(link)
     const mine = generateSecretKey()
     const me = await openList(friends, { guestKey: mine }), sam = await openList(friends, { guestKey: generateSecretKey() })
@@ -43,7 +46,7 @@ async function axeRun(name, bad, maybe) {
   const main = q('dialog[open]') ?? q('#app')
   for (const e of main.querySelectorAll('h1,h2,h3,p,label,button,a,summary,span')) if (e.offsetParent && getComputedStyle(e).overflow !== 'visible' && e.scrollHeight > e.clientHeight + 2) bad.push(`${name}: clipped with wide text spacing: ${e.textContent.slice(0, 30)}`)
   document.adoptedStyleSheets = []
-  const art = q('.t-anniversary .head .art path:last-of-type')
+  const art = q('.l-corner .head .art path:last-of-type')
   if (art) { const a = q('.head .art g').getBoundingClientRect(); for (const e of document.querySelectorAll('.head-text > *')) { const range = document.createRange(); range.selectNodeContents(e); for (const b of range.getClientRects()) if (b.right > a.left && b.left < a.right && b.top < a.bottom && b.bottom > a.top) { bad.push(`${name}: text over the artwork at ${innerWidth}`); break } } }
   for (const e of main.querySelectorAll('button,a,input:not(.looks input),summary')) { const b = e.getBoundingClientRect(); if (b.width && (b.width < 20 || b.height < 24) && !(e.type === 'radio')) bad.push(`${name}: small target ${Math.round(b.width)}x${Math.round(b.height)} ${e.textContent.slice(0, 20)}`) }
 }
@@ -54,7 +57,7 @@ export async function audit() {
   localStorage.removeItem('gift:kept')
   for (const [look, l] of Object.entries(lists)) {
     localStorage.removeItem('gift:own:' + l.id)
-    location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); if (look === 'general') { q('.about details').open = true; q('#have').open = true; q('#helping').hidden = false; await run('start page') }
+    location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); if (look === 'general') { q('.about details').open = true; q('#have').open = true; q('[name=look][value=christmas]').click(); await until(() => !q('[data-themes]').hidden); q('#helping').hidden = false; await run('start page') }
     location.hash = l.link; await until(() => q('#count')?.textContent)
     await until(() => q('.beaten') && q('.is-mine') && q('[data-act=checked]')); q('.about details').open = true; await run(look + ' friends')
     const pairs = [['line-strong', 'bg', 3], ['line-strong', 'field', 3], ['accent', 'bg', 3], ['head-ink', 'head-bg', 3], ['accent', 'accent-soft', 4.5], ['accent', 'alert-soft', 4.5], ['on-accent', 'accent', 4.5], ['alert', 'alert-soft', 4.5], ['alert', 'bg', 3], ['ink', 'bg', 4.5], ['ink', 'accent-soft', 4.5], ['ink', 'alert-soft', 4.5], ['soft', 'bg', 4.5], ['soft', 'field', 4.5], ['soft', 'accent-soft', 4.5], ['head-ink', 'head-bg', 4.5], ['head-soft', 'head-bg', 4.5]]
@@ -69,7 +72,6 @@ export async function audit() {
     q('#spoil').click(); document.querySelectorAll('details').forEach(d => { d.open = true }); document.querySelectorAll('.link-box').forEach(b => { b.hidden = false }); await run(look + ' own list')
     q('[data-act=remove]').click(); await run(look + ' confirm'); q('dialog').close('no')
   }
-  location.hash = '#nerds'; await until(() => q('#numbers')?.textContent.includes('segments') && q('#here')?.textContent.includes('Seals')); await run('for nerds')
   location.hash = '#list-broken'; await until(() => q('h1')?.textContent.startsWith('This link')); await run('message page')
   return { width: innerWidth, screens, bad: [...new Set(bad)], maybe: [...maybe], lowest: contrast }
 }

@@ -248,7 +248,7 @@ Rules for all of them:
 **A1-1** · A1, R7 · F · should · one browser
 - Start: Reuse pages already open: start, maker, friend, closed list, wrong link, and nerds.
 - Steps: Look at the foot of each. Read the words on all but the nerds page, including messages, labels and dialogs.
-- Expect: "How this site works" is on each. No technical words appear outside it, such as server, sync, cache, admin, relay, key or error codes, and no "undefined", "null" or "NaN".
+- Expect: "How this site works" is on each, and the nerds page links to "How it works". No technical words appear outside it, such as server, sync, cache, admin, relay, key or error codes, and no "undefined", "null" or "NaN".
 
 ## Ease of use
 

@@ -10,6 +10,8 @@ const slow = p => between(p, { POST: async r => { await pause(300); await r.cont
 // Every use of what the browser keeps for the page fails, as in some strict settings
 const blocked = () => { for (const what of ['localStorage', 'sessionStorage', 'indexedDB', 'caches']) Object.defineProperty(window, what, { get() { throw new DOMException('Access is denied for this document.', 'SecurityError') } }) }
 
+const START = 'Make a free gift list or wish list to share, no sign-up'
+
 export default {
   async 'W-1'(t) {
     const p = await t.visit(site), saved = savesFrom(p), bad = async p => (await heard(p)).filter(s => /couldn’t|went wrong|wasn’t|too many/i.test(s))
@@ -53,10 +55,10 @@ export default {
     const p = await t.visit(site), where = async (name, title, there) => t.check(`${name} shows the right page and tab title`, async () => await p.title() === title && await there.isVisible())
     await makeByHand(p, { title: 'Back and forth' }); await p.getByRole('link', { name: 'For nerds' }).click()
     const nerds = heading(p, 'For nerds'), list = toAdd(p), start = toMake(p); await nerds.waitFor()
-    await p.goBack(); await where('back once', 'Back and forth', list); await p.goBack(); await where('back twice', 'Gift list', start)
+    await p.goBack(); await where('back once', 'Back and forth', list); await p.goBack(); await where('back twice', START, start)
     t.same('the list isn’t made twice', await p.getByRole('listitem').filter({ hasText: 'You made this' }).count(), 1)
-    await p.goForward(); await where('forward once', 'Back and forth', list); await p.goForward(); await where('forward twice', 'For nerds: how the gift list is built', nerds)
-    await p.goBack(); await list.waitFor(); await add(p, { name: 'Kite' }); await removeIt(p, 'Kite').click(); await dialog(p).waitFor(); await p.goBack(); await where('back with a dialog open', 'Gift list', start)
+    await p.goForward(); await where('forward once', 'Back and forth', list); await p.goForward(); await where('forward twice', 'How we built a gift list we can’t read: encryption, signed logs and no accounts', nerds)
+    await p.goBack(); await list.waitFor(); await add(p, { name: 'Kite' }); await removeIt(p, 'Kite').click(); await dialog(p).waitFor(); await p.goBack(); await where('back with a dialog open', START, start)
     await t.check('no dialog is left behind', async () => await dialog(p).count() === 0)
     await p.goForward(); await row(p, 'Kite').waitFor(); await t.check('nor when going forward again', !await dialog(p).isVisible())
     await openPart(p, 'Close this list'); await button(p, 'Close this list').click(); await inDialog(p, 'Close it').click(); await start.waitFor()

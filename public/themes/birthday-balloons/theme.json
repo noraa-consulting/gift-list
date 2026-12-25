@@ -1,0 +1,38 @@
+{
+  "name": "Balloons",
+  "occasion": "birthday",
+  "layout": "side",
+  "art": {
+    "header": "header.svg",
+    "icon": "icon.svg",
+    "papers": [
+      "paper-1.svg",
+      "paper-2.svg",
+      "paper-3.svg",
+      "paper-4.svg"
+    ]
+  },
+  "style": {
+    "bg": "#fffdfa",
+    "ink": "#33234d",
+    "soft": "#5d4d76",
+    "line": "#e6dcf0",
+    "line-strong": "#8a78a6",
+    "accent": "#6a3fb5",
+    "on-accent": "#ffffff",
+    "accent-soft": "#f0e9fb",
+    "alert": "#a8291f",
+    "alert-soft": "#ffeeea",
+    "head-bg": "#ffe9d6",
+    "head-ink": "#33234d",
+    "head-soft": "#5a4870",
+    "stage": "#f3ecfb",
+    "stage-r": "20px",
+    "btn-r": "999px",
+    "font": "\"Avenir Next\",\"Nunito\",\"Segoe UI\",Cantarell,Roboto,system-ui,sans-serif",
+    "display": "\"Arial Rounded MT Bold\",ui-rounded,\"SF Pro Rounded\",\"Nunito\",\"Fira Sans\",\"Trebuchet MS\",sans-serif",
+    "display-w": "800",
+    "ribbon": "#33234d",
+    "band": "7"
+  }
+}

@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- The page for people who want to know how this works. Technical words are fine here, and only here. nerds.js fills in the numbers. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="The design of an end-to-end encrypted gift list: keys in the link, a signed append-only log, visitors who hold pieces of it, and what it can’t promise.">
+<title>How we built a gift list we can’t read: encryption, signed logs and no accounts</title>
+<link rel="canonical" href="https://gift-list.noraa-consulting.workers.dev/nerds">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Gift list by Noraa Consulting">
+<meta property="og:title" content="How we built a gift list we can’t read: encryption, signed logs and no accounts">
+<meta property="og:description" content="The design of an end-to-end encrypted gift list: keys in the link, a signed append-only log, visitors who hold pieces of it, and what it can’t promise.">
+<meta property="og:image" content="https://gift-list.noraa-consulting.workers.dev/preview.png">
+<meta property="og:image:alt" content="A wrapped present">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='10' width='24' height='18' rx='2' fill='%230b6154'/%3E%3Cpath d='M14 10h4v18h-4z' fill='%23e4ab35'/%3E%3Cpath d='M16 10C12 2 5 4 8 9M16 10c4-8 11-6 8-1' fill='none' stroke='%23e4ab35' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="nerds.js"></script>
+</head>
+<body class="gl l-row">
+<main id="app">
+<header class="head"><div class="head-text"><h1>For nerds</h1><p class="note">How this site is built, why, and what it can’t promise. You don’t need any of this to use it.</p></div></header>
+<article class="wrap start words nerds">
+  <section><h2>What this is, and why</h2>
+    <p>A gift list is a small thing. It has a few items, a link, and a way to say “I’ll get that one”. It shouldn’t need an account, an app, or a company that profits from knowing what your family wants.</p>
+    <p>So these are the rules we built it to:</p>
+    <ul>
+      <li><b>No accounts.</b> The link is the key. There’s no email address to leak, because we never ask for one.</li>
+      <li><b>We can’t read your list.</b> That’s down to how it’s built, not just a promise in a policy.</li>
+      <li><b>Nobody pays us for your clicks.</b> No ads, no affiliate links, no tracking. Shop links go out as they were pasted in.</li>
+      <li><b>Store as little as possible.</b> No pictures, no names we can read, no request logs.</li>
+      <li><b>Don’t be the only copy.</b> If we lose everything, the people who use the site should be able to put it back.</li>
+      <li><b>Anyone can use it.</b> Everything on this page should be invisible to someone who only wants to buy a present.</li>
+    </ul>
+    <p>It’s also a technical exercise, and we won’t pretend otherwise. A plain database would have held these lists perfectly well. We wanted to find out how much of the trust could be taken out.</p></section>
+
+  <section><h2>What happens when you add a gift</h2>
+    <ol>
+      <li><b>Encrypt.</b> Your browser encrypts it with AES-256-GCM. The keys come from the part of the link after the #, which browsers don’t send to servers. Text is padded to blur its length.</li>
+      <li><b>Sign.</b> It’s signed as a Nostr-style event. The list’s id is a hash of its owner’s public key, so we can’t slip in a gift the owner didn’t add.</li>
+      <li><b>Keep.</b> It’s saved on your device first. If you’re offline, it waits there and goes later.</li>
+      <li><b>Order.</b> One Cloudflare Durable Object adds it to a single append-only log of every change to every list. That order settles who picked a gift first. You get a signed receipt with your entry’s place in line, and your browser holds us to it.</li>
+      <li><b>Seal.</b> Every 100 changes, or after 10 minutes, the log closes a segment. It signs the segment’s Merkle root together with the id of the seal before it.</li>
+      <li><b>Spread.</b> Visitors’ browsers each hold up to 5 MB of whole segments. If the log is wiped, returning visitors hand their segments back. Our own signature on each one is what makes a stranger’s copy safe to accept. Each entry is wrapped again for this, padded to 1.5 KB steps, so strangers don’t see its type, exact time or real size.</li>
+    </ol>
+    <p>To open a list, your browser replays its entries in order, and checks each sealed one against its Merkle proof. If the site can’t reach the log, it asks the other visitors who are online. They talk through a relay and never directly, so strangers don’t see each other’s IP addresses.</p></section>
+
+  <section><h2>If we disappear</h2>
+    <p>The same page is on GitHub Pages, and your browser keeps its own copy. When our server can’t be reached for 15 seconds, open pages connect to several public Nostr relays run by other people. Someone with only a link asks there straight away, and whoever holds pieces of that list answers.</p>
+    <ul>
+      <li><b>What relays see:</b> IP addresses, timing, and a hash standing in for the list’s id. Pieces are encrypted with a key made from that id, backups with a key from the link itself, and both are sent as an ephemeral kind that relays shouldn’t store. Someone who already knows the id could recognise it.</li>
+      <li><b>Who was first:</b> with no host, changes go by their own timestamps, then by id. Everyone who has seen the same changes gets the same answer, but a dishonest clock could jump the queue.</li>
+      <li><b>When we’re back:</b> the next visitor’s browser hands everything over.</li>
+      <li><b>Running a relay:</b> any one that works is enough. Code for a small one, which runs as a Cloudflare Worker, is in the repository.</li>
+    </ul></section>
+
+  <section><h2>Is it a blockchain?</h2>
+    <p>No. There are no coins, miners or consensus. One host decides the order, so it’s closer to the transparency logs behind web certificates. What it borrows is the useful part: a signed history that can be replayed, and that’s awkward to rewrite once other people hold a copy.</p></section>
+
+  <section><h2>What it can’t promise</h2>
+    <ul>
+      <li><b>We send you the page.</b> A dishonest host could send a changed one that leaks your keys. Every encrypted web app has this problem, and publishing the code doesn’t fix it.</li>
+      <li><b>Some things still show.</b> We could see when entries are saved, their type and rough size, and which came from the same person on one list. Strangers see only which list an entry belongs to, and roughly when. Cloudflare sees IP addresses.</li>
+      <li><b>The host could withhold or delay changes.</b> Once it signs a receipt, leaving that change out or moving it gets caught by the browser that saved it. But a host can refuse to sign, or claim it lost everything.</li>
+      <li><b>Erasing has limits.</b> When a list is closed we drop its contents and keep only hashes, so the seals still check out. Segments already on other people’s devices keep the ciphertext, and Cloudflare can keep a database’s history for up to 30 days.</li>
+      <li><b>Someone has to be there.</b> Without our server, a list comes back only if a person holding it has the page open, or you saved it as a file.</li>
+      <li><b>Lookalikes.</b> Anyone may run a copy of this site. It can’t reach what your browser keeps for ours, but if you open your link there, it has your list.</li>
+      <li><b>Nobody independent has reviewed it.</b> The building blocks are standard. The way they’re put together is ours.</li>
+    </ul></section>
+
+  <section><h2>The numbers</h2>
+    <p>These come from the log itself, worked out once a day for the whole site. Nothing extra is collected to make them.</p>
+    <dl id="numbers"><div><dt>These need JavaScript</dt><dd></dd></div></dl>
+    <p>Lists and changes are rounded down, so a quiet day doesn’t point at anyone. There’s no visitor count, because we don’t count visitors. We also don’t show how many gifts have been picked: while the site is small, that could spoil someone’s surprise.</p></section>
+
+  <section><h2>On this device</h2>
+    <p>Your browser worked these out by itself. They aren’t sent to us as statistics.</p>
+    <dl id="here"><div><dt>These need JavaScript</dt><dd></dd></div></dl>
+    <p>To check that we show everyone the same history, compare the last two with someone else’s. The key should always match. So should the seal, if you’ve both seen the same segment.</p></section>
+
+  <section><h2>The code</h2>
+    <p>All of it is on GitHub, along with design notes, the simulation we used to test the hosting idea, the tests that attack it, and results from free code scanners. If you find a hole, please tell us there.</p>
+    <p>It’s free software under the AGPL. You can run your own copy and change it. If you run a changed copy as a site, you have to offer your visitors its code too.</p>
+    <p class="act"><a class="btn quiet" href="https://github.com/noraa-consulting/gift-list" rel="noopener noreferrer">Read the code on GitHub</a><a class="btn quiet" href="./">Make a gift list</a></p></section>
+</article>
+<footer class="wrap foot"><p>Gift list, by <b>Noraa Consulting</b></p><p class="foot-links"><a href="./">Make a gift list</a><a href="how-it-works">How it works</a></p></footer>
+</main>
+</body>
+</html>

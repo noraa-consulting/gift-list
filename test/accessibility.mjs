@@ -1,6 +1,6 @@
 // Opens every screen in a real browser, in every look and at three widths, and checks it with axe.
 // Runs on a throwaway copy, so nothing test-only can end up on the live site. Shops are never contacted.
-import { cpSync } from 'node:fs'
+import { cpSync, readFileSync } from 'node:fs'
 import { cleanUp, copyProject, noRelays, openBrowser, start } from './site.mjs'
 
 const widths = [320, 740, 1280], port = 8913, site = `http://localhost:${port}`
@@ -23,9 +23,16 @@ try {
     await page.goto(site)
     await page.evaluate(async () => { window.A = await import('/vendor/audit-test-only.js'); await A.build() })
     const { screens, bad } = await page.evaluate(() => A.audit())
-    if (screens !== 28) problems.push(`${width}: expected 28 screens, got ${screens}`)
+    if (screens !== 37) problems.push(`${width}: expected 37 screens, got ${screens}`)
     problems.push(...bad.map(b => `${width} wide: ${b}`))
     console.log(`${width} pixels wide: ${screens} screens, ${bad.length} problems`)
+    // The pages that are only words
+    for (const path of ['/how-it-works', '/nerds']) {
+      await page.goto(site + path)
+      if (path === '/nerds') await page.waitForFunction(() => /segments/.test(document.querySelector('#numbers').textContent) && /Seals/.test(document.querySelector('#here').textContent))
+      await page.evaluate(`${readFileSync('node_modules/axe-core/axe.min.js', 'utf8')}; 0`)
+      problems.push(...await page.evaluate(async () => [...(await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] })).violations.map(v => `${v.id} ${v.nodes[0].target}`), ...(document.documentElement.scrollWidth > innerWidth ? ['scrolls sideways'] : [])]).then(all => all.map(p => `${path}, ${width} wide: ${p}`)))
+    }
   }))
   for (const p of new Set(problems)) console.log('PROBLEM', p)
   failed = problems.length > 0

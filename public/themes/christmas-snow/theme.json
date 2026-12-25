@@ -1,0 +1,38 @@
+{
+  "name": "Snowy evening",
+  "occasion": "christmas",
+  "layout": "banner",
+  "art": {
+    "header": "header.svg",
+    "icon": "icon.svg",
+    "papers": [
+      "paper-1.svg",
+      "paper-2.svg",
+      "paper-3.svg",
+      "paper-4.svg"
+    ],
+    "bow": "bow.svg"
+  },
+  "style": {
+    "bg": "#f7faff",
+    "ink": "#16264d",
+    "soft": "#475578",
+    "line": "#d3ddf0",
+    "line-strong": "#6f7fa6",
+    "accent": "#a02c3b",
+    "on-accent": "#ffffff",
+    "accent-soft": "#fbe8ea",
+    "alert": "#8f2a12",
+    "alert-soft": "#fff0e4",
+    "head-bg": "#16264d",
+    "head-ink": "#ffffff",
+    "head-soft": "#d3e0fb",
+    "stage": "#e4ecfa",
+    "stage-r": "14px",
+    "btn-r": "10px",
+    "head-btn": "#ffffff",
+    "head-btn-ink": "#16264d",
+    "ribbon": "#f4f8ff",
+    "band": "8"
+  }
+}

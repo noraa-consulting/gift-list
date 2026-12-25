@@ -5,7 +5,7 @@ Notes for running it, and raw material for a blog post.
 ## Run it
 - `npm install`, then `npm start` and open http://localhost:8787
 - Tests: `npm test` (rules and scrambling) and `npm run test:server` (attacks two real local servers)
-- Accessibility check: `npm run test:a11y` opens all 28 screens at three widths and checks them with axe. `npm run test:browser` wipes a real host and gets a list back, then cuts the connection and checks that changes arrive later. `npm run test:nohost` switches the site off for good and carries on without it (`--public` after `node test/nohost.mjs` does it through real public relays, with made-up lists). `npm run test:lookalike` attacks from a hostile copy of the site. `npm run test:scenarios` does what people do with the site, start to finish, and lists what doesn't work yet ([test/scenarios.md](test/scenarios.md)). `npm run test:all` runs every check.
+- Accessibility check: `npm run test:a11y` opens all 39 screens at three widths and checks them with axe. `npm run test:browser` wipes a real host and gets a list back, then cuts the connection and checks that changes arrive later. `npm run test:nohost` switches the site off for good and carries on without it (`--public` after `node test/nohost.mjs` does it through real public relays, with made-up lists). `npm run test:lookalike` attacks from a hostile copy of the site. `npm run test:scenarios` does what people do with the site, start to finish, and lists what doesn't work yet ([test/scenarios.md](test/scenarios.md)). `npm run test:agent` plays an AI assistant helping a list maker and a friend. `npm run test:speed` runs PageSpeed's own checks. `npm run test:all` runs every check.
 - The second address: `npm run copy` makes it, and the pipeline publishes it to GitHub Pages
 - Put it online: `npx wrangler login`, then `npm run deploy`
 - Pipeline: GitHub runs every check on each change, and publishes `main` if they all pass. See `.github/workflows/check-and-publish.yml`
@@ -91,7 +91,7 @@ After the own link is opened, the page swaps the address bar to the friends link
 
 **The foot of every page** explains all this in plain words, including what can still be seen. If what we store or who can see it changes, update it too (`foot` in `public/app.js`).
 
-**The page for nerds** (`#nerds`, in `public/nerds.js`) explains the design and its limits, and is the only page where technical words are fine. Its site numbers are totals the record already holds, worked out once a day. Lists and changes are rounded down. It leaves out visitors, which aren't counted, and picked gifts, which could spoil a surprise while the site is small. If the design changes, update it too.
+**The page for nerds** (`/nerds`, in `public/nerds.html`) explains the design and its limits, and is the only page where technical words are fine. Its site numbers are totals the record already holds, worked out once a day. Lists and changes are rounded down. It leaves out visitors, which aren't counted, and picked gifts, which could spoil a surprise while the site is small. If the design changes, update it too.
 
 ## What changed along the way
 1. **Public blockchain: dropped.** Writes need fees and a wallet, and everything is public for good. The useful part, one signed history that can be replayed, came back in step 5.
@@ -144,11 +144,38 @@ Covered by `test/server.mjs`:
 - **Keys sit unprotected in the browser's storage,** so a shared computer is a risk.
 - **Nobody independent has reviewed this.** The building blocks are standard, but the way they're combined is ours.
 
+## Themes
+A theme is a folder in `public/themes/` with a `theme.json` and, if it likes, its own pictures. Adding one needs no code. `scripts/themes.mjs` checks them all and writes `index.json`, the one file the page reads. How to make one: [docs/themes.md](docs/themes.md).
+
+- **What a list stores.** Its occasion (`look`, as always) and its theme's name (`theme`), both inside the scrambled title. Nothing about colours or pictures, so lists made before themes had names still look the same.
+- **A theme this device doesn't know** becomes the occasion's standard theme. That happens if the theme was added after someone's last visit and they can't connect now.
+- **Without a connection.** The first visit saves every theme and its pictures, not only the one in use.
+- **Seasons.** `from` and `until` decide when a theme is offered. `retired` stops offering it. Lists that already have it keep it either way, so never delete a published theme's folder.
+- **Safety.** Colours and fonts are checked against a strict pattern. Pictures are only ever shown as pictures, so nothing inside one can run. Hard-to-read colours stop a theme from being published.
+
 ## Accessibility
-Target: WCAG 2.2 level AA in all five looks. Checked with axe on 28 screens at 320, 740 and 1280 pixels wide, plus contrast of controls and focus rings, text spacing, target size, sideways scrolling and keyboard use. Things axe missed and other checks caught: weak control contrast on the anniversary header, lost focus after picking a gift, a stale page title, and faint hint text on dark. Endless candle flicker was also removed. **Not yet done:** testing with a real screen reader or with disabled users, which a claim of conformance should rest on.
+Target: WCAG 2.2 level AA in every theme. Checked with axe on 39 screens, with one theme for each page layout, at 320, 740 and 1280 pixels wide, plus contrast of controls and focus rings, text spacing, target size, sideways scrolling and keyboard use. Things axe missed and other checks caught: weak control contrast on the anniversary header, lost focus after picking a gift, a stale page title, and faint hint text on dark. Endless candle flicker was also removed. **Not yet done:** testing with a real screen reader or with disabled users, which a claim of conformance should rest on.
+
+## AI assistants
+An assistant can use the page on someone's behalf, in either role: making a list, or saying what they're getting.
+
+- **In the browser (WebMCP).** `public/agent.js` offers tools that do what the buttons do, through the same code. Only loaded where the browser has the feature. Chrome is still trying it out, so ordinary Chrome needs a trial token before it's on; `npm run test:agent -- --real` runs the test against the browser's own version instead of our stand-in.
+- **The maker isn't told what's been picked,** the tools never hand over the own link, and taking a gift off or closing the list waits for the person's answer on the page. Before closing, the page says what that means.
+- **There's no tool for what we'd refuse.** People will ask their assistant what's been picked. A tool that only says no would be one more to choose from, and could be taken for one that works. So reading the list comes with a fixed sentence saying where the person can look themselves. It's the same whether or not anything has been picked, so it gives nothing away.
+- **Chrome hides why a tool failed,** so problems come back as an ordinary answer (`not_done`).
+- **A skill** at `/.well-known/agent-skills/gift-list/SKILL.md` explains all this to assistants. After changing it, run `npm run listings`, which updates the two lists that point to it.
+- **Privacy.** We still see nothing readable, but the company behind the assistant sees whatever it reads.
+
+## Being found
+- `how-it-works.html` and `nerds.html` are plain pages that work without JavaScript, because not every search engine runs it. Old `#nerds` links still work.
+- Every link shows the same preview in chat apps, whoever's list it is. The main page has no canonical address or `og:url` on purpose: iPhones have been reported to share that instead of the full link, which would lose the list.
+- `sitemap.xml` is written by hand, and only ever has pages meant for everyone.
+- After each publish, `scripts/search-engines.mjs` tells Bing and others that a page changed, if it did (IndexNow). The key file it needs is public by design. Google doesn't take part, and finds changes by itself or through Search Console.
+- The copy on GitHub asks not to be listed, so people find the main address.
+- `npm run test:speed` runs Google's PageSpeed checks before publishing, and stops it if anything but speed is short of perfect, or speed drops under 90. `scripts/pagespeed-live.mjs` checks the live page afterwards and only warns.
 
 ## After launch
-1. **AI skill.** Lets an assistant such as Claude make a list and add, change or remove gifts.
+1. **AI skill without a browser.** Lets an assistant such as Claude make a list and add, change or remove gifts.
    - A small script on the user's own computer does the scrambling, reusing `public/store.js` and `public/secret.js`. The skill teaches the assistant to run it.
    - An MCP server can come later, if it should work in other AI apps. It would reuse the same script.
    - Privacy: Cloudflare still sees nothing readable, but the AI service does see whatever the assistant reads. The own link gives full control, so the script should keep it in a local file and never print it.

@@ -27,7 +27,7 @@ export default {
     for (const [name, all] of Object.entries(seen)) t.same(`no technical words on the ${name} page`, [...new Set(all.replaceAll(/works like a house key/g, '').match(technical) ?? [])], [])
 
     await start.getByRole('link', { name: 'For nerds' }).click(); await heading(start, 'For nerds').waitFor()
-    await t.check('“How this site works” is at the foot of the page for nerds', () => start.locator('#app > .about').getByText('How this site works').isVisible())
+    await t.check('the foot of the page for nerds leads to how it works', () => start.locator('.foot').getByRole('link', { name: 'How it works' }).isVisible())
     await home(start)
   },
 }

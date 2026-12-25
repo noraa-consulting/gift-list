@@ -61,9 +61,9 @@ export function secondAddress({ dir, at }, address) {
   assert.equal(spawnSync('node', ['scripts/copy-site.mjs', 'copy'], { cwd: dir }).status, 0, 'The second address could not be made')
   const { pathname: base, port, hostname } = new URL(address)
   servePage(port, hostname, (q, a) => {
-    const path = new URL(q.url, address).pathname, file = at(join('copy', path.startsWith(base) ? path.slice(base.length) || 'index.html' : '-'))
+    const path = new URL(q.url, address).pathname, asked = at(join('copy', path.startsWith(base) ? path.slice(base.length) || 'index.html' : '-')), file = existsSync(asked) ? asked : `${asked}.html`
     if (!existsSync(file)) { a.writeHead(404); return a.end() }
-    a.writeHead(200, { 'Content-Type': { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' }[extname(file)] ?? 'text/plain' }); a.end(readFileSync(file))
+    a.writeHead(200, { 'Content-Type': { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml', '.json': 'application/json' }[extname(file)] ?? 'text/plain' }); a.end(readFileSync(file))
   })
 }
 export function servePage(port, hostname, answer) { pages.push(createServer(answer).listen(port, hostname)) }

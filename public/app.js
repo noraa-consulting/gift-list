@@ -1,4 +1,4 @@
-import { looks, parcel, sprite } from './art.js'
+import { sprite } from './art.js'
 import { outage } from './away.js'
 import { SaveError, byId, createList, openList, without } from './store.js'
 import { linkReader, tidyLink } from './linkname.js'
@@ -6,6 +6,7 @@ import { pictureLoads } from './picture.js'
 import { hosting, memoryShelf, openShelf } from './pieces.js'
 import { editLink, listLink, openBox, readLink, toBytes, toText } from './secret.js'
 import { shops } from './shops/index.js'
+import { artLast, choices, headerArt, icon, occasionOf, occasions, papers, themeOf, wear, wrapped } from './themes.js'
 import { generateSecretKey } from './vendor/sign.js'
 import { COPY, HOST, LOOK_EVERY, PATIENCE, RELAYS, onCopy, server } from './where.js'
 
@@ -72,7 +73,6 @@ const photos = new Map() // picture address -> whether it loads
 // and `found` is changes from other people's devices that our site hasn't seen. All are scrambled.
 const kept = key => ({ get: () => disk.get(key, []), set: v => (v.length ? disk.set(key, v) : (disk.drop(key), true)) })
 const keptHere = id => ({ copy: kept(`copy:${id}`), waiting: kept(`unsent:${id}`), found: kept(`found:${id}`), receipts: kept(`receipts:${id}`), server })
-const lookOf = d => looks[d?.look] ? d.look : 'general'
 function remember(listId, change) {
   const all = memory.get('lists', {})
   if (change) all[listId] = { ...all[listId], ...change }
@@ -135,16 +135,15 @@ const linkBox = (id, label) => html`<label class="field link-box" id="${id}" hid
 
 /* ---------- Pieces of the page ---------- */
 const isWebLink = url => { try { return ['http:', 'https:'].includes(new URL(url).protocol) } catch { return false } }
-const setLook = look => { document.body.className = `gl t-${look}` }
 const header = (d, tag = 'h1') => {
-  const look = looks[lookOf(d)], art = drawing(look.art(d.years))
-  return html`<header class="head">${look.artLast ? '' : art}<div class="head-text">${tag === 'h1' ? html`<h1 dir="auto">${d.title || 'Gift list'}</h1>` : ''}${d.when && html`<p class="when" dir="auto">${d.when}</p>`}${d.note && html`<p class="note" dir="auto">${d.note}</p>`}</div>${look.artLast ? art : ''}</header>`
+  const theme = themeOf(d), art = drawing(headerArt(theme, d.years))
+  return html`<header class="head">${artLast(theme) ? '' : art}<div class="head-text">${tag === 'h1' ? html`<h1 dir="auto">${d.title || 'Gift list'}</h1>` : ''}${d.when && html`<p class="when" dir="auto">${d.when}</p>`}${d.note && html`<p class="note" dir="auto">${d.note}</p>`}</div>${artLast(theme) ? art : ''}</header>`
 }
 const choiceLine = i => html`<p class="choice">${i.exact ? iconExact : iconSimilar}<span>${i.exact ? 'This exact one, please. Any shop is fine.' : isWebLink(i.url) ? 'Something similar is fine. The link is just an example.' : 'Something similar is fine.'}</span></p>`
 const names = claims => html`${new Intl.ListFormat('en').formatToParts(claims.map((_, n) => String(n))).map(p => { const c = p.type === 'element' && claims[p.value]; return c ? html`<bdi>${c.name || 'Someone'}</bdi>${c.quantity > 1 && ` (${c.quantity})`}` : p.value })}`
 const getting = claims => claims.length ? html`${names(claims)} ${claims.length > 1 ? 'are' : 'is'} getting this.` : ''
 const pick = (id, n) => (parseInt(id.replace(/\W/g, '').slice(0, 6), 36) || 0) % n // same paper for a gift every time
-const wrapping = (look, i, tie) => drawing(parcel(look, pick(i.id, 4), pick([...i.id].reverse().join(''), 3), tie))
+const wrapping = (theme, i, tie) => drawing(wrapped(theme, pick(i.id, papers(theme)), pick([...i.id].reverse().join(''), 3), tie))
 const facts = i => html`<p class="facts">${i.price && html`<b>${i.price}${i.quantity > 1 ? ' each' : ''}</b>`}<span>Wants ${i.quantity}</span></p>`
 
 const withoutCookies = picture => anonymous(picture) && new Safe('crossorigin="anonymous"')
@@ -156,9 +155,9 @@ function whatChanged(was, i) {
   return all.length ? all.map(x => html` ${x}`) : ''
 }
 // The picture's name is always next to it, so screen readers skip the picture itself.
-const giftArt = (look, i, tie, photo) => photo ? html`<img class="photo" src="${photo}" ${withoutCookies(photo)} alt="">` : html`<span class="parcel">${wrapping(look, i, tie)}</span>`
+const giftArt = (theme, i, tie, photo) => photo ? html`<img class="photo" src="${photo}" ${withoutCookies(photo)} alt="">` : html`<span class="parcel">${wrapping(theme, i, tie)}</span>`
 
-function giftRow(look, i, { owner = false, spoil = false, kept = [], picks = {}, photo }) {
+function giftRow(theme, i, { owner = false, spoil = false, kept = [], picks = {}, photo }) {
   const mine = i.claims.find(c => c.mine), others = i.claims.filter(c => !c.mine)
   const taken = i.quantity - i.remaining, seeClaims = !owner || spoil
   const beaten = mine && !i.removed && mine.secured < mine.quantity && !kept.includes(mine.id)
@@ -180,7 +179,7 @@ function giftRow(look, i, { owner = false, spoil = false, kept = [], picks = {},
   else if (mine) act = html`<div class="act"><button class="btn quiet" data-act="drop" data-id="${i.id}" aria-label="${i.removed ? 'OK, I won’t get it' : 'I’m not getting this'}: ${i.name}">${i.removed ? 'OK, I won’t get it' : 'I’m not getting this'}</button></div>`
   else if (i.remaining) act = html`<div class="act"><button class="btn" data-act="get" data-id="${i.id}" aria-label="I’m getting this: ${i.name}">I’m getting this</button></div>`
 
-  return html`<li data-gift="${i.id}" class="item ${mine && !beaten ? 'is-mine' : ''}"><div class="stage">${giftArt(look, i, tie, photo(i))}${tie > 1 && html`<span class="badge">${tick}</span>`}</div>
+  return html`<li data-gift="${i.id}" class="item ${mine && !beaten ? 'is-mine' : ''}"><div class="stage">${giftArt(theme, i, tie, photo(i))}${tie > 1 && html`<span class="badge">${tick}</span>`}</div>
     <div class="info"><h3 class="name" dir="auto">${name}</h3>${facts(i)}${choiceLine(i)}${seeClaims && html`${i.quantity > 1 && !beaten && !i.removed && html`<div class="pips" aria-hidden="true">${Array.from({ length: i.quantity }, (_, n) => html`<span class="pip ${n < taken ? 'on' : ''}">${n < taken ? tick : ''}</span>`)}</div>`}${state && html`<p class="state">${state}</p>`}`}${i.waiting && html`<p class="unsent">${owner || i.removed ? 'Not sent yet.' : mine ? 'Not sent yet, so someone else could still pick it first.' : 'Not sent yet, so others still see that you’re getting it.'}</p>`}</div>${act}</li>`
 }
 
@@ -196,27 +195,55 @@ function redraw(target, content) {
 }
 
 /* ---------- Title, date and look: used for new lists and for changes ---------- */
+const lookCard = (name, value, label, theme, on) => html`<label><input type="radio" name="${name}" value="${value}" ${on ? new Safe('checked') : ''}>${drawing(icon(theme))}<span>${label}</span><i class="chosen">${tick}</i></label>`
 const detailsForm = (d, button) => html`<form class="form" id="details-form">
   <label class="field wide half">What’s the list for?<input name="title" dir="auto" required maxlength="80" autocomplete="off" value="${d.title ?? ''}" placeholder="Theo is turning seven"></label>
   <label class="field wide half">Date (optional)<input name="when" dir="auto" maxlength="80" autocomplete="off" value="${d.when ?? ''}" placeholder="Party on Saturday 13 March"></label>
-  <fieldset class="pick-look wide"><legend class="field">Pick a look</legend><div class="looks">${Object.entries(looks).map(([k, l]) => html`<label><input type="radio" name="look" value="${k}" ${k === lookOf(d) ? new Safe('checked') : ''}>${drawing(l.icon)}<span>${l.label}</span><i class="chosen">${tick}</i></label>`)}</div></fieldset>
+  <fieldset class="pick-look wide"><legend class="field">Pick a look</legend><div class="looks">${occasions.map(o => lookCard('look', o.id, o.label, themeOf({ look: o.id }), o.id === occasionOf(d).id))}</div></fieldset>
+  <fieldset class="pick-look wide" data-themes hidden><legend class="field">Pick a style</legend><div class="looks"></div></fieldset>
   <label class="field wide" data-years hidden><span></span><input name="years" type="number" min="1" max="120" value="${d.years ?? ''}"></label>
   <label class="field wide">A short note (optional)<textarea name="note" dir="auto" maxlength="300">${d.note ?? ''}</textarea></label>
   <button class="btn wide">${button}</button></form>`
-function wireDetails(form, save) {
-  const years = form.querySelector('[data-years]')
+function wireDetails(form, save, d = {}) {
+  const years = form.querySelector('[data-years]'), styles = form.querySelector('[data-themes]')
+  let shown
+  // Shows what belongs to the look that's chosen. `theme` is the style to choose, if it isn't the list's own.
   // While the number is hidden it's switched off too, or one that's out of range would stop the form without a word.
-  const update = () => { const label = looks[form.elements.look.value].years; years.hidden = form.elements.years.disabled = !label; years.firstElementChild.textContent = label ?? '' }
-  form.addEventListener('change', update); update()
-  const read = () => { const f = Object.fromEntries(new FormData(form)); return { title: f.title.trim(), look: f.look, when: f.when.trim(), note: f.note.trim(), years: f.years ? Number(f.years) : null } }
+  const update = theme => {
+    const look = form.elements.look.value, label = occasionOf({ look }).years
+    years.hidden = form.elements.years.disabled = !label; years.firstElementChild.textContent = label ?? ''
+    if (look === shown && !theme) return
+    shown = look
+    const mine = look === occasionOf(d).id ? d.theme : '', all = choices(look, mine), now = themeOf({ look, theme: theme || mine }).id
+    styles.hidden = all.length < 2 // most occasions have one, and then there's nothing to pick
+    put(styles.lastElementChild, all.map(t => lookCard('theme', t.id, t.name, t, t.id === now)))
+  }
+  form.addEventListener('change', () => update()); update()
+  const read = () => { const f = Object.fromEntries(new FormData(form)); return { title: f.title.trim(), look: f.look, theme: f.theme, when: f.when.trim(), note: f.note.trim(), years: f.years ? Number(f.years) : null } }
   form.onsubmit = e => { e.preventDefault(); if (read().title) save(read); else say('Give your list a name first.', true) }
   // Brings in changes made on another device. Whatever the person changed here stays, unless `all`.
-  const shown = d => ({ title: d.title ?? '', look: lookOf(d), when: d.when ?? '', note: d.note ?? '', years: String(d.years ?? '') })
+  const given = d => ({ title: d.title ?? '', look: occasionOf(d).id, when: d.when ?? '', note: d.note ?? '', years: String(d.years ?? '') })
   return (was, now, all = false) => {
-    const [before, after] = [shown(was), shown(now)]
+    const [before, after] = [given(was), given(now)], chosen = form.elements.theme.value, theme = all || chosen === themeOf(was).id ? themeOf(now).id : chosen
+    d = now
     for (const [k, v] of Object.entries(after)) { const field = form.elements[k]; if (field.value !== v && (all || field.value === before[k])) field.value = v }
-    update()
+    update(form.elements.look.value !== shown || theme !== chosen ? theme : '')
   }
+}
+
+/* ---------- For AI assistants in the browser: see agent.js ---------- */
+let helpers = new AbortController()
+function offerTools(kind, page) {
+  if (!document.modelContext && !navigator.modelContext) return
+  const { signal } = helpers
+  import('./agent.js').then(a => signal.aborted || a.offer(a[kind]({ occasions: occasions.map(o => o.id), ...page }), signal)).catch(err => console.warn(err))
+}
+// Waits its turn, then does what a button would. Whatever the page tells the person, the assistant hears too.
+async function forAssistant(work) {
+  for (let n = 0; busy.size; n++) { if (n > 100) throw new Error('The page is busy. Try again in a moment.'); await new Promise(r => setTimeout(r, 100)) }
+  const ok = await work(), said = $('.status')?.textContent ?? ''
+  if (!ok) throw new Error(said || 'That didn’t work.')
+  return { result: said }
 }
 
 /* ---------- The foot of every page ---------- */
@@ -234,16 +261,16 @@ const foot = () => html`<section class="wrap about" aria-label="About this site"
     <li><b>What can still be seen.</b> We can tell when a list is opened or changed and roughly how big it is, but not what it says. A visitor who examined the pieces on their device could see when lists changed, but not what they say or whose they are. Cloudflare, the company that stores the lists for us, can also see visitors’ internet addresses, as with any website.</li>
     <li><b>Everyone can check our work.</b> We sign each part of the record, so if we changed something later, visitors’ devices could notice and warn you.</li>
   </ul><label class="reveal"><input type="checkbox" role="switch" id="help" ${memory.get('help', true) ? new Safe('checked') : ''}><span>Let this device keep pieces of the record</span></label></details></section>
-  <footer class="wrap foot"><p>Gift list, by <b>Noraa Consulting</b></p><p class="foot-links"><a href="#">Make a gift list</a><a href="#nerds">For nerds: how it’s built</a></p></footer>`
+  <footer class="wrap foot"><p>Gift list, by <b>Noraa Consulting</b></p><p class="foot-links"><a href="#">Make a gift list</a><a href="how-it-works">How it works</a><a href="nerds">For nerds: how it’s built</a></p></footer>`
 
 /* ---------- Start page ---------- */
 const openSaved = html`<label class="btn quiet pick-file">Open a saved copy<input type="file" class="open-file" accept=".giftlist,application/json"></label>`
 const myLists = () => Object.entries(memory.get('lists', {})).reverse().map(([id, l]) => html`<li><a href="${l.link}" dir="auto">${l.title || 'Gift list'}<span dir="ltr">${l.own ? 'You made this' : 'Shared with you'}${l.check ? '. Something changed: please check it' : disk.get(`unsent:${id}`) ? '. Has changes that aren’t sent yet' : ''}</span></a></li>`)
 function startPage() {
-  setLook('general')
-  document.title = 'Gift list'
+  wear(themeOf())
+  document.title = 'Make a free gift list or wish list to share, no sign-up' // the same as in index.html
   const mine = myLists()
-  put(app, html`${header({ title: 'Make a gift list', note: 'Add what you’d like, from any shop. Then send one link to friends and family, so no one buys the same thing twice. Nobody needs to sign up.' })}
+  put(app, html`${header({ title: 'Make a gift list', note: 'Make a wish list for a birthday, Christmas, a wedding or anything else, with things from any shop. Then send one link to friends and family, so no one buys the same thing twice. It’s free, and nobody needs to sign up.' })}
     <div class="wrap start">
     ${mine.length ? html`<section><h2>Your lists on this device</h2><ul class="mine-lists">${mine}</ul></section><h2>Make a new list</h2>` : ''}
     ${detailsForm({}, 'Make my list')}
@@ -255,12 +282,19 @@ function startPage() {
     const text = e.target.elements.link.value.trim(), hash = text.slice(text.indexOf('#'))
     try { await readLink(hash); location.hash = hash } catch { say('That link doesn’t open a gift list. Part of it may be missing.', true) }
   }
-  wireDetails($('#details-form'), read => doing('make', async () => {
-    const details = read(), made = await createList(details, keptHere)
+  const make = async details => {
+    const made = await createList(details, keptHere)
     memory.set(`own:${made.info.listId}`, toText(made.ownerKey))
     remember(made.info.listId, { title: details.title, link: made.link, own: true })
-    location.hash = made.link
-  }))
+    return made.link
+  }
+  wireDetails($('#details-form'), read => doing('make', async () => { location.hash = await make(read()) }))
+  offerTools('startTools', { async make(details) {
+    let link
+    await forAssistant(() => doing('make', async () => { link = await make(details) }))
+    setTimeout(() => { location.hash = link }) // after the assistant has its answer
+    return location.origin + location.pathname + link
+  } })
 }
 
 /* ---------- A list as a file ---------- */
@@ -390,8 +424,8 @@ async function listPage(info, turn) {
   let renew = () => {}, formHas = view.details // the form for the list's name, and the details it was last given
   const photo = i => !i.noPicture && photos.get(pictureOf(i)) ? pictureOf(i) : ''
   function draw() {
-    const d = view.details, look = lookOf(d)
-    setLook(look)
+    const d = view.details, theme = themeOf(d)
+    wear(theme)
     document.title = d.title || 'Gift list'
     remember(id, { title: d.title, link, own: owner, check: false })
     const away = view.state === 'offline', n = view.waiting
@@ -412,7 +446,7 @@ async function listPage(info, turn) {
       $('#count').textContent = !all ? 'Nothing on this list yet' : open ? all === 1 ? '1 gift still needed' : `${open} of ${all} gifts still needed` : 'Every gift has been picked'
       $('#hint').hidden = !open
     }
-    redraw($('#gifts'), view.items.length ? view.items.map(i => giftRow(look, i, { owner, spoil: spoil(), kept: memory.get('kept', []), picks: noted, photo })) : owner ? html`<li class="empty">Nothing here yet. Add your first gift.</li>` : '')
+    redraw($('#gifts'), view.items.length ? view.items.map(i => giftRow(theme, i, { owner, spoil: spoil(), kept: memory.get('kept', []), picks: noted, photo })) : owner ? html`<li class="empty">Nothing here yet. Add your first gift.</li>` : '')
   }
   const looksLike = () => JSON.stringify([view, gone.meeting]) // drawn again only when this changes
   async function refresh() {
@@ -479,12 +513,7 @@ async function listPage(info, turn) {
     $('#mail-own').onclick = savedOwn
     $('#spoil').checked = false
     $('#spoil').onchange = draw
-    $('#delete').onclick = () => ask({ title: 'Close this list?', text: 'Nobody will be able to open it again, and it can’t be undone.', yes: 'Close it', run: () => doing('close', async () => {
-      await list.deleteList()
-      forgetList(id)
-      sayNext = 'Your list is closed. Nobody can open it now.'
-      location.hash = ''
-    }) })
+    $('#delete').onclick = () => askToClose()
     renew = wireDetails($('#details-form'), async read => {
       const panel = $('#change')
       // Looks for changes from other devices first, so saving this form can't undo them.
@@ -492,7 +521,7 @@ async function listPage(info, turn) {
       renew(view.details, view.details, true)
       if (panel.contains(document.activeElement)) panel.querySelector('summary').focus({ preventScroll: true }) // before it closes, or the keyboard would be lost
       panel.open = false
-    })
+    }, view.details)
   } else {
     put(app, html`${banner}<div id="header"></div><div class="wrap"><div class="intro"><h2 class="count" id="count"></h2><p class="hint" id="hint">Tap “I’m getting this” so no one else buys the same thing.</p></div>
       <ul class="gifts" id="gifts"></ul><p class="own-hint">Is this your list? Open it with your own link instead, so the surprise isn’t spoiled.</p>
@@ -602,19 +631,29 @@ async function listPage(info, turn) {
   }
 
   const dialog = $('dialog')
-  function ask({ title, text, yes, run }) {
+  function ask({ title, text, yes, run, no }) {
     put(dialog, html`<form method="dialog"><h2 id="dialog-title">${title}</h2><p>${text}</p><div class="act"><button class="btn quiet" value="no">Cancel</button><button class="btn" value="yes">${yes}</button></div></form>`)
-    openDialog(run)
+    openDialog(run, no)
   }
-  function openDialog(run) {
+  function openDialog(run, no) {
     dialog.setAttribute('aria-labelledby', 'dialog-title')
     dialog.returnValue = ''
-    dialog.onclose = () => { if (dialog.returnValue === 'yes') run() }
+    dialog.onclose = () => { if (dialog.returnValue === 'yes') run(); else no?.() }
     dialog.showModal()
   }
+  // `run` gets a promise of whether it worked. The start page opens a moment later, so whoever asked hears back first.
+  const askToClose = (then = {}) => ask({ title: 'Close this list?', text: 'Nobody will be able to open it again, including you. Everything on it will be erased, and it can’t be undone.', yes: 'Close it', run: () => {
+    const done = doing('close', async () => {
+      await list.deleteList()
+      forgetList(id)
+      sayNext = 'Your list is closed. Nobody can open it now.'
+      setTimeout(() => { if (turn === current) location.hash = '' })
+    }, 'Your list is closed. Nobody can open it now.')
+    then.run?.(done)
+  }, no: then.no })
   function askToGet(i) {
     let many = 1
-    put(dialog, html`<form method="dialog"><div class="dialog-top"><div class="stage">${giftArt(lookOf(view.details), i, 1, photo(i))}</div><div><h2 id="dialog-title" dir="auto">${i.name}</h2>${facts(i)}${choiceLine(i)}</div></div>
+    put(dialog, html`<form method="dialog"><div class="dialog-top"><div class="stage">${giftArt(themeOf(view.details), i, 1, photo(i))}</div><div><h2 id="dialog-title" dir="auto">${i.name}</h2>${facts(i)}${choiceLine(i)}</div></div>
       ${i.remaining > 1 && html`<div class="field"><span>How many are you getting?</span><div class="stepper"><button type="button" aria-label="One fewer">−</button><output aria-label="How many" tabindex="-1">1</output><button type="button" aria-label="One more">+</button></div></div>`}
       <label class="field">Your name (optional)<input name="who" dir="auto" maxlength="60" autocomplete="given-name" value="${memory.get('name', '')}"><small>Shown to others who have the link, so they know who’s getting it.</small></label>
       ${!memory.lasts(`me:${id}`) && html`<p><strong>This browser won’t remember what you pick.</strong> If you close or reload this page, you won’t be able to change your mind here.</p>`}
@@ -628,13 +667,16 @@ async function listPage(info, turn) {
     openDialog(() => {
       const name = dialog.querySelector('[name=who]').value.trim()
       memory.set('name', name)
-      act(`get ${i.id} ${many} ${name}`, async () => { await list.claim({ itemId: i.id, quantity: many, name }); notePick(i) }, () => {
-        const mine = find(i.id)?.claims.find(c => c.mine)
-        if (!mine?.secured) return 'Someone else got to this first.'
-        return mine.secured === mine.quantity ? 'Saved. You’re getting this.' : `Only ${mine.secured} more ${mine.secured > 1 ? 'were' : 'was'} needed, and you picked ${mine.quantity}.`
-      })
+      claim(i, many, name)
     })
   }
+  const claim = (i, quantity, name) => act(`get ${i.id} ${quantity} ${name}`, async () => { await list.claim({ itemId: i.id, quantity, name }); notePick(i) }, () => {
+    const mine = find(i.id)?.claims.find(c => c.mine)
+    if (!mine?.secured) return 'Someone else got to this first.'
+    return mine.secured === mine.quantity ? 'Saved. You’re getting this.' : `Only ${mine.secured} more ${mine.secured > 1 ? 'were' : 'was'} needed, and you picked ${mine.quantity}.`
+  })
+  const drop = i => act(`drop ${i.id}`, async () => { await list.withdraw(i.id); notePick(i, false) }, i.removed ? 'Done.' : 'Done. Someone else can get it now.')
+  const askToRemove = (i, then = {}) => ask({ title: 'Take this off your list?', text: `${quote(i.name)} will disappear from your list. If someone has already said they’ll get it, they’ll be told.`, yes: 'Take it off', run: () => { const done = act(`remove ${i.id}`, async () => { await list.removeItem(i); if (editing === i.id) giftForm() }, 'Taken off your list.'); then.run?.(done) }, no: then.no })
 
   $('#gifts').onclick = e => {
     const b = e.target.closest('[data-act]')
@@ -644,12 +686,29 @@ async function listPage(info, turn) {
     else if (b.dataset.act === 'keep') { memory.set('kept', [...memory.get('kept', []), b.dataset.id].slice(-200)); draw() }
     else if (!i) return
     else if (b.dataset.act === 'get') askToGet(i)
-    else if (b.dataset.act === 'drop') act(`drop ${i.id}`, async () => { await list.withdraw(i.id); notePick(i, false) }, i.removed ? 'Done.' : 'Done. Someone else can get it now.')
+    else if (b.dataset.act === 'drop') drop(i)
     else if (b.dataset.act === 'edit') giftForm(i)
-    else if (b.dataset.act === 'remove') ask({ title: 'Take this off your list?', text: `${quote(i.name)} will disappear from your list. If someone has already said they’ll get it, they’ll be told.`, yes: 'Take it off', run: async () => { if (await act(`remove ${i.id}`, () => list.removeItem(i), 'Taken off your list.') && editing === i.id) giftForm() } })
+    else if (b.dataset.act === 'remove') askToRemove(i)
   }
 
   if (owner) giftForm()
+  const same = async work => { if (turn !== current) throw new Error('That list isn’t open any more.'); return forAssistant(work) }
+  // Asks on the page, and waits for the person's own answer. `kept` is what to say if it's no.
+  const personDecides = (askThem, kept) => {
+    if (dialog.open) throw new Error('The page is asking the person something else. Try again when they’ve answered.')
+    return new Promise(done => askThem({ run: done, no: () => { say(kept); done(true) } }))
+  }
+  offerTools(owner ? 'makerTools' : 'friendTools', {
+    view: () => view, link: location.origin + location.pathname + link,
+    saveGift: (change, i) => same(() => {
+      const { url, name, price, quantity, exact, added, noPicture, picture } = { added: Date.now() / 1000, noPicture: false, ...i, ...change }
+      return act(`gift ${i?.id} ${JSON.stringify(change)}`, () => list.saveItem({ id: i?.id, name, url: tidyLink(url), price, quantity, exact, added, noPicture, ...(picture && url === i?.url && { picture }) }), i ? 'Saved.' : 'Added.')
+    }),
+    saveDetails: change => same(() => act(`details ${JSON.stringify(change)}`, async () => { await refresh(); await list.saveDetails({ ...view.details, ...change }) }, 'Saved.')),
+    removeGift: i => same(() => personDecides(then => askToRemove(i, then), `Kept ${quote(i.name)}.`)),
+    closeList: () => same(() => personDecides(askToClose, 'The person decided to keep the list open.')),
+    claim: (i, many, name) => same(() => claim(i, many, name)), withdraw: i => same(() => drop(i)),
+  })
   before = looksLike()
   draw()
   tell({ items: [] })
@@ -664,34 +723,19 @@ async function listPage(info, turn) {
 }
 
 function messagePage(title, note, retry = false) {
-  setLook('general')
+  wear(themeOf())
   document.title = title
   put(app, html`${header({ title, note })}<div class="wrap start"><p class="empty">${retry ? html`<button class="btn" id="retry" type="button">Try again</button>` : html`<a href="#">Make a gift list</a>`}</p></div>${foot()}`)
   if (retry) $('#retry').onclick = () => route().then(announce)
 }
 
-/* ---------- For nerds ---------- */
-async function nerdsPage(turn) {
-  const page = await import('./nerds.js')
-  if (turn !== current) return
-  setLook('general')
-  document.title = 'For nerds: how the gift list is built'
-  put(app, html`${header({ title: 'For nerds', note: 'How this site is built, why, and what it can’t promise. You don’t need any of this to use it.' })}${page.nerds(html)}${foot()}${status}`)
-  const fill = async (id, work) => {
-    let rows
-    try { rows = await work() } catch (err) { console.warn(err); rows = html`<div><dt>We can’t get these right now</dt><dd></dd></div>` }
-    if (turn === current) put($(id), rows)
-  }
-  fill('#numbers', async () => { const res = await fetch(`${server}/api/numbers`, { signal: AbortSignal.timeout(10_000) }); if (!res.ok) throw new Error(`numbers ${res.status}`); return page.siteNumbers(html, await res.json()) })
-  fill('#here', async () => page.deviceNumbers(html, { ...await (await helping).pieces.facts(), receipts: Object.keys(memory.get('lists', {})).reduce((n, id) => n + disk.get(`receipts:${id}`, []).length, 0) }))
-}
-
 async function route() {
   const turn = ++current
+  helpers.abort(); helpers = new AbortController()
   openId = null
   scrollTo(0, 0)
   if (location.hash.length < 2) return startPage()
-  if (location.hash === '#nerds') return nerdsPage(turn)
+  if (location.hash === '#nerds') return location.replace('nerds') // its address until it got a page of its own
   let info
   try { info = await readLink(location.hash) } catch { return messagePage('This link doesn’t open a gift list', 'Part of it may be missing. Ask for it to be sent again.') }
   try { await listPage(info, turn) } catch (err) {

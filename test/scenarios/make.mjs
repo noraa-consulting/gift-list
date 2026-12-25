@@ -34,7 +34,7 @@ export default {
     t.same('only birthday and anniversary ask for a number', asks, { 'Any occasion': 0, Birthday: 1, Christmas: 0, Wedding: 0, Anniversary: 1 })
     await makeByHand(p, { title: 'Theo is turning seven', look: 'Birthday', years: 7 })
     const friend = await t.visit(p.url()); await heading(friend, 'Theo is turning seven').waitFor()
-    await t.check('the friends page has the chosen look', friend.locator('body.t-birthday').isVisible())
+    await t.check('the friends page has the chosen look', friend.locator('body.l-table').isVisible())
     t.same('and one candle for each year', await friend.locator('.flame').count(), 7)
   },
 

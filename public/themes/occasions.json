@@ -1,0 +1,29 @@
+[
+  {
+    "id": "general",
+    "label": "Any occasion",
+    "standard": "general"
+  },
+  {
+    "id": "birthday",
+    "label": "Birthday",
+    "standard": "birthday-candles",
+    "years": "Age they’re turning (optional)"
+  },
+  {
+    "id": "christmas",
+    "label": "Christmas",
+    "standard": "christmas-oranges"
+  },
+  {
+    "id": "wedding",
+    "label": "Wedding",
+    "standard": "wedding-knot"
+  },
+  {
+    "id": "anniversary",
+    "label": "Anniversary",
+    "standard": "anniversary-rings",
+    "years": "Years together (optional)"
+  }
+]

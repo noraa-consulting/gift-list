@@ -50,17 +50,18 @@ export const sprite = Object.entries(papers).map(([t, list]) =>
 
 /* ---------- A wrapped parcel. tie: 0 loose, 1 one band, 2 tied with a bow ---------- */
 const shapes = [[20, 34, 80, 76], [6, 58, 108, 52], [33, 24, 54, 86]]
-export function parcel(theme, paper, shape, tie = 0) {
+// `art` is one of our own sets by name, or { paper, bow, cross } from a theme with its own pictures (see themes.js).
+export function parcel(art, shape, tie = 0, paper = 0) {
+  const { paper: wrap, bow, cross } = typeof art === 'object' ? { ...art, bow: art.bow || bows.general } : { paper: `<use href="#${art}-${paper}" width="120" height="120"/>`, bow: bows[art], cross: art === 'christmas' || art === 'anniversary' }
   const [x, y, w, h] = shapes[shape], cx = x + w / 2, cy = y + h * .45
-  const cross = theme === 'christmas' || theme === 'anniversary'
   return `<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="${x - 3}" y="107" width="${w + 6}" height="6" rx="3" fill="#000" opacity=".16"/>
-    <svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}"><use href="#${theme}-${paper}" width="120" height="120"/><rect x="${x + w - 9}" y="${y}" width="9" height="${h}" opacity=".16"/></svg>
+    <svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${wrap}<rect x="${x + w - 9}" y="${y}" width="9" height="${h}" opacity=".16"/></svg>
     ${tie ? `<rect x="${cx}" y="${y}" height="${h}" class="band-v"/>` : ''}
-    ${tie > 1 ? `<rect x="${x}" y="${cy}" width="${w}" class="band-h"/><g transform="translate(${cx} ${cross ? cy : y})">${bows[theme]}</g>` : ''}</svg>`
+    ${tie > 1 ? `<rect x="${x}" y="${cy}" width="${w}" class="band-h"/><g transform="translate(${cx} ${cross ? cy : y})">${bow}</g>` : ''}</svg>`
 }
 
 /* ---------- Header art ---------- */
-export function candles(n) {
+function candles(n) {
   const kinds = [
     ['#f0452f', '#fff', 'diag'], ['#2b3fd6', '#ffb1cb', 'dots'], ['#fff', '#f0452f', 'bands'], ['#5cc79a', '#1b2260', 'diag'], ['#ffb1cb', '#f0452f', 'dots'], ['#2b3fd6', '#fff', 'bands'], ['#fff', '#2b3fd6', 'diag']]
   const heights = [126, 158, 112, 172, 138, 164, 120], gap = 420 / n
@@ -72,7 +73,7 @@ export function candles(n) {
     return `<path d="M${x + w / 2} ${y}v-14" stroke="#1b2260" stroke-width="3.5" stroke-linecap="round"/><path class="flame" d="M${x + w / 2} ${y - 50}c10 14 13 20 13 27a13 13 0 0 1-26 0c0-7 6-13 13-27Z" fill="#f0452f"/><path d="M${x + w / 2} ${y - 31}c4 6 6 9 6 12a6 6 0 0 1-12 0c0-3 3-6 6-12Z" fill="#fff"/><svg x="${x}" y="${y}" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="${a}"/>${deco}</svg>`
   })}</svg>`
 }
-export function garland() {
+function garland() {
   // swags of string; phones see the middle one, wide screens see them all
   const swag = (x0, x1, t) => [x0 + (x1 - x0) * t, 14 + 4 * 74 * t * (1 - t)]
   const hang = []
@@ -92,14 +93,14 @@ export function garland() {
   }
   return `<svg class="art" viewBox="0 0 1200 190" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><path d="M-1100 14Q-900 162-700 14Q-400 162-100 14Q100 162 300 14Q600 162 900 14Q1100 162 1300 14Q1600 162 1900 14Q2100 162 2300 14" fill="none" stroke="#c69a68" stroke-width="3"/>${hang.map(draw).join('')}</svg>`
 }
-export function knot() {
+function knot() {
   const A = 'M-1400 50C-900 50-160 80-10 50C140 20 270 128 440 94C510 80 590 30 680 30C745 30 776 66 776 110C776 154 745 190 680 190C590 190 510 140 440 126C270 92 140 200-10 170C-160 140-900 170-1400 170'
   const strand = (col, flip) => `<g ${flip ? 'transform="translate(1200) scale(-1 1)"' : ''} fill="none" stroke-linejoin="round"><path d="${A}" stroke="var(--head-bg)" stroke-width="19"/><path d="${A}" stroke="var(--${col})" stroke-width="12"/><path d="${A}" stroke="#fff" stroke-width="1.4" opacity=".7"/></g>`
   const patch = (x, y, w, h, s) => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${s}</svg>`
   const a = strand('ribbon', false), b = strand('ribbon-2', true)
   return `<svg class="art" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${b}${a}${patch(562, 16, 76, 60, b)}${patch(405, 111, 50, 44, b)}${patch(745, 66, 50, 44, b)}</svg>`
 }
-export function rings(years) {
+function rings(years) {
   let r = 5, out = ''
   for (let i = 1; i <= years; i++) {
     r += 4.6 + 2.6 * Math.abs(Math.sin(i * 1.7)) + (i % 7 === 0 ? 2.5 : 0)
@@ -124,10 +125,11 @@ const icons = {
   wedding: icon('<g fill="none" stroke-width="4.200"><circle cx="25" cy="37" r="12" stroke="#c98a1b"/><circle cx="39" cy="37" r="12" stroke="#2f5486"/><path d="M32 27.250A12 12 0 0 1 36.800 34.900" stroke="#c98a1b"/></g><path d="M39 23l-5-6 2.500-3.500h5L44 17Z" fill="#6f9bd6"/>'),
   anniversary: icon('<path d="M32 51C20 42 13 35 13 26.500 13 20 18 16 23 16c4 0 7 2 9 5.500C34 18 37 16 41 16c5 0 10 4 10 10.500C51 35 44 42 32 51Z" fill="#a3243f"/><path d="M21 27c0-3 1.500-4.500 4-5" fill="none" stroke="#f2b48c" stroke-width="3" stroke-linecap="round"/>'),
 }
-export const looks = {
-  general: { icon: icons.general, label: 'Any occasion', artLast: true, art: () => `<div class="art">${parcel('general', 3, 2)}${parcel('general', 1, 1, 2)}${parcel('general', 0, 0)}${parcel('general', 2, 2, 2)}</div>` },
-  birthday: { icon: icons.birthday, label: 'Birthday', years: 'Age they’re turning (optional)', artLast: true, art: n => candles(clamp(n, 1, 12, 7)) },
-  christmas: { icon: icons.christmas, label: 'Christmas', art: garland },
-  wedding: { icon: icons.wedding, label: 'Wedding', art: knot },
-  anniversary: { icon: icons.anniversary, label: 'Anniversary', years: 'Years together (optional)', art: n => rings(clamp(n, 1, 75, 25)) },
+// The sets of artwork drawn here, by name. Themes pick one, or bring their own pictures.
+export const drawn = {
+  general: { icon: icons.general, artLast: true, header: () => `<div class="art">${parcel('general', 2, 0, 3)}${parcel('general', 1, 2, 1)}${parcel('general', 0, 0, 0)}${parcel('general', 2, 2, 2)}</div>` },
+  birthday: { icon: icons.birthday, artLast: true, header: n => candles(clamp(n, 1, 12, 7)) },
+  christmas: { icon: icons.christmas, header: garland },
+  wedding: { icon: icons.wedding, header: knot },
+  anniversary: { icon: icons.anniversary, header: n => rings(clamp(n, 1, 75, 25)) },
 }

@@ -1,0 +1,21 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Noraa Consulting"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:gift-list.noraa-consulting.workers.dev:gift-list:skill",
+      "displayName": "Gift list",
+      "type": "application/agent-skills+md",
+      "url": "https://gift-list.noraa-consulting.workers.dev/.well-known/agent-skills/gift-list/SKILL.md",
+      "description": "Make, change and use gift lists (wish lists) at gift-list.noraa-consulting.workers.dev for a person. Use when someone wants to make a wish list for a birthday, Christmas, wedding or anniversary, add or change gifts on their list, or was sent a gift list link and wants to see what's needed or say what they're getting.",
+      "representativeQueries": [
+        "make a birthday wish list I can share with my family",
+        "add this to my gift list",
+        "what is still needed on the gift list my sister sent me",
+        "mark that I am getting the kite from this list"
+      ]
+    }
+  ]
+}
