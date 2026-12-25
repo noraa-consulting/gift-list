@@ -1,5 +1,5 @@
 // Changing a list: C1 to C10
-import { add, answered, between, broken, button, changeIt, dialog, dot, dropIt, family, fields, fill, gate, getIt, heading, heard, home, inDialog, news, openPart, order, paste, pick, picture, reads, removeIt, row, saveDetails, saveGift, says, site, status, submit, text, toAdd, toMake } from './helpers.mjs'
+import { add, answered, between, broken, button, changeIt, dialog, dot, dropIt, family, fields, fill, gate, getIt, heading, heard, home, inDialog, news, openDetails, order, paste, pick, picture, reads, removeIt, row, saveDetails, saveGift, says, site, status, submit, text, toAdd, toMake } from './helpers.mjs'
 
 const value = (p, field) => p.getByLabel(fields[field]).inputValue()
 const photo = place => place.locator('img').evaluateAll(all => all.map(i => i.complete && i.naturalWidth > 0))
@@ -164,7 +164,7 @@ export default {
   async 'C5-1'(t) {
     const { maker, friend } = await t.family({ when: 'Friday', note: 'Old note' })
     await pick(friend, 'Kite'); const gifts = await order(friend)
-    await openPart(maker, 'Change the name, date or look')
+    await openDetails(maker)
     await fill(maker, { title: 'Renamed list', when: 'Sunday 9 May', note: 'New note', look: 'Christmas' }); await saveDetails(maker).click()
     await t.check('the maker sees “Saved.”', () => status(maker).getByText('Saved.').isVisible())
     await news(friend)
@@ -174,11 +174,23 @@ export default {
   },
 
   async 'C5-2'(t) {
-    const { list, maker: laptop } = await t.family({ friend: false }), phone = await t.visit(list.own), change = async (p, what) => { await openPart(p, 'Change the name, date or look'); await fill(p, what); await saveDetails(p).click(); await answered(p) }
+    const { list, maker: laptop } = await t.family({ friend: false }), phone = await t.visit(list.own), change = async (p, what) => { await openDetails(p); await fill(p, what); await saveDetails(p).click(); await answered(p) }
     await toAdd(phone).waitFor(); await change(phone, { when: 'Saturday 1 May' }); await news(laptop)
     await change(laptop, { note: 'Any colour' })
     const { details } = await list.owner.load(), told = (await heard(laptop)).some(s => /changed/.test(s))
+    await t.check('the form closes once it’s saved', () => laptop.locator('#change').isHidden())
     await t.check('the list has the new date and the new note, or the laptop is told something changed first', told || (details.when === 'Saturday 1 May' && details.note === 'Any colour'))
+  },
+
+  async 'C5-3'(t) {
+    const { list, maker } = await t.family({ friend: false, when: 'Friday' }), box = name => maker.getByLabel(fields[name]), details = maker.locator('#change')
+    await openDetails(maker); await fill(maker, { title: 'Half typed' })
+    await list.owner.saveDetails({ ...(await list.owner.load()).details, when: 'Sunday' }); await news(maker)
+    await t.check('news from another device shows in the form', async () => await box('when').inputValue() === 'Sunday')
+    t.same('and doesn’t touch what’s half typed', await box('title').inputValue(), 'Half typed')
+    await details.getByRole('button', { name: 'Cancel' }).click(); await t.check('“Cancel” closes the form', () => details.isHidden())
+    await openDetails(maker); t.same('and forgets what was typed', [await box('title').inputValue(), await box('when').inputValue()], ['Family list', 'Sunday'])
+    t.same('the list itself hasn’t changed', (await list.owner.load()).details.title, 'Family list')
   },
 
   async 'C6-1'(t) {
@@ -201,7 +213,7 @@ export default {
     const { list, maker, friend } = await t.family(), tab = await t.tab(maker.context()), closed = p => () => heading(p, 'This list has been closed').isVisible()
     await tab.goto(`${site}/${list.friends}`); await row(tab, 'Kite').waitFor(); await pick(friend, 'Kite')
     const ask = async answer => { await button(maker, 'Close this list').click(); await inDialog(maker, answer).click() }
-    await openPart(maker, 'Close this list'); await ask('Cancel'); await Promise.all([news(maker), news(friend)])
+    await ask('Cancel'); await Promise.all([news(maker), news(friend)])
     await t.check('Cancel changes nothing', await row(maker, 'Kite').isVisible() && await row(friend, 'Kite').isVisible() && (await list.view()).length === family.length)
     await ask('Close it'); await toMake(maker).waitFor(); await t.check('it says the list is closed', async () => (await heard(maker)).some(s => /Your list is closed/.test(s)))
     await t.check('it’s gone from “Your lists on this device”', !await reads(maker, 'Family list'))
@@ -253,7 +265,7 @@ export default {
 
   async 'C10-1'(t) {
     const { maker, friend } = await t.family({ gifts: [{ name: 'Kite' }] }), before = friend.url(), path = p => new URL(p.url()).pathname
-    await maker.locator('#change summary').click(); await maker.locator('#change').getByRole('radio', { name: 'Christmas', exact: true }).check(); await maker.locator('#change').getByRole('radio', { name: 'Snowy evening' }).check()
+    await openDetails(maker); await maker.locator('#change').getByRole('radio', { name: 'Christmas', exact: true }).check(); await maker.locator('#change').getByRole('radio', { name: 'Snowy evening' }).check()
     await maker.locator('#change').getByRole('button', { name: 'Save changes' }).click(); await status(maker).getByText('Saved.').waitFor(); await news(friend); await friend.waitForURL('**/christmas-snow#*', { timeout: 5000 }).catch(() => {})
     t.same('a list’s address follows its look, for everyone', [path(maker), path(friend)], ['/christmas-snow', '/christmas-snow'])
     const html = await friend.evaluate(async () => (await fetch(location.pathname)).text())

@@ -1,5 +1,5 @@
 // Staying in one piece: W-1 to W-11
-import { add, between, button, dialog, dropIt, fields, fill, gate, getIt, heading, heard, home, inDialog, makeByHand, news, openPart, order, pause, pick, reads, removeIt, row, saveGift, savesFrom, site, status, text, toAdd, toMake } from './helpers.mjs'
+import { add, between, button, dialog, dropIt, fields, fill, gate, getIt, heading, heard, home, inDialog, makeByHand, news, order, pause, pick, reads, removeIt, row, saveGift, savesFrom, site, status, text, toAdd, toMake } from './helpers.mjs'
 
 const unsent = p => p.getByText('Not sent yet')
 const mine = (p, gift) => dropIt(p, gift).isVisible()
@@ -61,7 +61,7 @@ export default {
     await p.goBack(); await list.waitFor(); await add(p, { name: 'Kite' }); await removeIt(p, 'Kite').click(); await dialog(p).waitFor(); await p.goBack(); await where('back with a dialog open', START, start)
     await t.check('no dialog is left behind', async () => await dialog(p).count() === 0)
     await p.goForward(); await row(p, 'Kite').waitFor(); await t.check('nor when going forward again', !await dialog(p).isVisible())
-    await openPart(p, 'Close this list'); await button(p, 'Close this list').click(); await inDialog(p, 'Close it').click(); await start.waitFor()
+    await button(p, 'Close this list').click(); await inDialog(p, 'Close it').click(); await start.waitFor()
     await p.goBack(); await t.check('going back to a closed list says it’s closed', () => heading(p, 'This list has been closed').isVisible())
   },
 

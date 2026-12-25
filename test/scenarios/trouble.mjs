@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { generateSecretKey } from '../../public/vendor/sign.js'
 import { editLink, listLink, readLink } from '../../public/secret.js'
-import { add, answered, between, button, copied, dropIt, getIt, heading, heard, makeList, news, openPart, pick, reads, row, saves, second, site, text, toAdd } from './helpers.mjs'
+import { add, answered, between, button, copied, dropIt, getIt, heading, heard, makeList, news, pick, reads, row, saves, second, site, text, toAdd } from './helpers.mjs'
 
 const doubt = p => p.getByText('Something about this list doesn’t add up')
 
@@ -54,12 +54,11 @@ export default {
 
   async 'R6-1'(t) {
     const title = 'Party 🎈 א', { list, maker } = await t.family({ title, friend: false }); await list.pick('Kite', 'Marguerite'); await news(maker)
-    await openPart(maker, 'Save a copy of this list as a file')
     const [file] = await Promise.all([maker.waitForEvent('download'), button(maker, 'Save a copy').click()]), name = file.suggestedFilename(), path = await file.path(), inside = readFileSync(path, 'utf8')
     await t.check(`the file has a sensible name ending in .giftlist`, /^Party[\p{L} ]*\.giftlist$/u.test(name))
     await t.check('it holds the friends link, and never the maker’s own', inside.includes(list.friends) && !inside.includes(list.own.slice(6)) && !inside.includes('edit'))
     await t.check('or any gift or name that can be read', !['Kite', 'Cups', 'Teapot', 'shop.example', 'Marguerite', 'Party'].some(w => inside.includes(w)))
-    const other = await t.visit(site); await openPart(other, 'Already have a list?')
+    const other = await t.visit(site)
     await other.getByLabel('Open a saved copy').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(inside) })
     await t.check('it opens in another browser, as a friend would see it', async () => await heading(other, title).isVisible() && await getIt(other, 'Lamp').isVisible() && /Marguerite is getting this/.test(await text(row(other, 'Kite'))) && !await toAdd(other).isVisible())
   },
@@ -70,7 +69,7 @@ export default {
     for (const [name, link] of [['a link with its end cut off', list.friends.slice(0, -12)], ['a letter changed at the start', at(6)], ['a letter changed near the end', at(-5)], ['a list that never existed', never]]) {
       await p.goto('about:blank'); await p.goto(`${site}/${link}`)
       await t.check(`${name}: a plain message says to ask for the link again`, async () => /link/i.test(await text(p.locator('#app > .head'))) && await reads(p, 'Ask for it to be sent again'))
-      await t.check(`${name}: there’s a way to make a list, and the foot of the page`, async () => await p.locator('.start').getByRole('link', { name: 'Make a gift list' }).isVisible() && await p.getByText('How this site works').isVisible() && !await reads(p, 'Opening the list'))
+      await t.check(`${name}: there’s a way to make a list, and the foot of the page`, async () => await p.locator('.start').getByRole('link', { name: 'Make a gift list' }).isVisible() && await p.locator('.foot').getByRole('link', { name: 'How it works' }).isVisible() && !await reads(p, 'Opening the list'))
     }
   },
 

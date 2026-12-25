@@ -1,5 +1,5 @@
 // About pages: A1. (A2 is part of W-4, and covered by test/browser.mjs, test/server.mjs and test/accessibility.mjs.)
-import { button, getIt, heading, home, inDialog, makeList, news, pick, removeIt, row, saves, site, status, toAdd, toMake } from './helpers.mjs'
+import { button, getIt, heading, home, inDialog, makeList, news, pick, removeIt, row, saves, site, status, text, toAdd, toMake } from './helpers.mjs'
 
 // Everything a person could read or hear: words on the page with every part opened, labels, hints and messages.
 const words = async p => {
@@ -14,7 +14,13 @@ export default {
     const maker = await t.visit(list.own), friend = await t.visit(list.friends, { relays: true }), start = await t.visit(site), closed = await t.visit(gone.friends), wrong = await t.visit('#list-abc')
     await Promise.all([toAdd(maker).waitFor(), row(friend, 'Kite').waitFor(), toMake(start).waitFor(), heading(closed, 'This list has been closed').waitFor(), heading(wrong, 'This link doesn’t open a gift list').waitFor()])
     const pages = { start, maker, friend, 'closed list': closed, 'wrong link': wrong }, seen = {}, read = async (name, p) => { seen[name] = `${seen[name] ?? ''}\n${await words(p)}` }
-    for (const [name, p] of Object.entries(pages)) { await t.check(`“How this site works” is at the foot of the ${name} page`, () => p.locator('#app > .about').getByText('How this site works').isVisible()); await read(name, p) }
+    for (const [name, p] of Object.entries(pages)) { const about = p.locator('#app > .about')
+      await t.check(`the foot of the ${name} page leads to how it works`, () => p.locator('.foot').getByRole('link', { name: 'How it works' }).isVisible())
+      await t.check(`it says we can’t read lists, and leads to who can see what`, async () => /We can’t read them/.test(await text(about)) && await about.getByRole('link', { name: 'Who can see what' }).getAttribute('href') === 'how-it-works#private')
+      await t.check(`and has the switch for keeping pieces, on, with what it means`, async () => await about.getByRole('switch', { name: 'Let this device keep pieces' }).isChecked() && /scrambled pieces.*can’t read them.*5 MB/.test(await text(about.locator('#help-about'))))
+      await read(name, p) }
+
+    const how = await t.visit(`${site}/how-it-works`); await heading(how, 'Share a gift list, and nobody buys the same thing twice').waitFor(); await read('how it works', how)
 
     // Dialogs, messages, and what people see when something goes wrong
     await removeIt(maker, 'Lamp').click(); await read('maker', maker); await inDialog(maker, 'Cancel').click()
@@ -26,6 +32,7 @@ export default {
     await maker.getByRole('switch', { name: 'Show who’s getting what' }).check(); await news(maker); await read('maker', maker)
     for (const [name, all] of Object.entries(seen)) t.same(`no technical words on the ${name} page`, [...new Set(all.replaceAll(/works like a house key/g, '').match(technical) ?? [])], [])
 
+    await start.getByRole('link', { name: 'Who can see what' }).click(); await t.check('“Who can see what” opens at that part', async () => start.url().endsWith('/how-it-works#private') && await start.getByRole('heading', { name: 'What can still be seen?' }).isVisible())
     await start.getByRole('link', { name: 'For nerds' }).click(); await heading(start, 'For nerds').waitFor()
     await t.check('the foot of the page for nerds leads to how it works', () => start.locator('.foot').getByRole('link', { name: 'How it works' }).isVisible())
     await home(start)

@@ -2,7 +2,7 @@
 import { createServer, connect } from 'node:net'
 import { toHex } from '../../public/record.js'
 import { readLink, toText } from '../../public/secret.js'
-import { add, button, copied, heading, home, inDialog, makeByHand, news, openPart, pick, picture, row, site, toMake, watched } from './helpers.mjs'
+import { add, button, copied, heading, home, inDialog, makeByHand, news, pick, picture, row, site, toMake, watched } from './helpers.mjs'
 
 export default {
   async 'P1-1'(t) {
@@ -17,8 +17,8 @@ export default {
       const friend = await t.person(); listen(friend); await friend.goto(`${watched}/${friends}`); await row(friend, words.gift).waitFor()
       await pick(friend, words.gift, { who: words.who })
       const again = await t.person(); listen(again); await again.goto(`${watched}/${own}`); await row(again, words.gift).waitFor(); await news(again)
-      await openPart(maker, 'Save a copy of this list as a file'); await Promise.all([maker.waitForEvent('download'), button(maker, 'Save a copy').click()])
-      await openPart(maker, 'Close this list'); await button(maker, 'Close this list').click(); await inDialog(maker, 'Close it').click(); await toMake(maker).waitFor()
+      await Promise.all([maker.waitForEvent('download'), button(maker, 'Save a copy').click()])
+      await button(maker, 'Close this list').click(); await inDialog(maker, 'Close it').click(); await toMake(maker).waitFor()
       await news(friend); await heading(friend, 'This list has been closed').waitFor()
 
       let all = [...sent.map(m => Buffer.concat(m).toString('latin1')), ...notes].join('\n')
@@ -36,7 +36,7 @@ export default {
     const shops = { 'm.media-amazon.com': picture }, gifts = [{ name: 'Kettle', url: 'https://www.amazon.com/Kettle/dp/B000000001' }, { name: 'Lego', url: 'https://www.target.com/p/lego/-/A-12345678' }, { name: 'Mug', url: 'https://shop.example/mug' }]
     const { maker, friend } = await t.family({ gifts, maker: { shops }, friend: { shops } })
     for (const p of [maker, friend]) {
-      await row(p, 'Kettle').locator('img').waitFor(); await openPart(p, 'How this site works'); await p.getByRole('link', { name: 'For nerds' }).click(); await heading(p, 'For nerds').waitFor(); await home(p)
+      await row(p, 'Kettle').locator('img').waitFor(); await p.getByRole('link', { name: 'For nerds' }).click(); await heading(p, 'For nerds').waitFor(); await home(p)
       t.same(`only the shop with pictures is asked, for its own gift, on the ${p === maker ? 'maker’s' : 'friend’s'} pages`, [...new Set(p.context().asked)], ['https://m.media-amazon.com/images/P/B000000001.01._SCLZZZZZZZ_.jpg'])
     }
     t.same('in every scenario that ran, no page tried to reach any other address, or a relay while our server works', t.strays(), [])

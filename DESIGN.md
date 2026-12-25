@@ -93,7 +93,9 @@ After the own link is opened, the page swaps the address bar to the friends link
 - The page's security rules let it load pictures from those shops' picture addresses and ask the ones that allow it about products. `npm run shops` writes both lists into `public/_headers`. Nothing else outside is allowed, apart from the relays.
 - Browsers are told never to store the main page themselves (`sw.js` keeps a copy for offline use only). Chromium was found to keep a stored page's old security rules even after a reload (it ignores new ones on a "304 Not Modified" reply), which blocked pictures for anyone who had visited before.
 
-**The foot of every page** explains all this in plain words, including what can still be seen. If what we store or who can see it changes, update it too (`foot` in `public/app.js`).
+**How it works** (`/how-it-works`, in `public/how-it-works.html`) explains all this in plain words, including what can still be seen. If what we store or who can see it changes, update it too.
+
+**Below the list** there's one short part for each thing to do, always open, with its button: keep a copy as a file, and close the list, which looks different because it can't be undone. The name, date and look are changed at the top, by the name. **The foot of every page** (`foot` in `public/app.js`) then says only that we can't read lists and that visitors help keep them, with the switch for that. Everything else is a link away, so it's said in one place.
 
 **The page for nerds** (`/nerds`, in `public/nerds.html`) explains the design and its limits, and is the only page where technical words are fine. Its site numbers are totals the record already holds, worked out once a day. Lists and changes are rounded down. It leaves out visitors, which aren't counted, and picked gifts, which could spoil a surprise while the site is small. If the design changes, update it too.
 

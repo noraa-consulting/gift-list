@@ -147,6 +147,11 @@ Rules for all of them:
 - Steps: On the phone, set a date. Then on the laptop, whose page was already open, change only the note.
 - Expect: The list has both the new date and the new note, or the laptop is told something changed first. The date is never lost silently.
 
+**C5-3** · C5 · R · should · one browser
+- Start: Family list, with the maker on two devices.
+- Steps: Start typing a new name. Meanwhile, set another date on the other device. Then choose "Cancel", and open the form again.
+- Expect: The new date shows in the form, and what's half typed stays. "Cancel" forgets it, and the list doesn't change.
+
 **C6-1** · C6 · F · must · several browsers
 - Start: Family list. The friend picks Kite as "Lena" and 1 of the Cups.
 - Steps: On the maker's page, read everything on screen and in the page itself, including labels only a screen reader reads. Turn on "Show who's getting what", turn it off, then reload.
@@ -263,7 +268,7 @@ Rules for all of them:
 **A1-1** · A1, R7 · F · should · one browser
 - Start: Reuse pages already open: start, maker, friend, closed list, wrong link, and nerds.
 - Steps: Look at the foot of each. Read the words on all but the nerds page, including messages, labels and dialogs.
-- Expect: "How this site works" is on each, and the nerds page links to "How it works". No technical words appear outside it, such as server, sync, cache, admin, relay, key or error codes, and no "undefined", "null" or "NaN".
+- Expect: Each says we can't read lists, links to "Who can see what" and "How it works", and has the switch for keeping pieces with what it means. The nerds page links to "How it works". No technical words appear outside it, such as server, sync, cache, admin, relay, key or error codes, and no "undefined", "null" or "NaN".
 
 ## Ease of use
 
@@ -391,7 +396,7 @@ Rules for all of them:
 | C2 | linkname (the rules, not the form) | C2-1, C2-2 |
 | C3 | linkname (the rules, not the page) | C2-2, C3-1 |
 | C4 | server, replay, a11y (how it looks) | C4-1, C4-2, C4-3, C4-4, F5-1, U-2, U-3, U-4, W-7 |
-| C5 | server (two devices) | C5-1, C5-2, M2-1, U-4, W-7 |
+| C5 | server (two devices) | C5-1, C5-2, C5-3, M2-1, U-4, W-7 |
 | C6 | a11y (switched on, looks only) | C6-1, U-2 |
 | C7 | server, browser (offline only) | C7-1, U-2, W-1, W-4 |
 | C8 | replay, agent, a11y (how it looks) | C8-1 |

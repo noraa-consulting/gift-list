@@ -155,7 +155,7 @@ export async function pick(p, gift, { who, many = 1, wait = true } = {}) {
   await inDialog(p, 'I’ll get it').click()
   if (wait) await dropIt(p, gift).waitFor()
 }
-export const openPart = (p, name) => p.locator('summary', { hasText: name }).click()
+export const openDetails = p => button(p, 'Change the name, date or look').click()
 export async function paste(t, p, field, words) {
   await t.withClipboard(async () => {
     await p.evaluate(w => navigator.clipboard.writeText(w), words)
