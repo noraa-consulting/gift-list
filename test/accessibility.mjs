@@ -20,7 +20,7 @@ if (looser === headers) throw new Error('script-src in _headers has changed. Upd
 writeFileSync(join(dir, 'public/_headers'), looser)
 
 let log = '', browser, failed = false
-const server = spawn(resolve('node_modules/.bin/wrangler'), ['dev', '--port', port, '--inspector-port', port + 100, '--show-interactive-dev-session=false'],
+const server = spawn(resolve('node_modules/.bin/wrangler'), ['dev', '--port', port, '--inspector-port', port + 100, '--show-interactive-dev-session=false', '--var', `HOST_KEY:${'1'.repeat(64)}`],
   { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } })
 server.stdout.on('data', d => { log += d }); server.stderr.on('data', d => { log += d })
 try {

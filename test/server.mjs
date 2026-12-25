@@ -1,35 +1,42 @@
 // Runs two real local servers and attacks them. The second starts empty, standing in for one that lost its data.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { createList, openList } from '../public/store.js'
-import { listLink, openBox, readLink } from '../public/secret.js'
+import { editLink, listLink, openBox, readLink } from '../public/secret.js'
 import { CLAIM, ITEM, LIST } from '../public/rules.js'
-import { finalizeEvent, generateSecretKey } from '../public/vendor/sign.js'
+import { hosting, memoryShelf } from '../public/pieces.js'
+import { readSeal, sealUp } from '../public/record.js'
+import { finalizeEvent, generateSecretKey, getPublicKey } from '../public/vendor/sign.js'
 
-const servers = [8911, 8912].map(port => {
-  const dir = mkdtempSync(join(tmpdir(), 'gift-list-'))
-  const child = spawn('node_modules/.bin/wrangler', ['dev', '--port', port, '--inspector-port', port + 100, '--persist-to', dir, '--show-interactive-dev-session=false'],
+const hostKey = Buffer.from(generateSecretKey()).toString('hex')
+const servers = []
+function start(port, dir = mkdtempSync(join(tmpdir(), 'gift-list-')), config = 'wrangler.jsonc') {
+  const child = spawn('node_modules/.bin/wrangler', ['dev', '--config', config, '--port', port, '--inspector-port', port + 100, '--persist-to', dir, '--show-interactive-dev-session=false', '--var', `HOST_KEY:${hostKey}`, 'SEAL_AFTER_MS:300'],
     { stdio: ['ignore', 'pipe', 'pipe'], detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } })
   let log = ''
   child.stdout.on('data', d => { log += d }); child.stderr.on('data', d => { log += d })
-  return { url: `http://127.0.0.1:${port}`, dir, child, log: () => log }
-})
-const stop = () => servers.forEach(s => { try { process.kill(-s.child.pid) } catch { /* already stopped */ } })
+  const s = { url: `http://127.0.0.1:${port}`, dir, child, log: () => log }
+  servers.push(s)
+  return s
+}
+const halt = s => new Promise(r => { if (s.child.exitCode !== null || s.child.signalCode) return r(); s.child.once('exit', r); try { process.kill(-s.child.pid) } catch { r() } })
+async function up(s) {
+  for (let i = 0; i < 160; i++) { try { await fetch(s.url); return s } catch { await new Promise(r => setTimeout(r, 250)) } }
+  throw new Error('server did not start:\n' + s.log())
+}
+const pause = ms => new Promise(r => setTimeout(r, ms))
 let done = 0
 const check = (name, ok = true) => { assert(ok, name); done++; console.log('ok  ', name) }
 const status = async (url, options) => (await fetch(url, options)).status
 
 try {
-  await Promise.all(servers.map(async s => {
-    for (let i = 0; i < 80; i++) {
-      try { await fetch(s.url); return } catch { await new Promise(r => setTimeout(r, 250)) }
-    }
-    throw new Error('server did not start:\n' + s.log())
-  }))
-  const [main, spare] = servers
+  // The second starts empty but has the same key, standing in for a host that lost its storage. The third runs the old version.
+  const oldConfig = join(mkdtempSync(join(tmpdir(), 'gift-list-old-')), 'wrangler.json')
+  writeFileSync(oldConfig, JSON.stringify({ name: 'gift-list', main: resolve('test/before-shared-record.js'), compatibility_date: '2026-12-01', durable_objects: { bindings: [{ name: 'LISTS', class_name: 'GiftList' }] }, migrations: [{ tag: 'v1', new_sqlite_classes: ['GiftList'] }], ratelimits: [{ name: 'WRITES', namespace_id: '1001', simple: { limit: 100, period: 60 } }] }))
+  const [main, spare, old] = await Promise.all([start(8911), start(8912), start(8914, undefined, oldConfig)].map(up))
   const device = () => { let kept = []; return { get: () => kept, set: v => { kept = v }, clear: () => { kept = [] } } }
   const friend = async (link, extra) => openList(await readLink(link), { guestKey: generateSecretKey(), server: main.url, ...extra })
 
@@ -102,10 +109,81 @@ try {
   check('the server’s files contain no titles, gifts, links, names or gift ids', !all.includes('ZEBRA') && ![...current].some(e => e.kind === CLAIM && e.tags[0][1] === mug))
   check('the server’s files contain neither link’s secret', !all.includes(listLink(info).slice(-21)) && !all.includes(box.token))
 
-  // Delete
+  // The shared record: strangers hold sealed pieces of everyone's lists
+  const visitor = (url = main.url, extra) => { const v = { shelf: memoryShelf(), lies: 0 }; v.pieces = hosting({ server: url, shelf: v.shelf, onLie: () => { v.lies++ }, ...extra }); return v }
+  const party = await createList({ title: 'ZEBRAPARTY' }, { server: main.url }), host = await openList(party.info, { server: main.url })
+  await host.saveItem({ id: 'kite', name: 'ZEBRAKITE', quantity: 1 })
+  const cat = await friend(party.link), dan = await friend(party.link)
+  await cat.claim({ itemId: 'kite', name: 'cat' }); await dan.claim({ itemId: 'kite', name: 'dan' })
+  await pause(1500) // long enough for the waiting entries to be sealed
+  const partyApi = `/api/lists/${party.info.listId}`, partyAuth = { headers: { Authorization: `Bearer ${(await openBox(party.info)).token}` } }
+  const answer = await (await fetch(main.url + partyApi, partyAuth)).json()
+  check('every entry gets a proven place in the record', answer.places.every(Boolean) && Object.keys(answer.seals).length >= 1)
+  const stranger1 = visitor(), stranger2 = visitor()
+  await stranger1.pieces.visit(); await stranger2.pieces.visit()
+  check('a stranger’s device takes on pieces it can’t read', stranger1.pieces.holding.pieces > 0 && !JSON.stringify(await Promise.all((await stranger1.shelf.keys('pieces')).map(k => stranger1.shelf.get('pieces', k)))).includes('ZEBRA'))
+  check('an honest host passes every check', await stranger1.pieces.check(answer) && stranger1.lies === 0)
+
+  // The host misbehaves
+  const moved = structuredClone(answer); moved.events.push(moved.events.splice(-2, 1)[0]); moved.places.push(moved.places.splice(-2, 1)[0])
+  const v1 = visitor(); check('changing who was first is caught', !await v1.pieces.check(moved) && v1.lies === 1)
+  const mislabelled = structuredClone(answer); [mislabelled.places[2], mislabelled.places[3]] = [mislabelled.places[3], mislabelled.places[2]]
+  const v2 = visitor(); check('a false place in the record is caught', !await v2.pieces.check(mislabelled) && v2.lies === 1)
+  const name = (await stranger1.shelf.keys('pieces'))[0], real = await stranger1.shelf.get('pieces', name), says = readSeal(real.seal, answer.host)
+  const rewritten = sealUp([...real.entries].reverse(), { ...says, before: 'x' }, Buffer.from(hostKey, 'hex'))
+  stranger1.pieces.join(); await pause(800)
+  const gossip = new WebSocket(main.url.replace('http', 'ws') + '/api/room'); await new Promise(r => { gossip.onopen = r })
+  gossip.send(JSON.stringify({ t: 'head', seal: rewritten })); await pause(800); gossip.close()
+  check('visitors comparing notes catch a host that rewrote history', stranger1.lies === 1)
+  check('a different host’s key is not trusted', !await stranger2.pieces.check({ ...answer, host: getPublicKey(generateSecretKey()) }))
+
+  // Forged and damaged pieces
+  const put = segments => status(`${spare.url}/api/pieces`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ segments }) })
+  const damaged = structuredClone(real); damaged.entries[0].content += 'A'
+  const forged = { entries: real.entries, seal: sealUp(real.entries, says, generateSecretKey()) }
+  check('damaged and forged pieces are refused', await put([damaged]) === 400 && await put([forged]) === 400 && await put([{ entries: real.entries.slice(1), seal: real.seal }]) === 400)
+
+  // The host has lost everything, and nobody who opened the list is around: only strangers
+  check('the wiped host knows nothing of the list', await status(spare.url + partyApi, partyAuth) === 404)
+  const back = await hosting({ server: spare.url, shelf: stranger2.shelf }).visit()
+  const eve = await friend(party.link, { server: spare.url }), rebuilt = await eve.load()
+  check('a stranger’s pieces rebuild it, in the same order', back.restored > 0 && rebuilt.state === 'ok' && rebuilt.details.title === 'ZEBRAPARTY' && rebuilt.items[0].claims.map(c => c.name + c.secured).join() === 'cat1,dan0')
+  check('the rebuilt host still only lets in people with the link', await status(spare.url + partyApi, { headers: wrong }) === 403)
+  await eve.claim({ itemId: 'kite', name: 'eve' })
+  check('and it carries on, with new changes after the old ones', (await eve.load()).items[0].claims.map(c => c.name).join() === 'cat,dan,eve')
+  await pause(1000)
+  const checker = visitor(spare.url); check('the rebuilt record passes every check too', await checker.pieces.check(await (await fetch(spare.url + partyApi, partyAuth)).json()) && checker.lies === 0)
+
+  // The host's storage is down, so visitors ask each other
+  const reader = visitor(); reader.pieces.join()
+  globalThis.fetch = async (url, o) => (String(url).includes('/api/lists/') ? new Response('{}', { status: 503 }) : realFetch(url, o))
+  const helped = await (await friend(party.link, { others: reader.pieces })).load(); globalThis.fetch = realFetch
+  check('with the host down, visitors can still get a list from each other', helped.state === 'offline' && helped.items[0]?.name === 'ZEBRAKITE' && helped.items[0].claims.map(c => c.name).join() === 'cat,dan')
+  reader.pieces.leave()
+  const small = visitor(main.url, { hold: 2000 }); await small.pieces.visit(); await small.pieces.visit()
+  check('a device never keeps more than its share', small.pieces.holding.bytes <= 2000)
+  stranger1.pieces.leave(); await stranger1.pieces.stop(); check('someone can stop keeping pieces', stranger1.pieces.holding.pieces === 0 && !(await stranger1.shelf.keys('pieces')).length)
+
+  // Lists made before the shared record
+  const oldKey = generateSecretKey(), oldInfo = await readLink(editLink(oldKey)), oldBox = await openBox(oldInfo)
+  const oldEvent = async (kind, d, value, key = oldKey, at = 1.8e9) => finalizeEvent({ kind, created_at: at, tags: [['d', d], ['a', oldInfo.listId]], content: await oldBox.lock(value, { kind, pubkey: getPublicKey(key), d }) }, key)
+  const f1 = generateSecretKey(), f2 = generateSecretKey(), place = await oldBox.hideId('lamp')
+  const oldApi = `/api/lists/${oldInfo.listId}`, oldAuth = { Authorization: `Bearer ${oldBox.token}`, 'Content-Type': 'application/json' }
+  const made = await status(old.url + oldApi, { method: 'POST', headers: oldAuth, body: JSON.stringify({ events: [await oldEvent(LIST, 'list', { title: 'ZEBRAOLD' }), await oldEvent(ITEM, 'lamp', { name: 'Lamp', quantity: 1 }), await oldEvent(CLAIM, place, { itemId: 'lamp', quantity: 1, name: 'second' }, f2, 1.8e9 + 9), await oldEvent(CLAIM, place, { itemId: 'lamp', quantity: 1, name: 'later' }, f1, 1.8e9)] }) })
+  await pause(500); await halt(old)
+  const upgraded = await up(start(8915, old.dir)), oldLink = listLink(oldInfo)
+  check('a list’s access still needs the link after the move', made === 200 && await status(upgraded.url + oldApi, { headers: wrong }) === 403)
+  view = await (await friend(oldLink, { server: upgraded.url })).load()
+  check('a list from the old version is carried over with its order', view.state === 'ok' && view.details.title === 'ZEBRAOLD' && view.items[0].claims.map(c => c.name).join() === 'second,later')
+  const oldOwner = await openList(oldInfo, { server: upgraded.url }); await oldOwner.load()
+  check('its owner’s device adds the signed access code', (await (await fetch(upgraded.url + oldApi, { headers: oldAuth })).json()).events.some(e => e.kind === LIST && e.tags[2]?.[0] === 't'))
+  await oldOwner.deleteList()
+  check('and it can be closed', (await (await friend(oldLink, { server: upgraded.url })).load()).state === 'deleted')
+
+  // Close
   await owner.deleteList()
   view = await ann.load()
-  check('deleting works, clears backups, and backups cannot bring it back', view.state === 'deleted' && annCopy.get().length === 0 && await post(current) === 410)
+  check('closing works, clears backups, and backups cannot bring it back', view.state === 'deleted' && annCopy.get().length === 0 && await post(current) === 410)
   check('a server cannot pretend a list was deleted', await (async () => {
     const kept = device(); kept.set(current)
     globalThis.fetch = async () => Response.json({ deleted: make(LIST, 'list', stranger, [['delete', '1']]) }, { status: 410 })
@@ -115,7 +193,7 @@ try {
 } catch (err) {
   console.error('FAIL', err.message, err.stack); console.error(servers.map(s => s.log().slice(-1500)).join('\n---\n')); process.exitCode = 1
 } finally {
-  stop(); await new Promise(r => setTimeout(r, 500))
+  await Promise.all(servers.map(halt))
   servers.forEach(s => rmSync(s.dir, { recursive: true, force: true }))
 }
 process.exit()

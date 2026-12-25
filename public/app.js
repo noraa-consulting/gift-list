@@ -2,6 +2,7 @@ import { looks, parcel } from './art.js'
 import { createList, openList, SaveError } from './store.js'
 import { linkReader, tidyLink } from './linkname.js'
 import { pictureLoads } from './picture.js'
+import { hosting, memoryShelf, openShelf } from './pieces.js'
 import { editLink, listLink, readLink, toBytes, toText } from './secret.js'
 import { shops } from './shops/index.js'
 import { generateSecretKey } from './vendor/sign.js'
@@ -35,6 +36,23 @@ const memory = {
   set(key, value) { try { localStorage.setItem(`gift:${key}`, JSON.stringify(value)); return true } catch { return false } },
   drop(key) { try { localStorage.removeItem(`gift:${key}`) } catch { /* nothing to forget */ } },
 }
+// This device's share of the hosting (see pieces.js). It starts after the page is up, so it never slows a list down.
+const helping = (async () => {
+  const shelf = await openShelf(), pieces = hosting({ shelf: shelf ?? memoryShelf(), onLie: () => { const b = $('#doubt'); if (b) b.hidden = false } })
+  if (memory.get('help', true)) pieces.join()
+  return { pieces, keeps: !!shelf }
+})()
+async function help() {
+  const { pieces, keeps } = await helping, line = navigator.connection
+  if (!memory.get('help', true)) return
+  try { await pieces.visit(keeps && !line?.saveData && line?.type !== 'cellular') } catch (err) { console.warn(err) }
+}
+document.addEventListener('change', async ev => {
+  if (ev.target.id !== 'help') return
+  memory.set('help', ev.target.checked)
+  if (ev.target.checked) location.reload()
+  else (await helping).pieces.stop()
+})
 const photos = new Map() // picture address -> whether it loads
 const lookOf = d => looks[d?.look] ? d.look : 'general'
 function remember(listId, change) {
@@ -151,15 +169,18 @@ function wireDetails(form, save) {
 }
 
 /* ---------- The foot of every page ---------- */
-const foot = html`<div class="wrap foot"><p>We can’t read your list. It’s scrambled on your device before it’s saved.</p>
+const foot = () => html`<div class="wrap foot"><p>We can’t read your list. It’s scrambled on your device before it’s saved.</p>
   <details class="panel"><summary>How this site works, and why it’s different</summary><ul>
     <li><b>Who runs this site.</b> Noraa Consulting. When we say “we”, that’s who we mean.</li>
     <li><b>Only people with the link can read a list.</b> Your browser scrambles everything before sending it to us. This is called encryption. What’s needed to unscramble it is in the link itself, in a part that browsers never send to websites. So we store your list, but we can’t read it.</li>
     <li><b>The link works like a house key.</b> Anyone who has it can open the list, so only send it to people you trust.</li>
     <li><b>No sign-up, no ads, and nothing earned from what you buy.</b> Many wish list sites ask everyone to make an account, show ads, or get paid when someone buys through their links. Here, the links are exactly the ones that were pasted in, and Noraa Consulting earns nothing from them.</li>
     <li><b>Pictures come straight from the shop.</b> We don’t keep them. The shop can tell that someone’s device looked at the product or its picture, but it isn’t told whose list it’s on.</li>
-    <li><b>What can still be seen.</b> We can tell when a list is opened or changed and roughly how big it is, but not what it says. Cloudflare, the company that stores the lists for us, can also see visitors’ internet addresses, as with any website.</li>
-  </ul></details></div>`
+    <li><b>Visitors help keep the lists safe.</b> All the lists are kept in one long, scrambled record. We have a full copy, and each visitor’s device keeps a few small pieces of it. If we ever lose something, those pieces are used to put it back. Your device can’t read the pieces it keeps, and other visitors can’t read yours. They take up to 5 MB of space.</li>
+    <li><b>Closing a list is for good, but copies stay.</b> The record is never erased, only added to. When you close a list, nobody can open it here again, but scrambled copies of it remain.</li>
+    <li><b>What can still be seen.</b> We can tell when a list is opened or changed and roughly how big it is, but not what it says. A visitor who examined the pieces on their device could see when lists changed, but not what they say or whose they are. Cloudflare, the company that stores the lists for us, can also see visitors’ internet addresses, as with any website.</li>
+    <li><b>Everyone can check our work.</b> We sign each part of the record, so if we changed something later, visitors’ devices could notice and warn you.</li>
+  </ul><label class="reveal"><input type="checkbox" role="switch" id="help" ${memory.get('help', true) ? new Safe('checked') : ''}><span>Let this device keep pieces of the record</span></label></details></div>`
 
 /* ---------- Start page ---------- */
 function startPage() {
@@ -169,7 +190,7 @@ function startPage() {
   app.innerHTML = show(html`${header({ title: 'Make a gift list', note: 'Add what you’d like, from any shop. Then send one link to friends and family, so no one buys the same thing twice. Nobody needs to sign up.' })}
     <div class="wrap start">
     ${lists.length ? html`<section><h2>Your lists on this device</h2><ul class="mine-lists">${lists.map(l => html`<li><a href="${l.link}">${l.title || 'Gift list'}<span>${l.own ? 'You made this' : 'Shared with you'}</span></a></li>`)}</ul></section><h2>Make a new list</h2>` : ''}
-    ${detailsForm({}, 'Make my list')}</div>${foot}${status}`)
+    ${detailsForm({}, 'Make my list')}</div>${foot()}${status}`)
   wireDetails($('#details-form'), details => doing(async () => {
     const made = await createList(details)
     memory.set(`own:${made.info.listId}`, toText(made.ownerKey))
@@ -194,7 +215,8 @@ async function listPage(info, turn) {
     guestKey = memory.get(`me:${id}`) ? toBytes(memory.get(`me:${id}`)) : generateSecretKey()
   }
   try { caches.delete(`gift-pictures-${id}`).catch(() => {}) } catch { /* nothing kept */ } // an early version kept pictures here
-  const list = await openList(info, { guestKey, copy: { get: () => memory.get(`copy:${id}`, []), set: v => memory.set(`copy:${id}`, v), clear: () => memory.drop(`copy:${id}`) } })
+  const { pieces } = await helping, others = { ask: x => pieces.ask(x), check: x => pieces.check(x) }
+  const list = await openList(info, { guestKey, others, copy: { get: () => memory.get(`copy:${id}`, []), set: v => memory.set(`copy:${id}`, v), clear: () => memory.drop(`copy:${id}`) } })
 
   app.innerHTML = show(html`<p class="empty wrap">Opening the list…</p>${status}`)
   let view = await list.load(), before = '', loads = 0
@@ -202,7 +224,7 @@ async function listPage(info, turn) {
   if (view.state === 'missing' || view.state === 'deleted') {
     if (view.state === 'deleted') { for (const k of ['own', 'me', 'copy']) memory.drop(`${k}:${id}`) }
     remember(id, null)
-    return messagePage(view.state === 'deleted' ? 'This list has been deleted' : 'This list can’t be found', view.state === 'deleted' ? 'The person who made it took it down.' : 'The link may be incomplete. Ask for it to be sent again.')
+    return messagePage(view.state === 'deleted' ? 'This list has been closed' : 'This list can’t be found', view.state === 'deleted' ? 'The person who made it closed it.' : 'The link may be incomplete. Ask for it to be sent again.')
   }
   if (view.state === 'offline' && !view.items.length && !view.details) return messagePage('Can’t open the list right now', 'Check your internet connection, then try again.', true)
 
@@ -215,6 +237,7 @@ async function listPage(info, turn) {
     document.title = d.title || 'Gift list'
     remember(id, { title: d.title, link, own: owner })
     $('#banner').hidden = view.state !== 'offline'
+    $('#doubt').hidden = view.honest !== false && !pieces.lied
     if (owner) $('#title').textContent = d.title || 'Gift list'
     else {
       redraw($('#header'), header(d))
@@ -250,7 +273,7 @@ async function listPage(info, turn) {
   }
   const act = (work, done) => doing(async () => { await work(); before = ''; await refresh() }, done)
 
-  const banner = html`<p class="banner" id="banner" hidden>You’re offline, so this may be out of date.</p>`
+  const banner = html`<p class="banner" id="banner" hidden>You’re offline, so this may be out of date.</p><p class="banner" id="doubt" role="alert" hidden>Something about this list doesn’t add up. Check with the person who made it before you buy anything.</p>`
   if (owner) {
     app.innerHTML = show(html`${banner}<div class="maker-head"><div><h1 class="h" id="title"></h1><a class="more" href="#">Make another list</a></div><div class="share"><p>Anyone you send the link to can see your list.</p><button class="btn" id="copy-list" type="button">Copy link for friends and family</button></div></div>
       <div class="wrap">
@@ -261,7 +284,7 @@ async function listPage(info, turn) {
       <div class="wrap maker-main"><div><form class="form" id="gift-form"></form></div>
       <div class="maker-list"><label class="reveal"><input type="checkbox" role="switch" id="spoil"><span>Show who’s getting what (this spoils the surprise)</span></label><ul id="gifts"></ul></div></div>
       <div class="wrap"><details class="panel" id="change"><summary>Change the name, date or look</summary>${detailsForm(view.details, 'Save changes')}</details>
-        <details class="panel"><summary>Delete this list</summary><p>This removes the list for everyone. It can’t be undone.</p><button class="btn quiet" id="delete" type="button">Delete this list</button></details></div>${foot}${status}<dialog class="dialog"></dialog>`)
+        <details class="panel"><summary>Close this list</summary><p>Nobody will be able to open this list again, including you. It can’t be undone. Scrambled copies stay in our record, but we can’t read them.</p><button class="btn quiet" id="delete" type="button">Close this list</button></details></div>${foot()}${status}<dialog class="dialog"></dialog>`)
     const ownUrl = location.origin + location.pathname + editLink(info.ownerKey)
     const savedOwn = () => { memory.set(`saved:${id}`, true); $('#own-link').classList.remove('alertish') }
     $('#copy-list').onclick = () => copyText(location.origin + location.pathname + link, 'Link copied. Paste it into a message to friends and family.')
@@ -270,7 +293,7 @@ async function listPage(info, turn) {
     $('#mail-own').onclick = savedOwn
     $('#spoil').checked = false
     $('#spoil').onchange = draw
-    $('#delete').onclick = () => ask({ title: 'Delete this list?', text: 'It will disappear for everyone, and it can’t be undone.', yes: 'Delete it', run: () => doing(async () => {
+    $('#delete').onclick = () => ask({ title: 'Close this list?', text: 'Nobody will be able to open it again, and it can’t be undone.', yes: 'Close it', run: () => doing(async () => {
       await list.deleteList()
       for (const k of ['own', 'saved', 'copy']) memory.drop(`${k}:${id}`)
       remember(id, null)
@@ -280,7 +303,7 @@ async function listPage(info, turn) {
   } else {
     app.innerHTML = show(html`${banner}<div id="header"></div><div class="wrap"><div class="intro"><h2 class="count" id="count"></h2><p class="hint" id="hint">Tap “I’m getting this” so no one else buys the same thing.</p></div>
       <ul class="gifts" id="gifts"></ul><p class="own-hint">Is this your list? Open it with your own link instead, so the surprise isn’t spoiled.</p>
-      <section class="yours"><div><h2>Want a list of your own?</h2><p>It’s free, and nobody needs to sign up.</p></div><a class="btn quiet" href="#">Make your own list</a></section></div>${foot}${status}<dialog class="dialog"></dialog>`)
+      <section class="yours"><div><h2>Want a list of your own?</h2><p>It’s free, and nobody needs to sign up.</p></div><a class="btn quiet" href="#">Make your own list</a></section></div>${foot()}${status}<dialog class="dialog"></dialog>`)
   }
 
   function giftForm(i = null) {
@@ -443,4 +466,4 @@ async function route() {
 // Tells screen reader and keyboard users that the page has changed.
 const announce = () => { const h = $('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) } }
 addEventListener('hashchange', () => route().then(announce))
-route()
+route().then(help)

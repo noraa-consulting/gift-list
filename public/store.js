@@ -1,11 +1,12 @@
-// The only file that talks to the server. The pages use:
+// Opens, reads and changes one list. (pieces.js looks after this device's share of everyone's lists.) The pages use:
 //   createList(details) -> { ownerKey, link }
-//   openList(link, { guestKey, server, copy }) -> list
+//   openList(link, { guestKey, server, copy, others }) -> list
 //   list.load() -> { state: 'ok' | 'offline' | 'missing' | 'deleted', details, items }
 //   list.saveDetails / saveItem / removeItem / deleteList   (owner)
 //   list.claim / withdraw                                    (friends and family)
 import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent } from './vendor/sign.js'
-import { CLAIM, ITEM, LIST, MAX_BATCH, isDelete, isNewer, keyOf, listIdFor, wellFormed } from './rules.js'
+import { CLAIM, ITEM, LIST, MAX_BATCH, accessOf, isDelete, isNewer, keyOf, listIdFor, wellFormed } from './rules.js'
+import { sha } from './record.js'
 import { editLink, listLink, openBox, readLink } from './secret.js'
 
 export class SaveError extends Error {}
@@ -18,7 +19,8 @@ export async function createList(details, options) {
 }
 
 // `copy` is this device's scrambled backup: { get() -> events[], set(events), clear() }
-export async function openList(info, { guestKey, server = '', copy = { get: () => [], set() {}, clear() {} } } = {}) {
+// `others` is this device's link to other visitors: { ask(listId) -> events[], check(answer) -> whether the host is being honest }
+export async function openList(info, { guestKey, server = '', copy = { get: () => [], set() {}, clear() {} }, others = { ask: async () => [], check: async () => true } } = {}) {
   const { owner, ownerKey, listId } = info
   const box = await openBox(info)
   const me = !ownerKey && guestKey ? getPublicKey(guestKey) : null
@@ -63,13 +65,28 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
   // Sends back anything this device has that the server lost.
   async function repair(fromServer, backup) {
     const have = new Map(fromServer.map(e => [keyOf(e), e]))
-    const lost = backup.filter(e => !have.has(keyOf(e)) || isNewer(e, have.get(keyOf(e))))
+    const lost = newestOf(backup).filter(e => !have.has(keyOf(e)) || isNewer(e, have.get(keyOf(e))))
       .sort((a, b) => a.kind - b.kind) // the title comes first: the server needs it to recreate a list
     for (let i = 0; i < lost.length; i += MAX_BATCH) {
       const { status } = await call('POST', { events: lost.slice(i, i + MAX_BATCH) })
       if (status !== 200) return false
     }
     return lost.length > 0
+  }
+
+  // The owner signs a fingerprint of the access code, so a host rebuilt from visitors' pieces knows who to let in.
+  const saveDetails = details => publish(LIST, 'list', details, asOwner(), [['t', sha(box.token)]])
+
+  async function fromOthers(have) {
+    const ids = new Set(have.map(e => e.id)), good = []
+    try { for (const e of await others.ask(listId)) if (!ids.has(e.id) && await genuine(e)) good.push(e) } catch { /* nobody could help */ }
+    return good
+  }
+  // The newest version of each entry, in the order they were recorded.
+  function newestOf(all) {
+    const newest = new Map()
+    for (const e of all) { const old = newest.get(keyOf(e)); if (!old || isNewer(e, old)) { newest.delete(keyOf(e)); newest.set(keyOf(e), e) } }
+    return [...newest.values()]
   }
 
   return {
@@ -79,22 +96,25 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
     async load() {
       const backup = []
       for (const e of copy.get()) if (await genuine(e)) backup.push(e)
-      let res, state = 'ok'
+      let res, state = 'ok', honest = true
       try {
         res = await call('GET')
+        if (res.status === 404) backup.push(...await fromOthers(backup))
         if (res.status === 200 || res.status === 404) {
           if (await repair(res.body.events ?? [], backup)) res = await call('GET')
         }
       } catch { res = null }
+      if (res?.status !== 200 && res?.status !== 410 && res?.status !== 404) backup.push(...await fromOthers(backup))
 
       if (res?.status === 410 && await genuine(res.body.deleted) && isDelete(res.body.deleted)) {
         copy.clear()
         return { state: 'deleted', items: [] }
       }
-      if (res?.status === 200) events = res.body.events
+      if (res?.status === 200) { events = res.body.events; honest = await others.check(res.body) }
       else {
         if (!backup.length) return { state: res && res.status < 500 && res.status !== 429 ? 'missing' : 'offline', items: [] }
-        events = backup
+        events = newestOf(backup)
+        if (events.some(isDelete)) { copy.clear(); return { state: 'deleted', items: [] } }
         state = 'offline'
       }
 
@@ -108,10 +128,13 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
         if (opened.get(e.id)) good.push({ e, content: opened.get(e.id) })
       }
       if (state === 'ok') copy.set(good.map(g => g.e))
-      return { state, ...replay(good, me) }
+      // Lists made before the shared record don't carry the access fingerprint yet. The owner's device adds it.
+      const title = good.find(g => g.e.kind === LIST)
+      if (ownerKey && state === 'ok' && title && !accessOf(title.e)) try { await saveDetails(title.content) } catch { /* next time */ }
+      return { state, honest, ...replay(good, me) }
     },
 
-    saveDetails: details => publish(LIST, 'list', details, asOwner()),
+    saveDetails,
     saveItem: ({ id = crypto.randomUUID(), ...item }) => publish(ITEM, id, item, asOwner()),
     removeItem: ({ id, name }) => publish(ITEM, id, { name, removed: true }, asOwner()),
     deleteList: async () => { await publish(LIST, 'list', null, asOwner(), [['delete', '1']]); copy.clear() },

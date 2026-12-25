@@ -5,7 +5,7 @@ Notes for running it, and raw material for a blog post.
 ## Run it
 - `npm install`, then `npm start` and open http://localhost:8787
 - Tests: `npm test` (rules and scrambling) and `npm run test:server` (attacks two real local servers)
-- Accessibility check: `npm run test:a11y` opens all 22 screens at three widths and checks them with axe and Salesforce's Sa11y. `npm run test:all` runs every check.
+- Accessibility check: `npm run test:a11y` opens all 22 screens at three widths and checks them with axe and Salesforce's Sa11y. `npm run test:browser` wipes a real host and gets a list back. `npm run test:all` runs every check.
 - Put it online: `npx wrangler login`, then `npm run deploy`
 - Pipeline: GitHub runs every check on each change, and publishes `main` if they all pass. See `.github/workflows/check-and-publish.yml`
 
@@ -16,8 +16,9 @@ A gift list anyone can make and share with one link. No sign-up, no ads, no comm
 | Piece | What it does |
 |---|---|
 | Cloudflare Worker | Serves the page and passes requests on |
-| One Durable Object per list | Stores that list's entries and handles one save at a time |
-| The browser | Creates the keys, scrambles, unscrambles, signs and checks everything |
+| The record (one Durable Object) | The full copy: every change to every list, in one order, in signed segments |
+| The room (one Durable Object) | Passes notes between visitors who have the site open. Stores nothing |
+| The browser | Creates the keys, scrambles, unscrambles, signs and checks everything, and holds a share of the record |
 
 **Two links.** The part of a link after `#` is never sent to a server, so that is where the secrets live.
 - *Link for friends and family* (`#list-…`): the list owner's public key plus a random-looking 16-byte reading secret.
@@ -29,9 +30,25 @@ After the own link is opened, the page swaps the address bar to the friends link
 
 **Signing.** Every entry is a signed, Nostr-style event. The list's id is a fingerprint of the owner's public key, so browsers can check for themselves that a gift really came from the owner. Each guest gets a separate key per list, so their choices can't be linked across lists.
 
-**The last-gift race.** The list's Durable Object puts saves in order, so the first one wins. The later person is asked whether they're still getting it, because they may already have bought it.
+**The shared record.** All lists live in one append-only record (`public/record.js`, `src/worker.js`).
+- Changes are closed off in segments of up to 100, or after 10 minutes. The host signs a seal over each one: its number, a fingerprint tree of its entries, and the seal before it.
+- A list is replayed from the record. The host sends proof of where each entry sits, and the browser checks the proof and the order.
+- Closing a list is just another signed entry. Nothing is erased.
+- There are no coins, fees or miners. The host alone decides the order, so this is a signed log like those behind web certificates, not a blockchain.
 
-**Backups.** Each device keeps a scrambled copy of the lists it opens. If the server loses entries, the next visitor's device puts them back. A deletion signed by the owner overrides every backup.
+**Visitors as hosts** (`public/pieces.js`). Each device keeps up to 5 MB of whole segments, mostly of other people's lists, and takes on up to 1 MB more per visit, least-copied and newest first. Not on mobile data where the browser says so, and there's a switch in the foot of the page.
+- On every visit the device says what it holds, and the host asks for anything it's missing. Its own signature is what makes a stranger's copy safe to accept.
+- A host that lost its storage starts a new chapter instead of guessing what the old one said. Old segments slot in ahead of it as they come back.
+- If the host can't answer, the page asks the other visitors who are there, through the room. They never connect directly, because that would show strangers each other's internet addresses.
+- Visitors swap seals. Two different seals for one place prove the host rewrote history, and the page shows a warning.
+
+**The signing key.** `HOST_KEY` is a Cloudflare secret, kept apart from the storage so it survives a wipe. If it's lost or changed, visitors' pieces can no longer be put back, and browsers warn people. Keep a copy.
+
+**Older lists** had one Durable Object each. They're copied into the record, in order, when first opened. The owner's device then adds a signed fingerprint of the access code, so a rebuilt host knows who to let in.
+
+**The last-gift race.** The record puts saves in order, so the first one wins. The later person is asked whether they're still getting it, because they may already have bought it.
+
+**Backups.** Each device also keeps a scrambled copy of the lists it opens. This covers changes too new to be sealed. If the server loses entries, the next visitor's device puts them back. A deletion signed by the owner overrides every backup.
 
 **Names from links.** When someone pastes a shop link, the page fills in the gift's name using the words in the link itself. Looking the page up would find more names, but the server would then learn what people want, and many shops block such lookups. Links with no words in them, such as short links from shopping apps, still need a typed name.
 
@@ -50,22 +67,46 @@ After the own link is opened, the page swaps the address bar to the friends link
 **The foot of every page** explains all this in plain words, including what can still be seen. If what we store or who can see it changes, update it too (`foot` in `public/app.js`).
 
 ## What changed along the way
-1. **Blockchain: dropped.** Writes need fees and a wallet, and everything is public for good.
+1. **Public blockchain: dropped.** Writes need fees and a wallet, and everything is public for good. The useful part, one signed history that can be replayed, came back in step 5.
 2. **Public Nostr relays: worked, then dropped.** One refused 5 of 6 connections, and it meant relying on other people's servers. The signed-event format stayed, so copies on several servers remain possible.
 3. **Browser peer-to-peer (GunDB): tested, then dropped.** With the server wiped, strangers who connected after a list was saved recovered it 0 times out of 5. People who had opened the list recovered it 5 out of 5. That second result is where the backup idea came from.
+4. **One object per list: worked, then replaced.** Dependable, but only people who had opened a list could restore it.
+5. **One shared record, held partly by visitors.** What's here now.
+
+## Does the hosting idea work?
+`node experiments/shared-record/simulate.mjs` plays out a year of visits, then wipes the host. The visitor behaviour in it is guesswork, not measurement.
+
+Visits in the following week that found their list back, with the policy that was built:
+| New people a day | Old design | Shared record | Both |
+|---|---|---|---|
+| 5 | 80% | 98% | 99% |
+| 20 | 83% | 95% | 98% |
+| 100 | 81% | 93% | 99% |
+| 100, but half as many return | 50% | 79% | 87% |
+| 100, but a fifth as many return | 25% | 32% | 46% |
+
+- **Pieces must survive between visits.** Held only while a page is open, almost nothing came back.
+- **Whole copies beat cutting segments into 4-of-16 pieces.** Too few people are around at once to gather enough.
+- **The newest segments need the most copies,** because they belong to the lists in use.
+- **People returning matters most,** more than how much each one holds.
 
 ## Security: what holds
 Covered by `test/server.mjs`:
 - Without the link you can't read or add anything.
-- Friends can't edit, rename or delete a list, or undo each other's choices.
+- Friends can't edit, rename or close a list, or undo each other's choices.
 - The server's files contain no readable titles, gifts, names or links.
-- A server that alters, swaps or invents gifts, or fakes a deletion, is caught by the browser.
+- A server that alters, swaps or invents gifts, or fakes a closing, is caught by the browser. So is one that changes who was first, once the entries are sealed.
+- Damaged or forged segments are refused, and strangers' pieces rebuild a wiped host with its order intact.
 - Pages opened over plain `http` move to `https`, and browsers are told to use only `https` from then on.
 
 ## Security: what doesn't
 - **The server sends the page itself.** A dishonest operator could send a changed page that leaks the secrets. This is the biggest limit of any encrypted web app. Publishing the code helps, but doesn't remove it.
 - **The operator still sees some things:** visitors' network addresses (through Cloudflare), when entries are saved, how many there are, their rough size, and that several entries came from the same person on one list.
-- **The operator can withhold, delay or reorder entries.** Browsers can't detect that.
+- **The operator can withhold or delay entries,** and can choose the order before they're sealed. Browsers can't detect that. Rewriting a sealed segment is noticed only by someone who saw the first version.
+- **Closing a list doesn't erase it.** Scrambled copies stay with the host and on strangers' devices, and anyone with the link and a copy could still read them.
+- **Strangers hold scrambled entries.** They can see list ids, when entries were made, their type and rough size, and which came from the same person on one list.
+- **Cloudflare is still needed** to serve the page, set the order and pass notes. Visitors protect against lost data more than against an outage.
+- **One record is one target.** Someone could fill it with junk, slowed only by a limit per internet address.
 - **The link is the only lock.** Anyone it's forwarded to can read the list and pick gifts under any name. It can't be cancelled without making a new list. Messaging and email services that carry it can see it.
 - **Hiding who's getting what is a courtesy, not a lock.** An owner who opens the friends link in another browser sees everything.
 - **Losing the own link and the browser's data loses editing for good.** There is no reset.
