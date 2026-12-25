@@ -167,6 +167,11 @@ Rules for all of them:
 - Steps: The maker marks the last gift as really wanted and the first as nice to have, then adds another.
 - Expect: Most wanted is at the top and nice to have at the bottom, for everyone, and the page says so in words. Whoever picked one still has it and isn't told to check it. The next gift starts out ordinary.
 
+**C10-1** · C10, F1 · F · should · several browsers
+- Start: A list with an ordinary look, open in two browsers.
+- Steps: The maker changes it to a Christmas look.
+- Expect: The address follows the look, and tells chat apps only that. The list opens there, and the link sent earlier still works.
+
 ## Using a list
 
 **F1-1** · F1 · F · must · one browser
@@ -391,6 +396,7 @@ Rules for all of them:
 | C7 | server, browser (offline only) | C7-1, U-2, W-1, W-4 |
 | C8 | replay, agent, a11y (how it looks) | C8-1 |
 | C9 | replay, agent, a11y (how it looks) | C9-1 |
+| C10 | found (the pages and pictures) | C10-1 |
 | F1 | server, browser, replay | F1-1, F2-2, M1-1, C1-1, U-1, U-5, U-6, U-8, U-9, W-6 |
 | F2 | browser, server, replay | F2-1, F2-2, F4-2, U-1, U-3 to U-6, U-8, W-1 to W-3, W-5 to W-8, W-10, W-11 |
 | F3 | server, replay | F3-1, U-1, U-3, W-2, W-7, W-10 |

@@ -301,7 +301,7 @@ function startPage() {
     let link
     await forAssistant(() => doing('make', async () => { link = await make(details) }))
     setTimeout(() => { location.hash = link }) // after the assistant has its answer
-    return location.origin + location.pathname + link
+    return shareAt(themeOf(details)) + link
   } })
 }
 
@@ -397,6 +397,9 @@ async function sendOthers() {
 addEventListener('online', sendOthers)
 
 /* ---------- A list ---------- */
+const home = () => new URL('.', location.href).href // the copy on GitHub lives in a folder
+// Each theme has its own address, so chat apps can show its picture. The part after the # is what opens the list, and works at any of them.
+const shareAt = theme => home() + (theme.id === 'general' ? '' : theme.id)
 let current = 0 // goes up whenever another page opens, so old ones stop refreshing
 async function listPage(info, turn) {
   const id = info.listId
@@ -434,6 +437,8 @@ async function listPage(info, turn) {
   function draw() {
     const d = view.details, theme = themeOf(d)
     wear(theme)
+    // So a link copied from the top of the browser gets the right preview too.
+    if (location.href.split('#')[0] !== shareAt(theme)) history.replaceState(null, '', shareAt(theme) + location.hash)
     document.title = d.title || 'Gift list'
     remember(id, { title: d.title, link, own: owner, check: false })
     const away = view.state === 'offline', n = view.waiting
@@ -513,9 +518,9 @@ async function listPage(info, turn) {
       <div class="wrap"><details class="panel" id="change"><summary>Change the name, date or look</summary>${detailsForm(view.details, 'Save changes')}</details>
         <details class="panel"><summary>Close this list</summary><p>Nobody will be able to open this list again, including you. It can’t be undone. We erase what’s in it. Scrambled copies that other people’s devices already hold may stay there, but only someone with the link could read them.</p><button class="btn quiet" id="delete" type="button">Close this list</button></details>
         ${filePanel}</div>${foot()}${status}<dialog class="dialog"></dialog>`)
-    const ownUrl = location.origin + location.pathname + editLink(info.ownerKey)
+    const ownUrl = home() + editLink(info.ownerKey)
     const savedOwn = () => { memory.set(`saved:${id}`, true); $('#own-link').classList.remove('alertish') }
-    $('#copy-list').onclick = () => copyLink(location.origin + location.pathname + link, 'Link copied. Paste it into a message to friends and family.', $('#list-box'))
+    $('#copy-list').onclick = () => copyLink(shareAt(themeOf(view.details)) + link, 'Link copied. Paste it into a message to friends and family.', $('#list-box'))
     $('#copy-own').onclick = async () => { if (await copyLink(ownUrl, 'Copied. Save it somewhere only you can see.', $('#own-box'))) savedOwn() }
     $('#mail-own').href = `mailto:?subject=${encodeURIComponent('My own gift list link (don’t share)')}&body=${encodeURIComponent(`Use this link to change my gift list:\n\n${ownUrl}\n\nDon’t forward this. Anyone who has it can change the list.\n\nIf that address ever stops working, this one opens it too:\n${COPY}${editLink(info.ownerKey)}`)}`
     $('#mail-own').onclick = savedOwn
@@ -778,7 +783,7 @@ async function listPage(info, turn) {
     return new Promise(done => askThem({ run: done, no: () => { say(kept); done(true) } }))
   }
   offerTools(owner ? 'makerTools' : 'friendTools', {
-    view: () => view, link: location.origin + location.pathname + link,
+    view: () => view, get link() { return shareAt(themeOf(view.details)) + link },
     saveGift: (change, i) => same(() => {
       const { url, name, price, quantity, exact, want, added, noPicture, picture, first, others } = { want: 0, added: Date.now() / 1000, noPicture: false, ...i, others: i?.choices.slice(1), ...change }
       return act(`gift ${i?.id} ${JSON.stringify(change)}`, () => list.saveItem({ id: i?.id, name, url: tidyLink(url), price, quantity: others?.length ? 1 : quantity, exact, want, added, noPicture, ...(others?.length && { others }), ...(first && { first }), ...(picture && url === i?.url && { picture }) }), i ? 'Saved.' : 'Added.')

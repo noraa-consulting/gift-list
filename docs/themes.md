@@ -22,7 +22,8 @@ Leave words out of the pictures: people who can't see them would miss those word
 3. Swap in your pictures.
 4. Change `theme.json`, using the settings below.
 5. Run `npm run themes`. It says in plain words what needs fixing, such as text that's too hard to read on its background.
-6. Run `npm start` and open http://localhost:8787 to see it.
+6. Run `npm run previews`. It makes the picture people see when a link is sent in a chat.
+7. Run `npm start` and open http://localhost:8787 to see it.
 
 ## The settings
 

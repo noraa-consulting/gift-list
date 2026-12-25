@@ -27,14 +27,16 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 
 self.addEventListener('fetch', e => {
   const { request } = e, name = nameOf(request.url)
-  if (request.method !== 'GET' || !(FILES.includes(name) || isTheme(name))) return
+  // Each theme's own address, such as /christmas-snow, is the main page with other words for chat apps. So the main page's copy stands in.
+  const main = request.mode === 'navigate' && /^\/[a-z0-9-]+$/.test(name) && !FILES.includes(name)
+  if (request.method !== 'GET' || !(FILES.includes(name) || isTheme(name) || main)) return
   e.respondWith((async () => {
-    const kept = await caches.open(NAME), old = await kept.match(BASE + name)
+    const kept = await caches.open(NAME), old = await kept.match(BASE + (main ? '/' : name))
     const stop = new AbortController(), timer = old && setTimeout(() => stop.abort(), WAIT) // a bad connection counts as none
     try {
       const fresh = await fetch(request, { signal: stop.signal })
       clearTimeout(timer) // it has started to arrive, so let it finish
-      if (fresh.ok && !fresh.redirected) {
+      if (fresh.ok && !fresh.redirected && !main) {
         const list = name === '/themes/index.json' && fresh.clone()
         e.waitUntil(kept.put(BASE + name, fresh.clone()).then(() => list && keepThemes(kept, list)))
       }

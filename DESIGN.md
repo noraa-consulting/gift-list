@@ -121,6 +121,9 @@ Visits in the following week that found their list back, with the policy that wa
 - **The newest segments need the most copies,** because they belong to the lists in use.
 - **People returning matters most,** more than how much each one holds.
 
+## The shared list format is a promise
+Devices hold pieces of the record that can't be converted later. So a change that breaks the format needs the owner's approval twice, before it's made and before it's published. `CLAUDE.md` has the rule. `test/shared-list` holds frozen earlier versions, checked both ways: today's page opens their lists, and their pages open today's. The first is from 2026-12-25. Since then, gifts have gained `others`, `first` and `want`, and claims `choice`. Older pages ignore those: they show the first choice as the gift. If a list's owner changes such a gift on an older page, the extra choices are lost.
+
 ## Security: what holds
 Covered by `test/server.mjs`:
 - Without the link you can't read or add anything.
@@ -172,7 +175,7 @@ An assistant can use the page on someone's behalf, in either role: making a list
 
 ## Being found
 - `how-it-works.html` and `nerds.html` are plain pages that work without JavaScript, because not every search engine runs it. Old `#nerds` links still work.
-- Every link shows the same preview in chat apps, whoever's list it is. The main page has no canonical address or `og:url` on purpose: iPhones have been reported to share that instead of the full link, which would lose the list.
+- **Chat previews.** Each theme has its own address, such as `/christmas-snow`, with its own title and picture, made by `npm run previews`. It's the main page with different words for chat apps, and any list opens at any of them, so older links still work. This tells our server and the chat app which theme a list uses, and so usually the occasion. A list's name can't be shown without telling them that too, because everything that opens a list stays after the #, which browsers never send. The main page has no canonical address or `og:url` on purpose: iPhones have been reported to share that instead of the full link, which would lose the list.
 - `sitemap.xml` is written by hand, and only ever has pages meant for everyone.
 - After each publish, `scripts/search-engines.mjs` tells Bing and others that a page changed, if it did (IndexNow). The key file it needs is public by design. Google doesn't take part, and finds changes by itself or through Search Console.
 - The copy on GitHub asks not to be listed, so people find the main address.

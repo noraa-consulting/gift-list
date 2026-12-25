@@ -280,7 +280,6 @@ export function replay(entries, me = null, unsent = new Set()) {
   })
     // A gift taken off the list stays visible to anyone who already said they'd get it.
     .filter(i => !i.removed || i.claims.some(c => c.mine))
-    
     // Most wanted first (`want` is 1, 0 or -1), then newest first.
     .sort((a, b) => b.want - a.want || b.added - a.added || (a.id < b.id ? -1 : 1))
   return { details, items }

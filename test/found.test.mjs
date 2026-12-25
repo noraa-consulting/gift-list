@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { made, pictures } from '../scripts/previews.mjs'
 import { listings } from '../scripts/listings.mjs'
 import { key, message, pages } from '../scripts/search-engines.mjs'
 import { friendTools, makerTools, startTools } from '../public/agent.js'
@@ -16,10 +17,14 @@ test('only our own public pages are ever mentioned', () => {
   for (const p of pages()) assert.ok(p.startsWith(`${HOME}/`) && !/[#?]/.test(p), p)
   assert.ok(read('public/robots.txt').includes(`Sitemap: ${HOME}/sitemap.xml`))
 })
-test('what chat apps show for a link is the same for every list, and doesn’t point anywhere', () => {
+test('what chat apps show for a link gives away only the theme, and doesn’t point anywhere (if not, run: npm run previews)', () => {
   const page = read('public/index.html')
   assert.match(page, /og:title" content="Gift list"/); assert.doesNotMatch(page, /property="og:url|rel="canonical"/) // some phones would share that address instead, and lose the list
-  assert.ok(existsSync('public/preview.png')); assert.ok(read('public/app.js').includes(page.match(/<title>(.+)<\/title>/)[1]))
+  for (const [f, text] of Object.entries(made())) { assert.equal(read(f), text, f); if (f.endsWith('.html')) { assert.match(text, /noindex/); assert.match(text, new RegExp(`og:image:alt" content="${text.match(/og:title" content="([^"]+)/)[1]}, beside`)); // the words in the picture, for people who can't see it
+    assert.doesNotMatch(text, /property="og:url|rel="canonical"/) } }
+  for (const [f, w, h] of [...pictures().map(f => [f, 1200, 630]), ['icon.png', 180, 180]]) { const png = readFileSync(`public/previews/${f}`); assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [w, h], f); assert.ok(png.length < 300_000, f) }
+  for (const f of ['index.html', 'how-it-works.html', 'nerds.html', ...pictures().filter(p => p !== 'general.png').map(p => p.replace('png', 'html'))]) assert.ok(existsSync(`public${read(`public/${f}`).match(/og:image" content="https:\/\/[^/]+([^"]+)"/)[1]}`), f)
+  assert.ok(read('public/app.js').includes(page.match(/<title>(.+)<\/title>/)[1]))
 })
 test('the search engine key file holds its own name', () => { assert.equal(read(`public/${key()}.txt`), key()); assert.deepEqual(message(pages()).urlList, pages()) })
 test('the lists of skills match the skills (if not, run: npm run listings)', () => { for (const [f, text] of Object.entries(listings())) assert.equal(read(f), text, f) })

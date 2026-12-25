@@ -35,6 +35,7 @@ A gift list anyone can make and share with one link. No accounts, no ads, no aff
 - C7 Close the list for good, after confirming. Its contents are erased from the record
 - C8 One gift can be a choice of up to six things. Someone picks which, and the whole gift is taken
 - C9 Say how much each gift is wanted. The most wanted go to the top, and nice-to-haves to the bottom
+- C10 Send a link that shows a colorful picture in chat apps, matching the look
 
 **Using a list (friends and family)**
 - F1 See each gift, how many are still needed, and links to shops exactly as they were pasted

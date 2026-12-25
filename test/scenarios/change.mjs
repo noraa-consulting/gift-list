@@ -1,4 +1,4 @@
-// Changing a list: C1 to C9
+// Changing a list: C1 to C10
 import { add, answered, between, broken, button, changeIt, dialog, dot, dropIt, family, fields, fill, gate, getIt, heading, heard, home, inDialog, news, openPart, order, paste, pick, picture, reads, removeIt, row, saveDetails, saveGift, says, site, status, submit, text, toAdd, toMake } from './helpers.mjs'
 
 const value = (p, field) => p.getByLabel(fields[field]).inputValue()
@@ -249,5 +249,16 @@ export default {
     await t.check('and it says so in words', async () => /Really wanted/.test(await text(row(friend, 'Lamp'))) && /Nice to have/.test(await text(row(friend, 'Kite'))) && !/Really|Nice/.test(await text(row(friend, 'Cups'))))
     await t.check('whoever had picked it still has it, and isn’t bothered', async () => /You’re getting this/.test(await text(row(friend, 'Lamp'))) && !/was changed/.test(await text(row(friend, 'Lamp'))))
     await add(maker, { name: 'Globe' }); await t.check('the next gift starts out ordinary', async () => await want(maker, 'I’d like this').isChecked() && (await order(maker)).join() === 'Lamp,Globe,Cups,Kite')
+  },
+
+  async 'C10-1'(t) {
+    const { maker, friend } = await t.family({ gifts: [{ name: 'Kite' }] }), before = friend.url(), path = p => new URL(p.url()).pathname
+    await maker.locator('#change summary').click(); await maker.locator('#change').getByRole('radio', { name: 'Christmas', exact: true }).check(); await maker.locator('#change').getByRole('radio', { name: 'Snowy evening' }).check()
+    await maker.locator('#change').getByRole('button', { name: 'Save changes' }).click(); await status(maker).getByText('Saved.').waitFor(); await news(friend); await friend.waitForURL('**/christmas-snow#*', { timeout: 5000 }).catch(() => {})
+    t.same('a list’s address follows its look, for everyone', [path(maker), path(friend)], ['/christmas-snow', '/christmas-snow'])
+    const html = await friend.evaluate(async () => (await fetch(location.pathname)).text())
+    await t.check('that address tells chat apps about the look, and nothing about the list', () => /og:title" content="Christmas gift list"/.test(html) && html.includes('/previews/christmas-snow.png') && !/Kite|Family list/.test(html))
+    await friend.reload(); await t.check('the list opens there', () => row(friend, 'Kite').isVisible())
+    await friend.goto(before); await friend.reload(); await row(friend, 'Kite').waitFor(); await t.check('and the link sent before still works', () => row(friend, 'Kite').isVisible())
   },
 }

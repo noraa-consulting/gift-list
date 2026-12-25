@@ -16,3 +16,16 @@
   Cache-Control: no-store
 /nerds
   Cache-Control: no-store
+# Each theme’s own page, from `npm run previews`
+/anniversary-rings
+  Cache-Control: no-store
+/birthday-balloons
+  Cache-Control: no-store
+/birthday-candles
+  Cache-Control: no-store
+/christmas-oranges
+  Cache-Control: no-store
+/christmas-snow
+  Cache-Control: no-store
+/wedding-knot
+  Cache-Control: no-store

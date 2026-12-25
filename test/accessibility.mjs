@@ -1,5 +1,6 @@
 // Opens every screen in a real browser, in every look and at three widths, and checks it with axe.
 // Runs on a throwaway copy, so nothing test-only can end up on the live site. Shops are never contacted.
+import { draw } from '../scripts/previews.mjs'
 import { cpSync, readFileSync } from 'node:fs'
 import { cleanUp, copyProject, noRelays, openBrowser, start } from './site.mjs'
 
@@ -34,6 +35,10 @@ try {
       problems.push(...await page.evaluate(async () => [...(await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] })).violations.map(v => `${v.id} ${v.nodes[0].target}`), ...(document.documentElement.scrollWidth > innerWidth ? ['scrolls sideways'] : [])]).then(all => all.map(p => `${path}, ${width} wide: ${p}`)))
     }
   }))
+  // The pictures chat apps show for a link. What they say is also in the page's title and description for those apps: see found.test.mjs.
+  const previews = await draw({ keep: false })
+  for (const [theme, least] of previews) if (least < 4.5) problems.push(`The words in the preview picture for ${theme} are too hard to read: ${least.toFixed(1)}`)
+  console.log(`${previews.length} preview pictures checked`); if (!previews.length) problems.push('No preview pictures were checked')
   for (const p of new Set(problems)) console.log('PROBLEM', p)
   failed = problems.length > 0
   console.log(failed ? 'FAIL' : 'PASS: no accessibility problems found')
