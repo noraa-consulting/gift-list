@@ -100,7 +100,7 @@ export default {
       const what = r.url().match(/products\/([\w-]+)/)[1]; asks[what] = (asks[what] ?? 0) + 1
       return what === 'new-hat' ? sells('New hat', 'hat', '30.00') : sells(what, ready && what, '24.95')
     } }, sock = 'https://darntough.com/products/hiker-sock', glove = 'https://darntough.com/products/glove', hat = 'https://darntough.com/products/new-hat'
-    const { maker, friend } = await t.family({ maker: { shops }, friend: { shops: { 'cdn.shopify.com': picture } } }), form = maker.locator('#gift-form'), pictures = maker.getByRole('checkbox', { name: 'Show this picture' })
+    const { maker, friend } = await t.family({ maker: { shops, copying: true }, friend: { shops: { 'cdn.shopify.com': picture } } }), form = maker.locator('#gift-form'), pictures = maker.getByRole('checkbox', { name: 'Show this picture' })
     const choice = what => form.locator('.choice-form').getByLabel(what), shownWith = async name => (await photo(row(friend, name))).join() === 'true'
     const open = async name => { await changeIt(maker, name).click(); await form.getByText('Change this gift').waitFor() }
     await paste(t, maker, 'url', sock); await t.check('at first the shop has no picture', async () => await value(maker, 'price') === '$24.95' && asks['hiker-sock'] === 1)
