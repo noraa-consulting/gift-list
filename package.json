@@ -10,7 +10,7 @@
     "shops": "node scripts/shops.mjs",
     "previews": "node scripts/previews.mjs",
     "listings": "node scripts/listings.mjs",
-    "test": "node --test test/themes.test.mjs test/replay.test.mjs test/linkname.test.mjs test/shops.test.mjs test/setup.test.mjs test/shared-list.test.mjs test/found.test.mjs experiments/no-host/witness.test.mjs",
+    "test": "node --test test/themes.test.mjs test/replay.test.mjs test/linkname.test.mjs test/shops.test.mjs test/setup.test.mjs test/shared-list.test.mjs test/found.test.mjs experiments/no-host/witness.test.mjs experiments/shared-record/simulate.test.mjs",
     "test:vendor": "esbuild src/vendor-entry.js --bundle --format=esm --minify --outfile=.wrangler/sign.js && cmp .wrangler/sign.js public/vendor/sign.js",
     "test:server": "node test/server.mjs",
     "test:a11y": "node test/accessibility.mjs",

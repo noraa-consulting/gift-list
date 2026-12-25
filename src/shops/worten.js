@@ -9,5 +9,5 @@ export default {
     if (!/-\d{5,}$/.test(name)) return [] // a list of products
     return wordsIn(name.replace(/(-mrkean)?-\d+$/, ''), { codes: true }) // other sellers' products end in "mrkean" and a barcode
   },
-  // No pictures or prices: the link has neither, and Worten doesn't let other sites read its pages.
+  // No picture or price: the link has neither, and Worten doesn't let other sites read its pages.
 }

@@ -46,8 +46,9 @@ Without WebMCP, use the page: fill in "What's the list for?", pick a look, press
 1. Ask what the list is for and what they'd like, if you don't know.
 2. Add each gift. Include a link if they gave you one. Don't invent links or prices. If they'd like just one of a few things, add them as one gift and list the others as its other choices.
 3. For each gift, ask or work out whether it has to be that exact one. If you're not sure, leave it as "something similar is fine".
-4. Give them the link for friends and family. Let them send it themselves unless they ask you to.
-5. Remind them to keep "Your own link" safe. It's the only way to change the list on another device.
+4. If they say what they want most, or what they could do without, set that gift's priority. The most wanted go to the top of the list. Everyone with the link can see it. Don't guess: leave it as normal.
+5. Give them the link for friends and family. Let them send it themselves unless they ask you to.
+6. Remind them to keep "Your own link" safe. It's the only way to change the list on another device.
 
 **Don't spoil the surprise.** Never look up or mention what's been picked. That includes switching on "Show who's getting what", and opening the friends' link in another browser.
 
@@ -66,10 +67,11 @@ Without WebMCP, use the page: fill in "What's the list for?", pick a look, press
 Without WebMCP, open the link and use the "I'm getting this" button next to the gift.
 
 1. Open the link they were sent and read the list.
-2. Help them choose from what's still needed. "Exact" means only that product will do. Otherwise the link is just an example.
-3. Say they're getting it **once they've decided**, and before they order, so nobody else buys it meanwhile.
-4. Their name is optional and shown to everyone else with the link. Ask before giving it.
-5. If the answer is that someone else got to it first, tell them before they buy.
+2. Help them choose from what's still needed. "Exact" means only that product will do. Otherwise the link is just an example. The list starts with what's wanted most.
+3. Some gifts are one of several things. Ask which one they're getting, and say so when you record it. That takes the whole gift, so nobody else gets one of the others.
+4. Say they're getting it **once they've decided**, and before they order, so nobody else buys it meanwhile.
+5. Their name is optional and shown to everyone else with the link. Ask before giving it.
+6. If the answer is that someone else got to it first, tell them before they buy.
 
 Don't tell the person whose list it is what anyone has picked.
 

@@ -2,5 +2,5 @@
 export default {
   name: 'Zalora',
   owns: host => /(^|\.)zalora\.(sg|com\.my|com\.ph|co\.id|com\.hk)$/.test(host),
-  // No pictures or prices: the link has neither, and Zalora doesn't let other sites read its pages.
+  // No picture or price: the link has neither, and Zalora doesn't let other sites read its pages.
 }

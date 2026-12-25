@@ -3,6 +3,7 @@ import { wordsIn } from '../../public/linkname.js'
 const pictureHost = 'https://pisces.bbystatic.com'
 
 // Links look like /product/sony-headphones-black/J7XSRH5447/sku/6689199, or on older pages /site/sony-headphones-black/6505727.p
+// No price: it isn't in the link, and we found no way for a web page to ask Best Buy for it. See “Shops” in DESIGN.md.
 export default {
   name: 'Best Buy',
   owns: host => /(^|\.)bestbuy\.com$/.test(host),

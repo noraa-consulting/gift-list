@@ -2,5 +2,5 @@
 export default {
   name: 'Desertcart',
   owns: host => /(^|\.)desertcart\.(com|us|ae|in)$/.test(host),
-  // No pictures or prices: the link has neither, and Desertcart doesn't let other sites read its pages.
+  // No picture or price: the link has neither, and Desertcart doesn't let other sites read its pages.
 }

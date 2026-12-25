@@ -20,6 +20,14 @@ test('every shop file is listed once, and has examples', { skip: !!only }, async
   assert.equal(shops.length, files.length)
   assert.equal(new Set(shops.map(s => s.name)).size, shops.length)
 })
+// A rule of the project, in CLAUDE.md: "// No picture or price: why". Shops made by a helper are held to it too.
+test('every shop file says what it leaves out, and why', async () => {
+  for (const file of files) {
+    const { links } = (await import(`./shops/${file.replace('.js', '.mjs')}`)).default, gives = what => links.some(l => l[what] || l.says?.[what])
+    const said = [...readFileSync(`src/shops/${file}`, 'utf8').matchAll(/^\s*\/\/ No ((?:(?:, | or )?(?:name|picture|price))+): .{20,}/gm)].flatMap(m => m[1].split(/, | or /))
+    assert.deepEqual(said.sort(), ['name', 'picture', 'price'].filter(w => !gives(w)), `${file}: what its comments say is missing, then what its examples show is missing`)
+  }
+})
 test('the page’s file and its security rules match the shops', { skip: !!only }, async () => {
   for (const [file, text] of Object.entries({ ...await made(), 'docs/shops.md': await table() })) assert.equal(readFileSync(file, 'utf8'), text, `${file} is out of date. Run: npm run shops`)
   assert.ok([...hosts('pictureHost'), ...hosts('askHost')].every(secure), 'only whole https addresses, with no paths or stars')
