@@ -16,6 +16,7 @@
 //   ask(url)     asks the shop, and gives back { name, picture, price } or null. See shopify.js, and asPrice in price.js
 //   askHost      the address it asks. A list if there are several
 // Asking only ever happens on the list maker's own device, when they add a gift. It must never go through our server.
+// If a shop gives no name, picture or price, its file has to say which, and why: “// No price: …”. See CLAUDE.md.
 // In the order of docs/shops.md, then the shops that aren't ranked.
 import pinduoduo from './pinduoduo.js'
 import douyin from './douyin.js'

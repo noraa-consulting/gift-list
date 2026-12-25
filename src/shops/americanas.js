@@ -3,5 +3,5 @@
 export default {
   name: 'Americanas',
   owns: host => /(^|\.)americanas\.com\.br$/.test(host),
-  // No prices: its catalogue answers, but doesn't let other sites read the answer.
+  // No price: its catalogue answers, but doesn't let other sites read the answer.
 }

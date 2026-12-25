@@ -1,4 +1,5 @@
-// Links look like /item/938785779, with no name. GunBroker turns away automatic questions, so there is no picture or price.
+// Links look like /item/938785779
+// No name, picture or price: the link has only a number, and GunBroker turns away automatic questions.
 export default {
   name: 'GunBroker',
   owns: host => /(^|\.)gunbroker\.com$/.test(host),

@@ -5,5 +5,5 @@ export default {
   name: 'Vestiaire Collective',
   owns: host => /(^|\.)vestiairecollective\.com$/.test(host),
   title: parts => /-\d+\.shtml$/.test(parts.at(-1) ?? '') ? wordsIn(parts.at(-1).replace(/-\d+\.shtml$/, '')) : [],
-  // No pictures or prices: the link has neither, and Vestiaire Collective doesn't let other sites read its pages.
+  // No picture or price: the link has neither, and Vestiaire Collective doesn't let other sites read its pages.
 }

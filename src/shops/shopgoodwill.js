@@ -2,5 +2,5 @@
 export default {
   name: 'ShopGoodwill',
   owns: host => /(^|\.)shopgoodwill\.com$/.test(host),
-  // No pictures or prices: the link has neither, and ShopGoodwill doesn't let other sites read its pages.
+  // No picture or price: the link has neither, and ShopGoodwill doesn't let other sites read its pages.
 }

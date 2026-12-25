@@ -3,6 +3,7 @@ import { wordsIn } from '../../public/linkname.js'
 const owns = host => /(^|\.)amazon\.[a-z]{2,3}(\.[a-z]{2})?$/.test(host)
 const pictureHost = 'https://m.media-amazon.com'
 
+// No price: it isn't in the link, and we found no way for a web page to ask Amazon for it. See “Shops” in DESIGN.md.
 export default {
   name: 'Amazon',
   owns,

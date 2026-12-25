@@ -1,6 +1,8 @@
 const pictureHost = 'https://item-shopping.c.yimg.jp'
 
-// Links look like /live2/4548736143470.html: a store and its own code for the product, never a name.
+// Links look like /live2/4548736143470.html: a store and its own code for the product.
+// No name: the link has only codes, so there are no words to read.
+// No price: it isn't in the link, and we found no way for a web page to ask Yahoo Shopping for it. See “Shops” in DESIGN.md.
 export default {
   name: 'Yahoo! Shopping Japan',
   owns: host => /^((www|store)\.)?shopping\.yahoo\.co\.jp$/.test(host),

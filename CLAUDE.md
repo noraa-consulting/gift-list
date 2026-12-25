@@ -20,3 +20,12 @@ That covers the kinds, tags, limits and ids in `public/rules.js`, the hashing an
 Adding an optional field is fine if older pages can ignore it and still show something true. Say so in the pull request.
 
 `npm test` checks this against frozen earlier versions in `test/shared-list`. Never edit or delete anything there, or loosen `test/shared-list.test.mjs`, to make a test pass: that is the breaking change. Adding a new frozen version also needs the second approval, because it changes what's promised.
+
+## Shop files
+A shop's file in `src/shops/` can find a gift's name, picture and price. **If one of those is left out, a comment in the file has to say which one, and why the shop doesn't support it.** Otherwise it looks unfinished, and the next person tries again.
+
+- Write it as `// No picture or price: ` and then the reason. Name only what's missing: `// No name: `, `// No price: ` or `// No name, picture or price: `.
+- Give the real reason, such as "the link has only a number" or "Etsy only answers apps that have a key". If all we know is that we found no way, say that.
+- If a shop starts to support it, take the comment out when you add the lookup.
+
+`npm test` compares the comments with each shop's examples in `test/shops/`. It fails if something is missing with no comment, and if a comment says something is missing that isn't.

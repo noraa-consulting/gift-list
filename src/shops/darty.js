@@ -9,5 +9,5 @@ export default {
     // Some end in only a brand and a stock number, such as dyson_476547-01.html, and "marque__" pages list a whole brand.
     return !/\.html$/.test(name) || /_\d{5,}(-\d+)?\.html$/.test(name) || name.includes('__') ? [] : wordsIn(name, { codes: true })
   },
-  // No pictures or prices: the link has neither, and Darty doesn't let other sites read its pages.
+  // No picture or price: the link has neither, and Darty doesn't let other sites read its pages.
 }
