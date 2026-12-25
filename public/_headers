@@ -1,6 +1,6 @@
 # Origin-Trial lets AI assistants in Chrome use the tools in agent.js. It only works at this address, and runs out on 24 May 2027.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://m.media-amazon.com https://pisces.bbystatic.com https://cdn.shopify.com; connect-src 'self' https://darntough.com wss://nos.lol wss://relay.primal.net wss://nostr.mom wss://offchain.pub wss://relay.snort.social wss://relay.nostr.net; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types gift-list
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://cdn.shopify.com https://gdimg.gmarket.co.kr https://images.stockx.com https://img.bricklink.com https://item-shopping.c.yimg.jp https://ke.jumia.is https://m.media-amazon.com https://ma.jumia.is https://media.falabella.com https://multimedia.bbycastatic.ca https://ng.jumia.is https://pictures.abebooks.com https://pisces.bbystatic.com https://rvb-img.reverb.com https://static.mercdn.net https://u-mercari-images.mercdn.net https://www.kroger.com; connect-src 'self' wss://nos.lol wss://relay.primal.net wss://nostr.mom wss://offchain.pub wss://relay.snort.social wss://relay.nostr.net https://api.reverb.com https://darntough.com https://wish.com https://www.decathlon.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types gift-list
   Cross-Origin-Opener-Policy: same-origin
   Origin-Trial: AgIfT2qM9P84OhXTEGt61Fd88gsJK4GYXsUQx4XzDxgeCGByt3ONPeoHNXbtSrmMjb6C0lAz8qSS3NLMeRkdtQ0AAABmeyJvcmlnaW4iOiJodHRwczovL2dpZnQtbGlzdC5ub3JhYS1jb25zdWx0aW5nLndvcmtlcnMuZGV2OjQ0MyIsImZlYXR1cmUiOiJXZWJNQ1AiLCJleHBpcnkiOjE4MTEyMDMyMDB9
   Referrer-Policy: no-referrer
@@ -15,4 +15,17 @@
 /how-it-works
   Cache-Control: no-store
 /nerds
+  Cache-Control: no-store
+# Each theme’s own page, from `npm run previews`
+/anniversary-rings
+  Cache-Control: no-store
+/birthday-balloons
+  Cache-Control: no-store
+/birthday-candles
+  Cache-Control: no-store
+/christmas-oranges
+  Cache-Control: no-store
+/christmas-snow
+  Cache-Control: no-store
+/wedding-knot
   Cache-Control: no-store

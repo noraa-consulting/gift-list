@@ -366,3 +366,17 @@ a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
 .nerds h3~.act{margin-top:12px;padding-bottom:0}
 .nerds .said{font-weight:650;overflow-wrap:anywhere}
 .nerds .said:empty{display:none}
+.want{padding:0 9px;border:1px solid var(--line-strong);border-radius:99px;font-size:.875rem}.want.most{border-color:var(--accent);background:var(--accent-soft);color:var(--ink);font-weight:600}
+.pick small{display:block;margin-top:6px;font-size:.875rem;color:var(--soft)}
+/* Gifts that are one of several things */
+.choices{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--line);border-radius:min(var(--btn-r),10px);text-align:left}
+.choices li{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-height:48px;padding:7px 12px;overflow-wrap:anywhere}.choices li+li{border-top:1px solid var(--line)}
+.choices img{flex:none;width:44px;height:44px;object-fit:contain;background:#fff;border-radius:4px}
+.choices span{min-width:0;flex:1 1 6.5rem}.pick span{min-width:0;flex:1}
+.choices b,.pick b{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.choices a{display:inline-block;padding-block:10px;color:inherit;text-underline-offset:3px}
+.more-choices,.rows{display:grid;gap:14px;justify-items:start}.more-choices small{font-size:.875rem;color:var(--soft)}.more-choices .rows,.choice-form{width:100%}.rows:empty{display:none}
+.choice-form{display:grid;background:var(--bg);color:var(--ink);grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;margin:0;padding:6px 14px 10px;border:1.5px solid var(--line-strong);border-radius:min(var(--btn-r),10px)}
+.choice-form legend{padding:0 6px;font-weight:600}.choice-form .text{justify-self:start}
+.choice-picture{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;font-size:.9375rem}.choice-picture img{width:48px;height:48px;object-fit:contain;background:#fff;border:1px solid var(--line)}
+.choice-picture input{width:24px;height:24px;margin:0;accent-color:var(--accent)}

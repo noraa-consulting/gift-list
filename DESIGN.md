@@ -78,16 +78,19 @@ After the own link is opened, the page swaps the address bar to the friends link
 
 **Names from links.** When someone pastes a shop link, the page fills in the gift's name using the words in the link itself. Looking the page up would find more names, but the server would then learn what people want, and many shops block such lookups. Links with no words in them, such as short links from shopping apps, still need a typed name.
 
-**Shops.** What's special about each shop sits in its own small file in `public/shops/`, listed in `index.js`. `linkReader(shops)` is handed that list, so adding a shop means one new file and one line, and tests can hand it made-up shops. Shops not on the list still get a name from general rules.
-- **Amazon:** name and picture.
-- **Best Buy:** name, and a picture when the link includes the product number. Some newer links leave it out, and the form then says why there's no picture.
-- **Darn Tough, and other Shopify shops:** name and picture, by asking the shop. Shopify lets any web page do this, so the list maker's browser asks once, when the gift is added. Each Shopify shop needs adding by name, because the page is only allowed to contact shops on its list.
-- **Target:** name only. Its pictures have random names that aren't in the link, and it doesn't let other sites read its product pages, so finding one would need our server to look it up.
+**Shops.** What's special about each shop sits in its own small file in `src/shops/`, listed in `index.js`, with its examples in `test/shops/`. `linkReader(shops)` is handed that list, so adding a shop means one new file, its examples and one line, and tests can hand it made-up shops. `npm run shops` puts them all into `public/shops.js`, the one file the page loads, and lets the page contact exactly the places those shops need. Shops not on the list still get a name from general rules. [docs/shops.md](docs/shops.md) ranks the top 100 marketplaces and says what each one gives us.
+- **Name:** from the words in the link. Some shops' links are only a number, and those need a typed name.
+- **Picture:** only where its address can be worked out from the link, or where the shop lets a web page ask. Target, for example, gives its pictures random names, so finding one would need our server to look it up.
+- **Price:** only from shops that let a web page ask, such as Shopify's. The list maker's browser asks once, when the gift is added, so it's the price on that day. If versions of a product cost different amounts and the link doesn't say which, the price is left for the person to type.
+
+**What's wanted most.** Each gift can be marked as really wanted or nice to have. The list is ordered by that, then newest first. Changing it doesn't ask anyone who picked the gift to check it again, because what to buy hasn't changed.
+
+**One of several things.** A gift can hold up to six choices, and someone gets just one. They're all one entry in the record, and a claim is for the gift, noting which choice, so the rule for who was first is the same as for any gift and there's no moment when two people can hold two choices. The first choice is stored as the gift itself, so a page that was kept from before this existed still shows something true, though only that one choice.
 
 **Pictures.** We store none. A gift from a shop we know pictures for shows the shop's own picture, which each visitor's browser loads from that shop. For Amazon and Best Buy, the address is worked out from the product code in the link, which neither shop documents, so it could stop working. For Shopify shops, the address the shop gave is saved, scrambled, with the gift. Other gifts get a drawing.
 - An earlier version stored scrambled pictures, including people's own uploads. It was dropped to store as little as possible, so uploads went too: they'd have to be kept somewhere until friends open the list.
 - The cost: the shop sees each visitor's network address and which product pictures they load. It isn't sent the list's link or any names. Amazon is told the request came from this site, but gets no cookies. Best Buy isn't told which site it came from, but its picture store doesn't support cookie-free requests, so a browser could send cookies if that store ever set any. It set none when checked.
-- The page's security rules let it load pictures from those shops' picture addresses, `m.media-amazon.com`, `pisces.bbystatic.com` and `cdn.shopify.com`, and ask `darntough.com` about products. Nothing else outside is allowed.
+- The page's security rules let it load pictures from those shops' picture addresses and ask the ones that allow it about products. `npm run shops` writes both lists into `public/_headers`. Nothing else outside is allowed, apart from the relays.
 - Browsers are told never to store the main page themselves (`sw.js` keeps a copy for offline use only). Chromium was found to keep a stored page's old security rules even after a reload (it ignores new ones on a "304 Not Modified" reply), which blocked pictures for anyone who had visited before.
 
 **The foot of every page** explains all this in plain words, including what can still be seen. If what we store or who can see it changes, update it too (`foot` in `public/app.js`).
@@ -117,6 +120,9 @@ Visits in the following week that found their list back, with the policy that wa
 - **Whole copies beat cutting segments into 4-of-16 pieces.** Too few people are around at once to gather enough.
 - **The newest segments need the most copies,** because they belong to the lists in use.
 - **People returning matters most,** more than how much each one holds.
+
+## The shared list format is a promise
+Devices hold pieces of the record that can't be converted later. So a change that breaks the format needs the owner's approval twice, before it's made and before it's published. `CLAUDE.md` has the rule. `test/shared-list` holds frozen earlier versions, checked both ways: today's page opens their lists, and their pages open today's. The first is from 2026-12-25. Since then, gifts have gained `others`, `first` and `want`, and claims `choice`. Older pages ignore those: they show the first choice as the gift. If a list's owner changes such a gift on an older page, the extra choices are lost.
 
 ## Security: what holds
 Covered by `test/server.mjs`:
@@ -169,7 +175,7 @@ An assistant can use the page on someone's behalf, in either role: making a list
 
 ## Being found
 - `how-it-works.html` and `nerds.html` are plain pages that work without JavaScript, because not every search engine runs it. Old `#nerds` links still work.
-- Every link shows the same preview in chat apps, whoever's list it is. The main page has no canonical address or `og:url` on purpose: iPhones have been reported to share that instead of the full link, which would lose the list.
+- **Chat previews.** Each theme has its own address, such as `/christmas-snow`, with its own title and picture, made by `npm run previews`. It's the main page with different words for chat apps, and any list opens at any of them, so older links still work. This tells our server and the chat app which theme a list uses, and so usually the occasion. A list's name can't be shown without telling them that too, because everything that opens a list stays after the #, which browsers never send. The main page has no canonical address or `og:url` on purpose: iPhones have been reported to share that instead of the full link, which would lose the list.
 - `sitemap.xml` is written by hand, and only ever has pages meant for everyone.
 - After each publish, `scripts/search-engines.mjs` tells Bing and others that a page changed, if it did (IndexNow). The key file it needs is public by design. Google doesn't take part, and finds changes by itself or through Search Console.
 - The copy on GitHub asks not to be listed, so people find the main address.

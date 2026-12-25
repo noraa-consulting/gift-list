@@ -1,3 +1,4 @@
+import { made as previews } from '../scripts/previews.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CLAIM, ITEM, LIST } from '../public/rules.js'
@@ -25,7 +26,7 @@ test('changes that are not sent yet are marked, and nothing else is', () => {
   assert.deepEqual(waiting([lamp.e.id]), ['lamp'])
 })
 test('every file of the site is kept for opening without internet', () => {
-  const files = readdirSync('public', { recursive: true, withFileTypes: true }).filter(f => f.isFile() && !['_headers', 'sw.js'].includes(f.name) && !/themes\/[^/]+$/.test(f.parentPath) && f.name !== 'occasions.json' && !/\.well-known/.test(f.parentPath) && !/^(robots|llms|[0-9a-f]{32})\.txt$|^sitemap\.xml$|^preview\.png$/.test(f.name) && !f.name.endsWith('-test-only.js')).map(f => `${f.parentPath}/${f.name}`.replace('public', '').replace('/index.html', '/').replace(/\.html$/, '')).sort()
+  const files = readdirSync('public', { recursive: true, withFileTypes: true }).filter(f => f.isFile() && !['_headers', 'sw.js'].includes(f.name) && !/themes\/[^/]+$/.test(f.parentPath) && f.name !== 'occasions.json' && !/\.well-known/.test(f.parentPath) && !/^(robots|llms|[0-9a-f]{32})\.txt$|^sitemap\.xml$/.test(f.name) && !/previews$/.test(f.parentPath) && !Object.keys(previews()).includes(`${f.parentPath}/${f.name}`) && !f.name.endsWith('-test-only.js')).map(f => `${f.parentPath}/${f.name}`.replace('public', '').replace('/index.html', '/').replace(/\.html$/, '')).sort()
   const listed = [...readFileSync('public/sw.js', 'utf8').match(/const FILES = \[([\s\S]*?)\]/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]).sort()
   assert.deepEqual(listed, files)
 })
@@ -33,6 +34,21 @@ test('several of one gift are shared out in order', () => {
   const entries = [item({ quantity: 3 }), claim('ann', 2), claim('ben', 2)]
   assert.deepEqual(secured(entries).map(c => c[1]), [2, 1])
   assert.equal(replay(entries).items[0].remaining, 0)
+})
+test('one of several: whichever is picked, the whole gift is taken', () => {
+  const others = [{ id: 'b', name: 'Red mug', price: '$9' }, { id: 'b', name: 'Twice' }, { id: 'c', name: '' }, { id: 'no spaces', name: 'x' }, null, { id: 'first', name: 'Pretender' }], pick = (who, choice) => entry(CLAIM, who, 'hidden', { itemId: 'mug', quantity: 1, name: who, ...(choice && { choice }) })
+  const [mug] = replay([item({ quantity: 5, others }), pick('ann', 'b'), pick('ben', 'first')], 'ann').items
+  assert.deepEqual([mug.title, mug.quantity, mug.remaining, mug.choices.map(c => c.id)], ['Mug or Red mug', 1, 0, ['first', 'b']])
+  assert.deepEqual(mug.claims.map(c => [c.name, c.secured, c.choice.name]), [['ann', 1, 'Red mug'], ['ben', 0, 'Mug']])
+  // Taking the first one out moves the next one up, and a claim still knows which it was for.
+  const [after] = replay([item({ name: 'Red mug', first: 'b' }), pick('ann', 'b'), pick('ben')]).items
+  assert.deepEqual([after.choices, after.title, after.claims.map(c => c.choice?.name)], [[], 'Red mug', ['Red mug', undefined]])
+  assert.equal(replay([item({ others: 'nonsense', quantity: 2 })]).items[0].quantity, 2)
+  assert.equal(replay([item({ others: Array.from({ length: 50 }, (_, n) => ({ id: `n${n}`, name: 'x' })) })]).items[0].choices.length, 6)
+})
+test('what they want most comes first, then the newest', () => {
+  const gift = (d, want) => entry(ITEM, 'owner', d, { name: d, ...(want !== undefined && { want }) })
+  assert.deepEqual(replay([gift('nice', -1), gift('love', 1), gift('old'), gift('new', 0), gift('odd', 99), gift('love2', 1)]).items.map(i => i.id), ['love2', 'love', 'odd', 'new', 'old', 'nice'])
 })
 test('nonsense quantities are ignored', () => {
   assert.equal(replay([item({ quantity: 2 }), claim('a', -5), claim('b', 1.5), claim('c', 1e9)]).items[0].remaining, 2)

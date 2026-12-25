@@ -221,19 +221,37 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
     },
 
     saveDetails,
-    saveItem: ({ id = crypto.randomUUID(), ...item }) => publish(ITEM, id, item, asOwner()),
-    removeItem: ({ id, name }) => publish(ITEM, id, { name, removed: true }, asOwner()),
+    saveItem: async ({ id = crypto.randomUUID(), ...item }) => {
+      if (enc.encode(JSON.stringify(item)).length > MOST) throw new SaveError('too long') // several choices with very long links
+      return publish(ITEM, id, item, asOwner())
+    },
+    removeItem: ({ id, name, title = name }) => publish(ITEM, id, { name: title, removed: true }, asOwner()),
     // Can't be undone, so it never waits: it either happens now or not at all.
     deleteList: async () => { await publish(LIST, 'list', null, asOwner(), { extra: [['delete', '1']], canWait: false }); wipe() },
 
-    claim: async ({ itemId, quantity = 1, name = '' }) => publish(CLAIM, await box.hideId(itemId), { itemId, quantity, name }, asGuest()),
+    // `choice` says which one, for a gift that is one of several things.
+    claim: async ({ itemId, quantity = 1, name = '', choice }) => publish(CLAIM, await box.hideId(itemId), { itemId, quantity, name, ...(choice && { choice }) }, asGuest()),
     // Signed with the same key as the claim, so nobody else can undo it.
     withdraw: async itemId => publish(CLAIM, await box.hideId(itemId), { itemId, quantity: 0 }, asGuest()),
   }
 }
 
+const enc = new TextEncoder()
+const MOST = 4300 // bytes of one gift that still fit in an entry once scrambled (MAX_CONTENT in rules.js)
+export const MOST_CHOICES = 6
 const validQuantity = n => Number.isInteger(n) && n >= 1 && n <= 99
 const text = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : ''
+
+const either = new Intl.ListFormat('en', { type: 'disjunction' })
+const product = c => ({ name: text(c.name, 200), url: text(c.url, 2000), price: text(c.price, 40), picture: text(c.picture, 500), noPicture: c.noPicture === true })
+// A gift can be one of several things. The first is the gift itself, so a page from before this existed still shows something true.
+// The others are in `others`, each with its own id. Whichever is picked, the claim is for the gift, so they're all taken together.
+function choicesOf(c) {
+  const seen = new Set(['first']), others = (Array.isArray(c.others) ? c.others : []).filter(o => o && typeof o.id === 'string' && /^[\w-]{1,64}$/.test(o.id) && !seen.has(o.id) && seen.add(o.id) && text(o.name, 200)).slice(0, MOST_CHOICES - 1)
+  // `first` says which one the gift itself is, once the original first one has been taken out.
+  const all = [{ id: text(c.first, 64) && !seen.has(c.first) ? c.first : 'first', ...product(c) }, ...others.map(o => ({ id: o.id, ...product(o) }))]
+  return { all, choices: others.length ? all : [] } // `choices` is empty for an ordinary gift
+}
 
 // Turns the server's ordered entries into what people see. First come, first served.
 // `unsent` has the ids of entries that are only on this device so far.
@@ -247,21 +265,22 @@ export function replay(entries, me = null, unsent = new Set()) {
 
   const items = of(ITEM).filter(x => text(x.content.name, 200)).map(({ e, content: c }) => {
     const id = e.tags[0][1]
-    const quantity = validQuantity(c.quantity) ? c.quantity : 1
+    const { all, choices } = choicesOf(c), quantity = !choices.length && validQuantity(c.quantity) ? c.quantity : 1 // one of several things is always just one
     let remaining = quantity
     const seen = new Set()
     const itemClaims = claims.filter(x => x.content.itemId === id && !seen.has(x.e.pubkey) && seen.add(x.e.pubkey)).map(({ e: ce, content }) => {
       const secured = Math.min(content.quantity, remaining)
       remaining -= secured
-      return { id: ce.id, name: text(content.name, 60), quantity: content.quantity, secured, mine: ce.pubkey === me } // secured < quantity: someone got there first
+      return { id: ce.id, name: text(content.name, 60), quantity: content.quantity, secured, mine: ce.pubkey === me, choice: all.find(o => o.id === (content.choice ?? 'first')) ?? null } // secured < quantity: someone got there first
     })
     return {
-      id, name: text(c.name, 200), url: text(c.url, 2000), price: text(c.price, 40), picture: text(c.picture, 500), noPicture: c.noPicture === true, quantity, exact: c.exact === true,
+      id, ...product(c), first: all[0].id, choices, title: choices.length ? either.format(choices.map(o => o.name)) : text(c.name, 200), quantity, exact: c.exact === true, want: [1, -1].includes(c.want) ? c.want : 0,
       removed: c.removed === true, added: Number.isFinite(c.added) ? c.added : e.created_at, remaining, claims: itemClaims, waiting: unsure.has(id),
     }
   })
     // A gift taken off the list stays visible to anyone who already said they'd get it.
     .filter(i => !i.removed || i.claims.some(c => c.mine))
-    .sort((a, b) => b.added - a.added || (a.id < b.id ? -1 : 1))
+    // Most wanted first (`want` is 1, 0 or -1), then newest first.
+    .sort((a, b) => b.want - a.want || b.added - a.added || (a.id < b.id ? -1 : 1))
   return { details, items }
 }

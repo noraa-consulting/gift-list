@@ -44,7 +44,7 @@ With WebMCP, the page offers these tools:
 Without WebMCP, use the page: fill in "What's the list for?", pick a look, press "Make my list", then use the "Add a gift" form.
 
 1. Ask what the list is for and what they'd like, if you don't know.
-2. Add each gift. Include a link if they gave you one. Don't invent links or prices.
+2. Add each gift. Include a link if they gave you one. Don't invent links or prices. If they'd like just one of a few things, add them as one gift and list the others as its other choices.
 3. For each gift, ask or work out whether it has to be that exact one. If you're not sure, leave it as "something similar is fine".
 4. Give them the link for friends and family. Let them send it themselves unless they ask you to.
 5. Remind them to keep "Your own link" safe. It's the only way to change the list on another device.

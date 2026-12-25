@@ -6,6 +6,7 @@
 // There's no tool for what we'd refuse. An assistant that reads the list is told where the person can look instead, because that's when it's likely to be asked.
 const text = (description, maxLength) => ({ type: 'string', description, maxLength })
 const count = description => ({ type: 'integer', description, minimum: 1, maximum: 99 })
+const list = (description, items, maxItems) => ({ type: 'array', description, items, maxItems })
 const giftId = text('The gift’s id, from read_gift_list.', 100)
 const input = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false })
 // Chrome's guide and the draft standard name these differently, so both are here. Browsers ignore names they don't know.
@@ -20,10 +21,10 @@ export function checked(schema, given) {
     let v = given[k]
     if (typeof v === 'string') v = v.trim()
     if (v === undefined || v === null || (v === '' && schema.required.includes(k))) { if (schema.required.includes(k)) wrong(`"${k}" is needed.`); continue }
-    if (rule.type === 'integer' ? !Number.isInteger(v) || v < rule.minimum || v > rule.maximum : typeof v !== rule.type) wrong(`"${k}" has to be ${rule.type === 'integer' ? `a whole number from ${rule.minimum} to ${rule.maximum}` : rule.type === 'boolean' ? 'true or false' : 'text'}.`)
+    if (rule.type === 'array' ? !Array.isArray(v) || v.length > rule.maxItems : rule.type === 'integer' ? !Number.isInteger(v) || v < rule.minimum || v > rule.maximum : typeof v !== rule.type) wrong(`"${k}" has to be ${rule.type === 'array' ? `a list of up to ${rule.maxItems}` : rule.type === 'integer' ? `a whole number from ${rule.minimum} to ${rule.maximum}` : rule.type === 'boolean' ? 'true or false' : 'text'}.`)
     if (rule.maxLength && v.length > rule.maxLength) wrong(`"${k}" can be up to ${rule.maxLength} characters.`)
     if (rule.enum && !rule.enum.includes(v)) wrong(`"${k}" has to be one of: ${rule.enum.join(', ')}.`)
-    out[k] = v
+    out[k] = rule.type === 'array' ? v.map(x => checked(rule.items, x)) : v
   }
   return out
 }
@@ -37,10 +38,14 @@ const aboutList = occasions => ({
 const aboutGift = {
   name: text('What they would like, such as “A blue kite”.', 200), link: text('The product’s web address, from any shop.', 2000), price: text('The price, in words, such as “$20”.', 40),
   how_many: count('How many they would like. Usually 1.'), exact: { type: 'boolean', description: 'true if it has to be this exact one. false if something similar is fine.' },
+  priority: { ...text('How much they want it. Most wanted goes to the top of the list. Usually “normal”.', 20), enum: ['most_wanted', 'normal', 'nice_to_have'] },
+  other_choices: list('Other things that would do instead. Someone gets just one of them all. Replaces the choices it has now. An empty list removes them.', input({ name: text('What it is.', 200), link: text('Its web address.', 2000), price: text('Its price, in words.', 40) }, ['name']), 5),
 }
 const toDetails = a => ({ ...('title' in a && { title: a.title }), ...('occasion' in a && { look: a.occasion, theme: '' }), ...('date' in a && { when: a.date }), ...('note' in a && { note: a.note }), ...('years' in a && { years: a.years }) })
-const toGift = a => ({ ...('name' in a && { name: a.name }), ...('link' in a && { url: webLink(a.link) }), ...('price' in a && { price: a.price }), ...('how_many' in a && { quantity: a.how_many }), ...('exact' in a && { exact: a.exact }) })
-const shown = i => ({ gift_id: i.id, name: i.name, ...(i.url && { link: i.url }), ...(i.price && { price: i.price }), wanted: i.quantity, exact: i.exact })
+const toOther = (o, had = []) => ({ id: had.find(h => h.name === o.name)?.id ?? crypto.randomUUID(), name: o.name, url: webLink(o.link ?? ''), price: o.price ?? '' })
+const priorities = { most_wanted: 1, normal: 0, nice_to_have: -1 }, priorityOf = i => Object.keys(priorities).find(k => priorities[k] === i.want)
+const toGift = (a, i) => ({ ...('priority' in a && { want: priorities[a.priority] }), ...('other_choices' in a && { others: a.other_choices.map(o => toOther(o, i?.choices.slice(1))) }), ...('name' in a && { name: a.name }), ...('link' in a && { url: webLink(a.link) }), ...('price' in a && { price: a.price }), ...('how_many' in a && { quantity: a.how_many }), ...('exact' in a && { exact: a.exact }) })
+const shown = i => ({ gift_id: i.id, name: i.name, ...(i.url && { link: i.url }), ...(i.price && { price: i.price }), wanted: i.quantity, exact: i.exact, priority: priorityOf(i), ...(i.choices.length && { only_one_of_these: i.choices.map(c => ({ choice_id: c.id, name: c.name, ...(c.url && { link: c.url }), ...(c.price && { price: c.price }) })) }) })
 const listOf = (view, gift) => ({ title: view.details.title, date: view.details.when, note: view.details.note, ...(view.state === 'offline' && { warning: 'This may be out of date, because the site can’t be reached.' }), gifts: view.items.map(gift) })
 const found = (page, id) => { const i = page.view().items.find(i => i.id === id); if (!i) throw new Error('There is no gift with that id. Use read_gift_list to see them.'); return i }
 
@@ -65,7 +70,7 @@ export const makerTools = page => [{
   name: 'change_gift', annotations: changing,
   description: 'Changes one gift on the person’s own list. Only send what should change.',
   inputSchema: input({ gift_id: giftId, ...aboutGift }, ['gift_id']),
-  run: async a => { if (a.name === '') throw new Error('"name" can’t be empty.'); return page.saveGift(toGift(a), found(page, a.gift_id)) },
+  run: async a => { if (a.name === '') throw new Error('"name" can’t be empty.'); const i = found(page, a.gift_id); return page.saveGift(toGift(a, i), i) },
 }, {
   name: 'remove_gift', annotations: serious,
   description: 'Takes one gift off the person’s own list. The page asks them to confirm, and this waits for their answer. Anyone who said they would get it is told.',
@@ -91,12 +96,13 @@ export const friendTools = page => [{
 }, {
   name: 'say_getting_gift', annotations: changing,
   description: 'Records that this person is getting a gift, so nobody else buys it too. It doesn’t buy anything. Only use it once they’ve decided. Whoever made the list isn’t shown this unless they choose to look.',
-  inputSchema: input({ gift_id: giftId, how_many: count('How many they are getting. 1 if left out.'), their_name: text('Shown to others with the link. Ask the person first, or leave it out.', 60) }, ['gift_id']),
+  inputSchema: input({ gift_id: giftId, how_many: count('How many they are getting. 1 if left out.'), choice_id: text('Which one, for a gift with only_one_of_these. Ask the person.', 64), their_name: text('Shown to others with the link. Ask the person first, or leave it out.', 60) }, ['gift_id']),
   run: async a => {
     const i = found(page, a.gift_id), many = a.how_many ?? 1
     if (i.claims.some(c => c.mine)) throw new Error('This person has already picked this gift. To change how many, use say_not_getting_gift first.')
     if (i.removed || many > i.remaining) throw new Error(i.removed || !i.remaining ? 'Nobody needs to get this any more.' : `Only ${i.remaining} still needed.`)
-    return page.claim(i, many, a.their_name ?? '')
+    if (i.choices.length ? !i.choices.some(c => c.id === a.choice_id) : a.choice_id) throw new Error(i.choices.length ? '"choice_id" has to be one of the gift’s only_one_of_these.' : 'This gift has no choices, so leave out "choice_id".')
+    return page.claim(i, many, a.their_name ?? '', a.choice_id)
   },
 }, {
   name: 'say_not_getting_gift', annotations: changing,

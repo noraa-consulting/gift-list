@@ -21,7 +21,7 @@ export async function build() {
     const mine = generateSecretKey()
     const me = await openList(friends, { guestKey: mine }), sam = await openList(friends, { guestKey: generateSecretKey() })
     const ids = {}
-    for (const [k, g] of Object.entries({ open: { name: 'Teapot', url: 'https://example.com/t', price: '$38' }, some: { name: 'Wine glasses, plain ones that go in the dishwasher', quantity: 4, price: '$9', exact: true }, full: { name: 'Lamp' }, mine: { name: 'Drill', exact: true }, beaten: { name: 'Jigsaw' }, gone: { name: 'Vase' } })) ids[k] = (await owner.saveItem({ quantity: 1, ...g })).tags[0][1]
+    for (const [k, g] of Object.entries({ open: { name: 'Teapot', url: 'https://example.com/t', price: '$38' }, some: { name: 'Wine glasses, plain ones that go in the dishwasher', quantity: 4, price: '$9', exact: true }, full: { name: 'Lamp', want: -1 }, mine: { name: 'Drill', exact: true }, beaten: { name: 'Jigsaw' }, gone: { name: 'Vase' }, one: { name: 'Mug', want: 1, price: '$12', others: [{ id: 'b', name: 'A bowl for cereal, soup and nearly everything else', url: 'https://www.amazon.com/dp/B00006JSUA', price: '$14.50' }, { id: 'c', name: 'Plate' }] } })) ids[k] = (await owner.saveItem({ quantity: 1, ...g })).tags[0][1]
     await owner.load()
     for (const [k, g] of [['open', { name: 'Teapot', url: 'https://www.amazon.com/dp/B00006JSUA', price: '$38' }], ['mine', { name: 'Drill', exact: true, url: 'https://www.amazon.com/dp/B07FZ8S74R' }]]) await owner.saveItem({ quantity: 1, ...g, id: ids[k] })
     for (const k of ['some', 'full', 'beaten']) await sam.claim({ itemId: ids[k], name: 'Sam', quantity: 1 })
@@ -63,13 +63,14 @@ export async function audit() {
     const pairs = [['line-strong', 'bg', 3], ['line-strong', 'field', 3], ['accent', 'bg', 3], ['head-ink', 'head-bg', 3], ['accent', 'accent-soft', 4.5], ['accent', 'alert-soft', 4.5], ['on-accent', 'accent', 4.5], ['alert', 'alert-soft', 4.5], ['alert', 'bg', 3], ['ink', 'bg', 4.5], ['ink', 'accent-soft', 4.5], ['ink', 'alert-soft', 4.5], ['soft', 'bg', 4.5], ['soft', 'field', 4.5], ['soft', 'accent-soft', 4.5], ['head-ink', 'head-bg', 4.5], ['head-soft', 'head-bg', 4.5]]
     for (const [a, b, min] of pairs) { const r = ratio(a, b); if (r < min) bad.push(`${look}: ${a} on ${b} is ${r}, needs ${min}`); contrast[look] = Math.min(contrast[look] ?? 99, r) }
     q('[data-act=get][aria-label*=glasses]').click(); await run(look + ' dialog')
-    q('dialog').close('no')
+    q('dialog').close('no'); q('[data-act=get][aria-label*=bowl]').click(); await run(look + ' choices dialog'); q('dialog').close('no')
     const real = window.fetch
     window.fetch = async () => { throw new TypeError('offline') }
     try { q('[data-act=get][aria-label*=glasses]').click(); q('dialog button[value=yes]').click(); await until(() => q('.unsent')); await run(look + ' friends, not connected') } finally { window.fetch = real; localStorage.removeItem('gift:unsent:' + l.id) }
     localStorage.setItem('gift:own:' + l.id, JSON.stringify(l.own)); localStorage.removeItem('gift:saved:' + l.id)
     location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); location.hash = l.link; await until(() => q('#gift-form h2') && q('#gifts li h3'))
     q('#spoil').click(); document.querySelectorAll('details').forEach(d => { d.open = true }); document.querySelectorAll('.link-box').forEach(b => { b.hidden = false }); await run(look + ' own list')
+    q('[data-act=edit][aria-label*=bowl]').click(); await until(() => document.querySelectorAll('.choice-form').length === 2); q('[data-more]').click(); await run(look + ' choices form'); q('[data-cancel]').click()
     q('[data-act=remove]').click(); await run(look + ' confirm'); q('dialog').close('no')
   }
   location.hash = '#list-broken'; await until(() => q('h1')?.textContent.startsWith('This link')); await run('message page')

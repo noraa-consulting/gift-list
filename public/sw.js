@@ -4,8 +4,7 @@
 // If this ever has to be switched off, publish an sw.js that deletes this cache and unregisters itself. Don't just remove the file.
 const NAME = 'gift-list-site', WAIT = 5000
 const FILES = ['/agent.js', '/', '/app.js', '/art.js', '/away.js', '/cover.js', '/how-it-works', '/linkname.js', '/meet.js', '/nerds', '/nerds.js', '/picture.js', '/pieces.js', '/record.js', '/rules.js', '/secret.js',
-  '/shops/amazon.js', '/shops/bestbuy.js', '/shops/darntough.js', '/shops/index.js', '/shops/shopify.js', '/shops/target.js',
-  '/store.js', '/style.css', '/themes.js', '/themes/index.json', '/vendor/sign.js', '/where.js'] // a test checks that nothing is missing
+  '/shops.js', '/store.js', '/style.css', '/themes.js', '/themes/index.json', '/vendor/sign.js', '/where.js'] // a test checks that nothing is missing
 const BASE = new URL(self.registration.scope).pathname.slice(0, -1) // the copy on GitHub lives in a folder
 const nameOf = url => { const { origin, pathname } = new URL(url); return origin === location.origin && pathname.startsWith(`${BASE}/`) ? pathname.slice(BASE.length) : null }
 
@@ -28,14 +27,16 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 
 self.addEventListener('fetch', e => {
   const { request } = e, name = nameOf(request.url)
-  if (request.method !== 'GET' || !(FILES.includes(name) || isTheme(name))) return
+  // Each theme's own address, such as /christmas-snow, is the main page with other words for chat apps. So the main page's copy stands in.
+  const main = request.mode === 'navigate' && /^\/[a-z0-9-]+$/.test(name) && !FILES.includes(name)
+  if (request.method !== 'GET' || !(FILES.includes(name) || isTheme(name) || main)) return
   e.respondWith((async () => {
-    const kept = await caches.open(NAME), old = await kept.match(BASE + name)
+    const kept = await caches.open(NAME), old = await kept.match(BASE + (main ? '/' : name))
     const stop = new AbortController(), timer = old && setTimeout(() => stop.abort(), WAIT) // a bad connection counts as none
     try {
       const fresh = await fetch(request, { signal: stop.signal })
       clearTimeout(timer) // it has started to arrive, so let it finish
-      if (fresh.ok && !fresh.redirected) {
+      if (fresh.ok && !fresh.redirected && !main) {
         const list = name === '/themes/index.json' && fresh.clone()
         e.waitUntil(kept.put(BASE + name, fresh.clone()).then(() => list && keepThemes(kept, list)))
       }

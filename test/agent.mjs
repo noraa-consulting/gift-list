@@ -51,6 +51,17 @@ await suite(async check => {
   await use(laptop, 'change_gift', { gift_id: kite.gift_id, price: '$20' })
   check('a friend’s assistant that tries anyway gets nowhere', (await use(friend, 'change_gift', { gift_id: kite.gift_id, name: 'Taken over' }))?.result === undefined && (await use(laptop, 'read_gift_list')).gifts.some(g => g.name === 'A blue kite'))
 
+  await use(laptop, 'change_gift', { gift_id: kite.gift_id, priority: 'nice_to_have' }); check('and say what matters least, which goes last', (await use(laptop, 'read_gift_list')).gifts.at(-1).priority === 'nice_to_have' && /Kite|kite/.test(await laptop.locator('#gifts li h3').last().textContent()))
+  await use(laptop, 'change_gift', { gift_id: kite.gift_id, priority: 'normal' })
+  await use(laptop, 'add_gift', { name: 'Small tent', price: '$80', other_choices: [{ name: 'Big tent', link: 'https://shop.example/big' }] })
+  await friend.reload(); await has(friend, 'say_getting_gift')
+  const tent = (await use(friend, 'read_gift_list')).gifts.find(g => g.only_one_of_these), big = tent.only_one_of_these.find(c => c.name === 'Big tent')
+  check('a gift can be one of several, and the friend has to say which', /choice_id/.test((await use(friend, 'say_getting_gift', { gift_id: tent.gift_id })).not_done) && /You’re getting/.test((await use(friend, 'say_getting_gift', { gift_id: tent.gift_id, choice_id: big.choice_id })).result) && /You’re getting Big tent/.test(await friend.textContent('#gifts')))
+  await use(friend, 'say_not_getting_gift', { gift_id: tent.gift_id })
+  await use(laptop, 'change_gift', { gift_id: tent.gift_id, other_choices: [] })
+  check('and an empty list makes it an ordinary gift again', !(await use(laptop, 'read_gift_list')).gifts.some(g => g.only_one_of_these))
+  const goes = use(laptop, 'remove_gift', { gift_id: tent.gift_id }); await laptop.click('dialog button[value=yes]'); await goes
+
   await maker.reload(); await has(maker, 'read_gift_list'); await maker.waitForTimeout(300)
   // The sentence about where to look has to be word for word what it was before anything was picked.
   const { what_has_been_picked: pointer, ...secret } = await use(maker, 'read_gift_list')

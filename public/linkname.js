@@ -1,5 +1,5 @@
 // Works out a gift's name, and where its picture is, from its shop link.
-// What's special about each shop lives in shops/. This file only knows the general rules.
+// What's special about each shop lives in src/shops/. This file only knows the general rules.
 
 // Finds the link in pasted text. Shopping apps often share "Look at this! https://…".
 export function tidyLink(text) {
@@ -38,7 +38,7 @@ export function linkReader(shops) {
     const shop = shops.find(s => s.owns(url.hostname)) ?? {}
     return { shop, url: shop.open?.(url) ?? url }
   }
-  const shopOf = picture => shops.find(s => s.pictureHost && picture.startsWith(`${s.pictureHost}/`))
+  const shopOf = picture => shops.find(s => [s.pictureHost ?? []].flat().some(h => picture.startsWith(`${h}/`)))
   return {
     nameFromLink(link) {
       try {
@@ -53,13 +53,12 @@ export function linkReader(shops) {
       } catch { return '' }
     },
     // Most pictures come from the link. A few are addresses the shop gave when the gift was added, which must be the shop's own.
-    pictureOf(gift) { return this.pictureUrl(gift.url) || (gift.picture && shopOf(gift.picture)?.ask ? gift.picture : '') },
+    pictureOf(gift) { return this.pictureUrl(gift.url) || (gift.picture && shops.some(s => s.ask && [s.pictureHost ?? []].flat().some(h => gift.picture.startsWith(`${h}/`))) ? gift.picture : '') },
     anonymous: picture => !!shopOf(picture)?.anonymous,
-    withPictures: shops.filter(s => s.pictureHost).map(s => s.name),
     canAsk(link) { try { return !!read(link).shop.ask } catch { return false } },
-    // What the shop itself says about the product, or null.
+    // What the shop itself says about the product, { name, picture, price }, or null. Anything it left out is ''.
     async askShop(link) {
-      try { const { shop, url } = read(link); return await shop.ask?.(url) ?? null } catch (err) { console.warn('The shop didn’t answer:', err); return null }
+      try { const { shop, url } = read(link), said = await shop.ask?.(url); return said ? { name: '', picture: '', price: '', ...said } : null } catch (err) { console.warn('The shop didn’t answer:', err); return null }
     },
     // The shop's advice when it has pictures but this link doesn't lead to one, or ''.
     pictureTip(link) {
