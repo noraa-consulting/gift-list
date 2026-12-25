@@ -1,0 +1,10 @@
+export default {
+  links: [
+    { link: 'https://www.officedepot.com/a/products/196517/Boise-X-9-Multi-Use-Printer/', name: 'Boise X 9 Multi Use Printer', picture: 'https://media.officedepot.com/images/f_auto,q_auto,e_sharpen,h_450/products/196517/196517_o01', says: { name: 'Boise® X-9® Multi-Use Printer & Copy Paper, 10 Reams, White, Letter (8.5" x 11"), 5000 Sheets Per Case, 20 Lb, 92 Brightness', picture: 'https://media.officedepot.com/images/f_auto,q_auto,e_sharpen,h_450/products/196517/196517_o01_090723/image.jpg', price: '$48.99' } },
+    { link: 'https://www.officedepot.com/a/products/5150588/Shaquille-ONeal-Premier-Collection-Leandros-Big/', name: 'Shaquille ONeal Premier Collection Leandros Big', picture: 'https://media.officedepot.com/images/f_auto,q_auto,e_sharpen,h_450/products/5150588/5150588_o01', says: { name: 'Shaquille O\'Neal™ Leandros Big & Tall Ergonomic Mesh/Fabric High-Back Executive Office Chair, Black/Gray, BIFMA Compliant', picture: 'https://media.officedepot.com/images/f_auto,q_auto,e_sharpen,h_450/products/5150588/5150588_o01/image.jpg', price: '$349.99' } },
+  ],
+  answers: {
+    'https://www.officedepot.com/a/products/196517/Boise-X-9-Multi-Use-Printer/': '<script type="application/ld+json">{"@type":"Product","name":"Boise® X-9® Multi-Use Printer & Copy Paper, 10 Reams, White, Letter (8.5\\" x 11\\"), 5000 Sheets Per Case, 20 Lb, 92 Brightness","image":"https://media.officedepot.com/images/f_auto,q_auto,e_sharpen,h_450/products/196517/196517_o01_090723/image.jpg","offers":{"@type":"Offer","price":"48.99","priceCurrency":"USD"}}</script>',
+    'https://www.officedepot.com/a/products/5150588/Shaquille-ONeal-Premier-Collection-Leandros-Big/': '<script type="application/ld+json">{"@type":"Product","name":"Shaquille O\'Neal™ Leandros Big & Tall Ergonomic Mesh/Fabric High-Back Executive Office Chair, Black/Gray, BIFMA Compliant","image":"https://media.officedepot.com/images/f_auto,q_auto,e_sharpen,h_450/products/5150588/5150588_o01/image.jpg","offers":{"@type":"Offer","price":"349.99","priceCurrency":"USD"}}</script>',
+  },
+}

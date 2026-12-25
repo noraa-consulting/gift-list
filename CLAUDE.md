@@ -26,6 +26,7 @@ A shop's file in `src/shops/` can find a gift's name, picture and price. **If on
 
 - Write it as `// No picture or price: ` and then the reason. Name only what's missing: `// No name: `, `// No price: ` or `// No name, picture or price: `.
 - Give the real reason, such as "the link has only a number" or "Etsy only answers apps that have a key". If all we know is that we found no way, say that.
+- Test in an ordinary browser before deciding a shop doesn't support something. Shops often turn away scripts, `curl` and the test browser, but not people, so being turned away there proves nothing. It counts when Chrome's console says the shop's CORS rules block the page, or when an ordinary browser gets a check for robots instead of the product.
 - If a shop starts to support it, take the comment out when you add the lookup.
 
 `npm test` compares the comments with each shop's examples in `test/shops/`. It fails if something is missing with no comment, and if a comment says something is missing that isn't.

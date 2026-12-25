@@ -2,7 +2,7 @@
 // Real browsers, the real page at a second address, and our own relay on this computer.
 //   node test/nohost.mjs            never contacts anything outside this computer
 //   node test/nohost.mjs --public   the same, through the public relays the live site uses (made-up lists only)
-import { writeFileSync } from 'node:fs'
+import { writeFileSync, readdirSync } from 'node:fs'
 import { copyProject, openBrowser, secondAddress, start, stop, suite } from './site.mjs'
 import { getPublicKey } from '../public/vendor/sign.js'
 import { COPY, HOME, HOST, RELAYS } from '../public/where.js'
@@ -12,7 +12,8 @@ await suite(async check => {
   const project = copyProject('nohost'), { at, swap } = project
   // Only the addresses and waiting times differ from what's published.
   swap('public/where.js', [HOME, site], [COPY, copy], [HOST, getPublicKey(Buffer.from(key, 'hex'))], [JSON.stringify(RELAYS).replaceAll('"', "'").replaceAll(',', ', '), JSON.stringify(relays)], ['PATIENCE = 15_000, LOOK_EVERY = 20_000', 'PATIENCE = 800, LOOK_EVERY = 700'])
-  swap('public/_headers', [RELAYS.join(' '), relays.join(' ')])
+  if (!open) swap('public/_headers', ['https: wss:', 'https: wss: ws:'])
+  for (const f of readdirSync(at('public')).filter(f => f.endsWith('.html'))) swap(`public/${f}`, [RELAYS.join(' '), relays.join(' ')])
   secondAddress(project, copy)
   const startHost = () => start(8940, { key, cwd: project.dir, dir: at('host') })
   const [host] = await Promise.all([startHost(), open || start(8941, { cwd: project.dir, dir: at('relay'), config: 'relay/wrangler.jsonc' })])

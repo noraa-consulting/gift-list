@@ -7,7 +7,7 @@ import { shops as listed } from '../src/shops/index.js'
 import { asPrice } from '../src/shops/price.js'
 import { hosts, made, table } from '../scripts/shops.mjs'
 
-const helpers = ['index.js', 'price.js', 'shopify.js']
+const helpers = ['index.js', 'microsoft-store.js', 'page.js', 'price.js', 'shopify.js']
 // SHOPS=ebay,etsy checks only those, also before they're listed.
 const only = process.env.SHOPS?.split(',').map(s => `${s}.js`), files = only ?? readdirSync('src/shops').filter(f => !helpers.includes(f))
 const shops = only ? await Promise.all(files.map(async f => (await import(`../src/shops/${f}`)).default)) : listed, reader = linkReader(shops)
@@ -52,10 +52,10 @@ for (const file of files.filter(f => existsSync(`test/shops/${f.replace('.js', '
         const { origin } = new URL(url)
         assert.ok([shop.askHost].flat().includes(origin), `asked ${origin}, which isn't its askHost`)
         assert.ok(options.credentials === 'omit' && options.referrerPolicy === 'no-referrer' && options.signal, 'asks without cookies, without saying who is asking, and with a time limit')
-        return url in answers ? Response.json(answers[url]) : new Response('', { status: 404 })
+        return url in answers ? (typeof answers[url] === 'string' ? new Response(answers[url]) : Response.json(answers[url])) : new Response('', { status: 404 })
       }
       try { assert.deepEqual(await reader.askShop(link), says ?? null, link) } finally { globalThis.fetch = real }
-      if (says?.picture) assert.equal(reader.pictureOf({ url: link, picture: says.picture }), says.picture, 'its picture may be shown')
+      if (says?.picture && !picture) assert.equal(reader.pictureOf({ url: link, picture: says.picture }), says.picture, 'its picture may be shown')
     }
   })
   test(`${shop.name}: nobody else’s links`, () => {

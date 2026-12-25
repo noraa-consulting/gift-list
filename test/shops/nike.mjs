@@ -1,0 +1,10 @@
+export default {
+  links: [
+    { link: 'https://www.nike.com/t/jordan-brooklyn-mens-oversized-fleece-pullover-hoodie-e9HjcDLe/IM8911-360', name: 'Jordan brooklyn mens oversized fleece pullover hoodie', says: { name: 'Jordan Brooklyn Men\'s Oversized Fleece Pullover Hoodie', picture: 'https://static.nike.com/a/images/t_default/u_126ab356-44d8-4a06-89b4-fcdcc8df0245,c_scale,fl_relative,w_1.0,h_1.0,fl_layer_apply/4cd97e87-2201-4de7-8e42-370cea3a607b/M+J+BRK+OVZ+FLC+PO+BB.png', price: '$75' } },
+    { link: 'https://www.nike.com/t/jordan-college-howard-university-womens-phoenix-fleece-crewneck-sweatshirt-yIWHYkbI/W33302HOWD26-NVY', name: 'Jordan college howard university womens phoenix fleece crewneck sweatshirt', says: { name: 'Jordan College (Howard University) Women\'s Phoenix Fleece Crewneck Sweatshirt', picture: 'https://static.nike.com/a/images/t_default/u_126ab356-44d8-4a06-89b4-fcdcc8df0245,c_scale,fl_relative,w_1.0,h_1.0,fl_layer_apply/7017d6b8-d747-4ef3-bce8-ee7b57e00139/HBCU+W+PHX+FLC+CREW.png', price: '$63.97' } },
+  ],
+  answers: {
+    'https://www.nike.com/t/jordan-brooklyn-mens-oversized-fleece-pullover-hoodie-e9HjcDLe/IM8911-360': '<script type="application/ld+json">{"@type":"Product","name":"Jordan Brooklyn Men\'s Oversized Fleece Pullover Hoodie","image":"https://static.nike.com/a/images/t_default/u_126ab356-44d8-4a06-89b4-fcdcc8df0245,c_scale,fl_relative,w_1.0,h_1.0,fl_layer_apply/4cd97e87-2201-4de7-8e42-370cea3a607b/M+J+BRK+OVZ+FLC+PO+BB.png","offers":{"@type":"Offer","price":"75","priceCurrency":"USD"}}</script>',
+    'https://www.nike.com/t/jordan-college-howard-university-womens-phoenix-fleece-crewneck-sweatshirt-yIWHYkbI/W33302HOWD26-NVY': '<script type="application/ld+json">{"@type":"Product","name":"Jordan College (Howard University) Women\'s Phoenix Fleece Crewneck Sweatshirt","image":"https://static.nike.com/a/images/t_default/u_126ab356-44d8-4a06-89b4-fcdcc8df0245,c_scale,fl_relative,w_1.0,h_1.0,fl_layer_apply/7017d6b8-d747-4ef3-bce8-ee7b57e00139/HBCU+W+PHX+FLC+CREW.png","offers":{"@type":"Offer","price":"63.97","priceCurrency":"USD"}}</script>',
+  },
+}
