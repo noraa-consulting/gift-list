@@ -13,5 +13,5 @@ export async function ask(url) {
   const picture = ['BoxArt', 'Poster', 'Tile', 'Logo'].map(kind => pictures.find(i => i.ImagePurpose === kind && i.Width >= 200)).find(Boolean)
   // Only what's really for sale counts. Several prices, such as one for members, means we can't tell which is meant.
   const prices = new Set((p.DisplaySkuAvailabilities ?? []).flatMap(s => s.Availabilities ?? []).filter(a => a.Actions?.includes('Purchase')).map(a => asPrice(a.OrderManagementData?.Price?.ListPrice, a.OrderManagementData?.Price?.CurrencyCode)).filter(Boolean))
-  return { name: String(about.ProductTitle ?? '').trim(), picture: picture ? picture.Uri + (picture.Uri.startsWith(small) ? '?w=500' : '') : '', price: prices.size === 1 ? [...prices][0] : '' }
+  return { name: String(about.ProductTitle ?? '').trim(), picture: picture ? picture.Uri + (picture.Uri.startsWith(`${small}/`) ? '?w=500' : '') : '', price: prices.size === 1 ? [...prices][0] : '' }
 }
