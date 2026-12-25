@@ -1,4 +1,4 @@
-import { wordsIn } from '../linkname.js'
+import { wordsIn } from '../../public/linkname.js'
 
 // Links look like /p/men-39-s-socks-goodfellow-38-co-8482/-/A-12345678
 export default {

@@ -1,4 +1,4 @@
-import { wordsIn } from '../linkname.js'
+import { wordsIn } from '../../public/linkname.js'
 
 const pictureHost = 'https://pisces.bbystatic.com'
 

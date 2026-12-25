@@ -1,4 +1,4 @@
-import { wordsIn } from '../linkname.js'
+import { wordsIn } from '../../public/linkname.js'
 
 const owns = host => /(^|\.)amazon\.[a-z]{2,3}(\.[a-z]{2})?$/.test(host)
 const pictureHost = 'https://m.media-amazon.com'

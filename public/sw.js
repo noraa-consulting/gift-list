@@ -4,8 +4,7 @@
 // If this ever has to be switched off, publish an sw.js that deletes this cache and unregisters itself. Don't just remove the file.
 const NAME = 'gift-list-site', WAIT = 5000
 const FILES = ['/agent.js', '/', '/app.js', '/art.js', '/away.js', '/cover.js', '/how-it-works', '/linkname.js', '/meet.js', '/nerds', '/nerds.js', '/picture.js', '/pieces.js', '/record.js', '/rules.js', '/secret.js',
-  '/shops/amazon.js', '/shops/bestbuy.js', '/shops/darntough.js', '/shops/index.js', '/shops/shopify.js', '/shops/target.js',
-  '/store.js', '/style.css', '/themes.js', '/themes/index.json', '/vendor/sign.js', '/where.js'] // a test checks that nothing is missing
+  '/shops.js', '/store.js', '/style.css', '/themes.js', '/themes/index.json', '/vendor/sign.js', '/where.js'] // a test checks that nothing is missing
 const BASE = new URL(self.registration.scope).pathname.slice(0, -1) // the copy on GitHub lives in a folder
 const nameOf = url => { const { origin, pathname } = new URL(url); return origin === location.origin && pathname.startsWith(`${BASE}/`) ? pathname.slice(BASE.length) : null }
 

@@ -68,9 +68,9 @@ export default {
   },
 
   async 'C2-2'(t) {
-    const asked = gate(), first = gate(), late = gate(), sock = says({ title: 'Hiker sock', featured_image: '//cdn.shopify.com/sock.jpg' }), shops = {
+    const asked = gate(), first = gate(), late = gate(), sock = says({ product: { title: 'Hiker sock', image: { src: '//cdn.shopify.com/sock.jpg' }, variants: [{ id: 1, price: '24.95', price_currency: 'USD' }] } }), shops = {
       'cdn.shopify.com': picture,
-      'darntough.com': async r => { if (r.url().includes('hiker')) { await first; return sock } if (r.url().includes('late')) { asked.open(); await late; return says({ title: 'Late sock', featured_image: '//cdn.shopify.com/late.jpg' }) } return { status: 500, headers: { 'access-control-allow-origin': '*' }, body: '' } },
+      'darntough.com': async r => { if (r.url().includes('hiker')) { await first; return sock } if (r.url().includes('late')) { asked.open(); await late; return says({ product: { title: 'Late sock', image: { src: '//cdn.shopify.com/late.jpg' }, variants: [{ id: 1, price: '99.00', price_currency: 'USD' }] } }) } return { status: 500, headers: { 'access-control-allow-origin': '*' }, body: '' } },
     }
     const { list, maker, friend } = await t.family({ maker: { shops, copying: true }, friend: { shops: { 'cdn.shopify.com': picture } } })
     await fill(maker, { name: 'Socks' }); await paste(t, maker, 'url', 'https://darntough.com/products/hiker-sock'); await toAdd(maker).click(); first.open()

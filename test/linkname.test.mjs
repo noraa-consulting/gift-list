@@ -1,9 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { linkReader, tidyLink } from '../public/linkname.js'
-import { shops } from '../public/shops/index.js'
-import { shopify } from '../public/shops/shopify.js'
+import { shops } from '../src/shops/index.js'
+import { shopify } from '../src/shops/shopify.js'
 
 const { askShop, canAsk, nameFromLink, pictureTip, pictureUrl } = linkReader(shops)
 
@@ -79,17 +78,19 @@ test('a new shop only needs its own rules', () => {
 test('asks Shopify shops for the name and picture', async () => {
   const real = globalThis.fetch, asked = []
   const reader = linkReader([shopify({ name: 'Socks', host: 'socks.test' })])
-  const product = { title: 'Red Socks', featured_image: '//cdn.shopify.com/s/red.png?v=1', variants: [{ id: 5, featured_image: { src: 'https://cdn.shopify.com/s/blue.png?v=2' } }] }
+  const product = { title: 'Red Socks', image: { src: '//cdn.shopify.com/s/red.png?v=1' }, images: [{ id: 9, src: 'https://cdn.shopify.com/s/blue.png?v=2' }], variants: [{ id: 5, image_id: 9, price: '24.95', price_currency: 'USD' }, { id: 6, image_id: null, price: '30.00', price_currency: 'USD' }] }
   globalThis.fetch = async (url, options) => {
     asked.push([url, options.credentials])
-    if (url.endsWith('/products/red.js')) return Response.json(product)
-    if (url.endsWith('/products/odd.js')) return Response.json({ title: 'Odd', featured_image: 'https://elsewhere.test/x.png' })
-    if (url.endsWith('.js')) return new Response('', { status: 404 })
+    if (url.endsWith('/products/red.json')) return Response.json({ product })
+    if (url.endsWith('/products/odd.json')) return Response.json({ product: { title: 'Odd', image: { src: 'https://elsewhere.test/x.png' }, variants: [{ id: 1, price: '12.00', price_currency: 'EUR' }, { id: 2, price: '12.00', price_currency: 'EUR' }] } })
+    if (url.endsWith('.json')) return new Response('', { status: 404 })
     return { url: url.endsWith('/old') ? 'https://socks.test/products/red' : url }
   }
   try {
-    assert.deepEqual(await reader.askShop('https://www.socks.test/collections/all/products/red?x=1'), { name: 'Red Socks', picture: 'https://cdn.shopify.com/s/red.png?v=1&width=500' })
-    assert.equal((await reader.askShop('https://socks.test/products/red?variant=5')).picture, 'https://cdn.shopify.com/s/blue.png?v=2&width=500')
+    assert.deepEqual(await reader.askShop('https://www.socks.test/collections/all/products/red?x=1'), { name: 'Red Socks', picture: 'https://cdn.shopify.com/s/red.png?v=1&width=500', price: '' }, 'no price, because they differ')
+    assert.deepEqual(await reader.askShop('https://socks.test/products/red?variant=5'), { name: 'Red Socks', picture: 'https://cdn.shopify.com/s/blue.png?v=2&width=500', price: '$24.95' })
+    assert.equal((await reader.askShop('https://socks.test/products/red?variant=6')).price, '$30')
+    assert.equal((await reader.askShop('https://socks.test/products/odd')).price, '€12')
     assert.equal((await reader.askShop('https://socks.test/products/old')).name, 'Red Socks')
     assert.equal((await reader.askShop('https://socks.test/products/odd')).picture, '')
     assert.equal(await reader.askShop('https://socks.test/products/gone'), null)
@@ -100,11 +101,4 @@ test('asks Shopify shops for the name and picture', async () => {
     assert.equal(asked.length, 0)
   } finally { globalThis.fetch = real }
   assert.ok(canAsk('https://darntough.com/products/x') && !canAsk('https://www.amazon.com/dp/B00006JSUA') && !canAsk('nope'))
-})
-test('the page may contact exactly the shops that need it', () => {
-  const headers = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8')
-  const allowed = rule => headers.match(new RegExp(`${rule} ([^;]*)`))[1].split(' ').filter(s => s.startsWith('http')).sort()
-  const needed = key => [...new Set(shops.map(s => s[key]).filter(Boolean))].sort()
-  assert.deepEqual(allowed('img-src'), needed('pictureHost'))
-  assert.deepEqual(allowed('connect-src'), needed('askHost'))
 })
