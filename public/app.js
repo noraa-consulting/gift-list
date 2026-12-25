@@ -564,17 +564,17 @@ async function listPage(info, turn) {
     let giftId = i?.id ?? crypto.randomUUID() // stays the same if a save has to be tried again
     let hide = !!i?.noPicture, picture = null
     const asking = new Set() // shops that are still answering
-    const answers = new Map([i, ...(i?.choices ?? [])].filter(c => c?.picture).map(c => [c.url, { picture: c.picture }])) // link -> what the shop said
+    const answers = new Map([i, ...(i?.choices ?? [])].filter(c => c?.picture).map(c => [c.url, { picture: c.picture, old: true }])) // link -> what the shop said. Old ones are from last time
     const answer = link => answers.get(link)?.picture ?? ''
     const findPicture = async () => {
       const wanted = pictureOf({ url: url.value, picture: answer(url.value) }), tip = pictureTip(url.value)
       if (!wanted) pictureNote.textContent = tip
       box.hidden = !wanted && !tip
-      if (wanted === picture) return
-      if (picture !== null) hide = false // a different product
+      if (wanted === picture) return !!photos.get(wanted)
+      if (picture !== null && url.value !== i?.url) hide = false // a different product
       picture = wanted
       box.classList.remove('found')
-      if (!wanted) return
+      if (!wanted) return false
       pictureNote.textContent = 'Looking for a picture…'
       const found = await pictureLoads(wanted, anonymous(wanted))
       if (wanted !== picture) return
@@ -583,9 +583,9 @@ async function listPage(info, turn) {
       box.classList.toggle('found', found)
       showIt.checked = !hide
       pictureNote.textContent = found ? 'We found this picture using the link. Untick the box if it’s not right.' : 'We couldn’t find a picture for that link, so we’ll show a drawing.'
+      return found
     }
     showIt.onchange = () => { hide = !showIt.checked }
-    findPicture()
 
     const waiting = () => {
       box.hidden = false
@@ -598,18 +598,19 @@ async function listPage(info, turn) {
       let named = '', priced = ''
       const fill = async () => {
         const link = url.value = tidyLink(url.value)
-        if (canAsk(link) && !answers.has(link)) {
+        if (canAsk(link) && (answers.get(link)?.old ?? true)) {
           waiting()
           const answer = askShop(link).then(said => { if (said) answers.set(link, said) })
           asking.add(answer); await answer; asking.delete(answer)
           if (url.value !== link) return
+          note.textContent = ''
         }
         showPicture()
         const said = answers.get(link), web = isWebLink(link)
         if (!price.value.trim() || price.value === priced) {
           price.value = priced = said?.price ?? ''
           priceNote.textContent = priced ? 'This is the shop’s price today. Change it if it’s not right.' : web ? 'We couldn’t get a price from that shop, so type it if you know it.' : ''
-        }
+        } else priceNote.textContent = said?.price && said.price !== price.value.trim() ? `The shop’s price today is ${said.price}.` : ''
         if (name.value.trim() && name.value !== named) return
         const found = said?.name || nameFromLink(link)
         if (found === named && found) return
@@ -620,6 +621,9 @@ async function listPage(info, turn) {
       url.addEventListener('change', fill)
       name.addEventListener('input', () => { note.textContent = '' })
       price.addEventListener('input', () => { priceNote.textContent = '' })
+      // Opened to be changed, with only a drawing: the shop may have a picture by now.
+      const link = url.value
+      showPicture().then(found => { if (found === false && url.value === link && here === forms && canAsk(link)) fill() })
     }
     fillFrom({ url, name, price, note, priceNote }, findPicture, waiting)
 
@@ -650,11 +654,12 @@ async function listPage(info, turn) {
         const found = !!wanted && await pictureLoads(wanted, anonymous(wanted))
         if (wanted !== looking) return
         if (wanted) photos.set(wanted, found)
-        if (!found) return
+        if (!found) return false
         const img = shown.querySelector('img')
         if (anonymous(wanted)) img.crossOrigin = 'anonymous'
         img.src = wanted
         shown.hidden = false
+        return true
       }
       fillFrom({ ...at, note, priceNote }, look, () => { note.textContent = 'Asking the shop about this…' })
       row.querySelector('button').onclick = () => {
@@ -662,7 +667,7 @@ async function listPage(info, turn) {
         row.remove(); recount(); typed = true
         ;(next?.querySelector('button') ?? more).focus()
       }
-      look(); recount()
+      recount()
       return at
     }
     for (const c of i?.choices.slice(1) ?? []) addRow(c)

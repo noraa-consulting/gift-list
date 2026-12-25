@@ -93,6 +93,44 @@ export default {
     await t.check('when the shop fails, the gift is still saved', () => row(maker, 'More socks').isVisible())
   },
 
+  async 'C2-3'(t) {
+    const asks = {}, sells = (title, src, price) => says({ product: { title, image: src && { src: `//cdn.shopify.com/${src}.jpg` }, variants: [{ id: 1, price, price_currency: 'USD' }] } })
+    let ready = false // whether the shop has pictures yet
+    const shops = { 'cdn.shopify.com': picture, 'darntough.com': r => {
+      const what = r.url().match(/products\/([\w-]+)/)[1]; asks[what] = (asks[what] ?? 0) + 1
+      return what === 'new-hat' ? sells('New hat', 'hat', '30.00') : sells(what, ready && what, '24.95')
+    } }, sock = 'https://darntough.com/products/hiker-sock', glove = 'https://darntough.com/products/glove', hat = 'https://darntough.com/products/new-hat'
+    const { maker, friend } = await t.family({ maker: { shops, copying: true }, friend: { shops: { 'cdn.shopify.com': picture } } }), form = maker.locator('#gift-form'), pictures = maker.getByRole('checkbox', { name: 'Show this picture' })
+    const choice = what => form.locator('.choice-form').getByLabel(what), shownWith = async name => (await photo(row(friend, name))).join() === 'true'
+    const open = async name => { await changeIt(maker, name).click(); await form.getByText('Change this gift').waitFor() }
+    await paste(t, maker, 'url', sock); await t.check('at first the shop has no picture', async () => await value(maker, 'price') === '$24.95' && asks['hiker-sock'] === 1)
+    await fill(maker, { name: 'My socks', price: '$20' }); await submit(maker); await news(friend); await row(friend, 'My socks').waitFor()
+    await t.check('so there’s a drawing', async () => (await photo(row(friend, 'My socks'))).length === 0)
+
+    ready = true; asks['hiker-sock'] = 0
+    await open('My socks'); await pictures.waitFor()
+    await t.check('opening it to change it finds the picture the shop has now', () => asks['hiker-sock'] === 1)
+    await t.check('without touching the name or the price', async () => await value(maker, 'name') === 'My socks' && await value(maker, 'price') === '$20')
+    await t.check('but it does say what the shop asks today', async () => /shop’s price today is \$24\.95/.test(await text(form)))
+    await saveGift(maker).click(); await status(maker).getByText('Saved.').waitFor(); await news(friend)
+    await t.check('friends get the picture once it’s saved', () => shownWith('My socks'))
+
+    asks['hiker-sock'] = 0; await open('My socks'); await pictures.waitFor()
+    await maker.waitForTimeout(300); t.same('with a picture, opening it doesn’t bother the shop', asks['hiker-sock'], 0)
+    await paste(t, maker, 'url', hat); await t.check('a new link is looked up', async () => asks['new-hat'] >= 1 && /shop’s price today is \$30/.test(await text(form)))
+    await t.check('and what was there stays until the person changes it', async () => await value(maker, 'name') === 'My socks' && await value(maker, 'price') === '$20')
+
+    ready = false; await button(maker, 'Add another choice').click(); await choice('Its link (optional)').fill(glove); await choice('Its link (optional)').blur()
+    await t.check('a choice’s link is looked up too', async () => await choice('Its price (optional)').inputValue() === '$24.95')
+    await choice('What is it?').fill('Gloves'); await saveGift(maker).click(); await status(maker).getByText('Saved.').waitFor()
+    ready = true; asks.glove = 0; asks['new-hat'] = 0; await maker.getByRole('button', { name: /^Change My socks/ }).click(); await form.getByText('Change this gift').waitFor()
+    await t.check('a choice with only a drawing is looked up when the gift is opened', async () => await form.getByLabel('Show its picture').isVisible() && asks.glove === 1)
+    t.same('and the one that has a picture isn’t', asks['new-hat'], 0)
+    await choice('Its link (optional)').fill(sock); await choice('Its link (optional)').blur()
+    await t.check('changing a choice’s link looks that up', () => asks['hiker-sock'] >= 1)
+    await t.check('and nothing is left saying it’s still asking', async () => !/Asking the shop/.test(await text(form)))
+  },
+
   async 'C3-1'(t) {
     const shops = { 'm.media-amazon.com': r => (r.url().includes('GOOD') ? picture : r.url().includes('TINY') ? dot : broken) }
     const { maker, friend } = await t.family({ gifts: [], maker: { shops }, friend: { shops } })
