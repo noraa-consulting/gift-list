@@ -1,4 +1,4 @@
-// Staying in one piece: W-1 to W-11
+// Staying in one piece: W-1 to W-13
 import { add, between, button, dialog, dropIt, fields, fill, gate, getIt, heading, heard, home, inDialog, makeByHand, news, order, pause, pick, reads, removeIt, row, saveGift, savesFrom, site, status, text, toAdd, toMake } from './helpers.mjs'
 
 const unsent = p => p.getByText('Not sent yet')
@@ -145,5 +145,17 @@ export default {
     await pick(friend, 'Kite', { wait: false }); await pick(friend, 'Lamp', { wait: false }); hold.open(); await dropIt(friend, 'Lamp').waitFor()
     await t.check('the second is saved', (await list.gift('Lamp')).claims.length === 1 && (await list.gift('Kite')).claims.length === 0)
     await t.check('and the page still says the first wasn’t', async () => /wasn’t saved/.test(await status(friend).innerText()))
+  },
+
+  async 'W-13'(t) {
+    const { list, maker } = await t.family({ friend: false, maker: { relays: true } }), hold = gate(); let now = 'gone', held = 0
+    const answer = async r => { if (now === 'held') { held++; await hold; return r.abort() } return now === 'gone' ? r.abort() : r.continue() }
+    await between(maker, { GET: answer, POST: answer })
+    await fill(maker, { name: 'Scarf' }); await toAdd(maker).click(); await row(maker, 'Scarf').locator('.unsent').waitFor()
+    now = 'held'; await maker.evaluate(() => { location.hash = '' })
+    await t.check('the start page says something isn’t sent yet', () => maker.getByText('Has changes that aren’t sent yet').isVisible()); await t.check('and is trying', () => held > 0)
+    now = 'back'; await maker.evaluate(() => { dispatchEvent(new Event('online')) }); hold.open() // the connection is back before that try has failed
+    await t.check('it’s sent once the connection is back', async () => !!await list.gift('Scarf'))
+    await t.check('and the start page stops saying so', async () => await maker.getByText('Has changes that aren’t sent yet').count() === 0)
   },
 }

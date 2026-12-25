@@ -142,6 +142,11 @@ Rules for all of them:
 - Steps: Change its price on one, then its name on the other.
 - Expect: Both changes are kept.
 
+**C4-6** · C4 · R · must · several browsers
+- Start: Family list, with "Change this gift" open for Lamp.
+- Steps: Another device of the maker changes its price, and this page hasn't heard yet. Change its name here. Then change a gift that the other device has just taken off.
+- Expect: The new price and the new name are both kept. The gift that was taken off stays off.
+
 **C5-1** · C5 · F · should · several browsers
 - Start: Family list.
 - Steps: Change the name, date, note and look.
@@ -383,6 +388,11 @@ Rules for all of them:
 - Start: Family list, where the server refuses the first pick and takes the second.
 - Steps: Pick two gifts, one right after the other.
 - Expect: The second is saved, and the page still says the first wasn't.
+
+**W-13** · C1, R1 · R · must · one browser
+- Start: Family list, with a gift added while our site couldn't be reached.
+- Steps: Go to the start page. The connection comes back while the page is still busy with a try that then fails.
+- Expect: The gift is sent without doing anything else, and the start page stops saying it isn't.
 
 ---
 
