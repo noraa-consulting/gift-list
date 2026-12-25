@@ -24,7 +24,7 @@ export async function build() {
     for (const k of ['some', 'full', 'beaten']) await sam.claim({ itemId: ids[k], name: 'Sam', quantity: 1 })
     for (const k of ['mine', 'beaten', 'gone']) await me.claim({ itemId: ids[k], name: 'Lena' })
     await owner.removeItem({ id: ids.gone, name: 'Vase' })
-    mem('me:' + info.listId, toText(mine))
+    mem('me:' + info.listId, toText(mine)); mem('picked:' + info.listId, { [ids.mine]: { name: 'Hand drill', url: '', price: '$30', exact: false } }) // so it shows as changed
     out[look] = { link, id: info.listId, own: toText(ownerKey) }
   }
   mem('audit', out); return Object.keys(out)
@@ -56,7 +56,7 @@ export async function audit() {
     localStorage.removeItem('gift:own:' + l.id)
     location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); if (look === 'general') { q('.about details').open = true; q('#have').open = true; q('#helping').hidden = false; await run('start page') }
     location.hash = l.link; await until(() => q('#count')?.textContent)
-    await until(() => q('.beaten') && q('.is-mine')); q('.about details').open = true; await run(look + ' friends')
+    await until(() => q('.beaten') && q('.is-mine') && q('[data-act=checked]')); q('.about details').open = true; await run(look + ' friends')
     const pairs = [['line-strong', 'bg', 3], ['line-strong', 'field', 3], ['accent', 'bg', 3], ['head-ink', 'head-bg', 3], ['accent', 'accent-soft', 4.5], ['accent', 'alert-soft', 4.5], ['on-accent', 'accent', 4.5], ['alert', 'alert-soft', 4.5], ['alert', 'bg', 3], ['ink', 'bg', 4.5], ['ink', 'accent-soft', 4.5], ['ink', 'alert-soft', 4.5], ['soft', 'bg', 4.5], ['soft', 'field', 4.5], ['soft', 'accent-soft', 4.5], ['head-ink', 'head-bg', 4.5], ['head-soft', 'head-bg', 4.5]]
     for (const [a, b, min] of pairs) { const r = ratio(a, b); if (r < min) bad.push(`${look}: ${a} on ${b} is ${r}, needs ${min}`); contrast[look] = Math.min(contrast[look] ?? 99, r) }
     q('[data-act=get][aria-label*=glasses]').click(); await run(look + ' dialog')
@@ -66,7 +66,7 @@ export async function audit() {
     try { q('[data-act=get][aria-label*=glasses]').click(); q('dialog button[value=yes]').click(); await until(() => q('.unsent')); await run(look + ' friends, not connected') } finally { window.fetch = real; localStorage.removeItem('gift:unsent:' + l.id) }
     localStorage.setItem('gift:own:' + l.id, JSON.stringify(l.own)); localStorage.removeItem('gift:saved:' + l.id)
     location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); location.hash = l.link; await until(() => q('#gift-form h2') && q('#gifts li h3'))
-    q('#spoil').click(); document.querySelectorAll('details').forEach(d => { d.open = true }); await run(look + ' own list')
+    q('#spoil').click(); document.querySelectorAll('details').forEach(d => { d.open = true }); document.querySelectorAll('.link-box').forEach(b => { b.hidden = false }); await run(look + ' own list')
     q('[data-act=remove]').click(); await run(look + ' confirm'); q('dialog').close('no')
   }
   location.hash = '#nerds'; await until(() => q('#numbers')?.textContent.includes('segments') && q('#here')?.textContent.includes('Seals')); await run('for nerds')

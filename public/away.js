@@ -27,11 +27,12 @@ export async function readAnswer(id, { parts, backup }, { box, host }) {
 export function outage({ relays, patience, lists, get, onNews = () => {}, onChange = () => {} }) {
   let since = null, holder = null
   const asked = new Map() // list id -> { at, got, run }
+  const early = new Map() // list id -> the timer that looks again once the site has been gone for long enough
 
   function seen(ok) {
     if (ok) {
       if (since === null) return
-      since = null; asked.clear(); holder?.leave(); holder = null
+      since = null; asked.clear(); early.forEach(clearTimeout); early.clear(); holder?.leave(); holder = null
       return onChange()
     }
     if (!navigator.onLine) return // this device is offline, which says nothing about the site
@@ -55,14 +56,21 @@ export function outage({ relays, patience, lists, get, onNews = () => {}, onChan
 
   return {
     seen,
-    // With `wait`, gives the answer. Without it, gives what's known already, and onNews() says when there's more.
+    // With `wait`, there's nothing to show yet, so it asks at once and gives the answer.
+    // Without it, it gives what's known already, asks once the site has been gone for `patience`, and onNews() says when there's more.
     // `how` is { box, host }: what the list's link opens, and whose seals count.
     async ask(id, wait, how) {
       seen(false)
       if (!navigator.onLine) return asked.get(id)?.got ?? nothing
+      const left = since + patience - Date.now()
+      if (!wait && left > 0 && !asked.has(id)) {
+        if (!early.has(id)) early.set(id, setTimeout(() => { early.delete(id); onNews(id) }, left + 50))
+        return nothing
+      }
       const run = find(id, how)
       return wait ? run : asked.get(id)?.got ?? nothing
     },
-    get gone() { return since !== null }, get helping() { return !!holder },
+    // `gone`: the last try failed. `meeting`: other people's devices have been asked.
+    get gone() { return since !== null }, get meeting() { return asked.size > 0 }, get helping() { return !!holder },
   }
 }

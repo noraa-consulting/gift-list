@@ -166,7 +166,7 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
       asked.catch(() => {})
       const backup = await onlyGenuine(copy.get()), strays = await onlyGenuine(found.get())
       let elsewhere = { ordered: [], loose: [] }
-      let res, state = 'ok', honest = true
+      let res, state = 'ok', honest = true, busy = false // `busy`: the server asked us to slow down
       try {
         res = await asked
         const isNew = !backup.length && waiting.get().some(e => e.kind === LIST) // made offline, so nobody else can have it
@@ -176,7 +176,9 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
           const mine = await queue(), late = strays.length ? inTime([...without(strays, mine), ...mine]) : []
           if (await repair(res.body.events ?? [], [...backup, ...without(late, backup)])) res = await call('GET')
           if (mine.length) {
-            if ((await send(mine)).stuck !== 'offline') res = await call('GET')
+            const { stuck } = await send(mine)
+            busy = stuck === 429
+            if (stuck !== 'offline') res = await call('GET')
           }
         }
       } catch { res = null }
@@ -215,7 +217,7 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
       const onlyHere = ids.has(title?.e.id) && !copy.get().some(e => e.kind === LIST)
       const { replaced, refused } = news
       news = { replaced: 0, refused: 0 }
-      return { state, honest, waiting: ids.size, onlyHere, replaced, refused, ...replay(good, me, ids) }
+      return { state, honest, waiting: ids.size, busy: busy && ids.size > 0, onlyHere, replaced, refused, ...replay(good, me, ids) }
     },
 
     saveDetails,

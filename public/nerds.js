@@ -27,7 +27,7 @@ export const nerds = html => html`<article class="wrap start nerds">
     <p>To open a list, your browser replays its entries in order, and checks each sealed one against its Merkle proof. If the site can’t reach the log, it asks the other visitors who are online. They talk through a relay and never directly, so strangers don’t see each other’s IP addresses.</p></section>
 
   <section><h2>If we disappear</h2>
-    <p>The same page is on GitHub Pages, and your browser keeps its own copy. When our server can’t be reached for 15 seconds, open pages connect to several public Nostr relays run by other people. Someone with only a link asks there, and whoever holds pieces of that list answers.</p>
+    <p>The same page is on GitHub Pages, and your browser keeps its own copy. When our server can’t be reached for 15 seconds, open pages connect to several public Nostr relays run by other people. Someone with only a link asks there straight away, and whoever holds pieces of that list answers.</p>
     <ul>
       <li><b>What relays see:</b> IP addresses, timing, and a hash standing in for the list’s id. Pieces are encrypted with a key made from that id, backups with a key from the link itself, and both are sent as an ephemeral kind that relays shouldn’t store. Someone who already knows the id could recognise it.</li>
       <li><b>Who was first:</b> with no host, changes go by their own timestamps, then by id. Everyone who has seen the same changes gets the same answer, but a dishonest clock could jump the queue.</li>

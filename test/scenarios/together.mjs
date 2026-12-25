@@ -136,4 +136,12 @@ export default {
     await t.check('without internet, it says plainly that the next one wasn’t', async () => /couldn’t save/i.test(await status(friend).innerText()))
     await t.check('and nothing claims to be kept on the device', !(await heard(friend)).some(s => /saved on this device/i.test(s)) && !await mine(friend, 'Lamp') && await unsent(friend).count() === 0)
   },
+
+  async 'W-12'(t) {
+    const { list, friend } = await t.family({ maker: false }), hold = gate(); let first = true
+    await between(friend, { POST: async r => { const refuse = first; first = false; await hold; if (refuse) await r.fulfill({ status: 400, json: { error: 'no' } }); else await r.continue() } })
+    await pick(friend, 'Kite', { wait: false }); await pick(friend, 'Lamp', { wait: false }); hold.open(); await dropIt(friend, 'Lamp').waitFor()
+    await t.check('the second is saved', (await list.gift('Lamp')).claims.length === 1 && (await list.gift('Kite')).claims.length === 0)
+    await t.check('and the page still says the first wasn’t', async () => /wasn’t saved/.test(await status(friend).innerText()))
+  },
 }

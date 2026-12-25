@@ -1,5 +1,5 @@
 // Changing a list: C1 to C7
-import { add, answered, broken, button, changeIt, dialog, dot, dropIt, family, fields, fill, gate, heading, heard, home, inDialog, news, openPart, order, paste, pick, picture, reads, removeIt, row, saveDetails, saveGift, says, site, status, submit, text, toAdd, toMake } from './helpers.mjs'
+import { add, answered, between, broken, button, changeIt, dialog, dot, dropIt, family, fields, fill, gate, heading, heard, home, inDialog, news, openPart, order, paste, pick, picture, reads, removeIt, row, saveDetails, saveGift, says, site, status, submit, text, toAdd, toMake } from './helpers.mjs'
 
 const value = (p, field) => p.getByLabel(fields[field]).inputValue()
 const photo = place => place.locator('img').evaluateAll(all => all.map(i => i.complete && i.naturalWidth > 0))
@@ -39,6 +39,18 @@ export default {
       t.same(`and there’s nothing to click for ${who}`, await row(p, name).locator('a, b:not(.facts b)').count(), 0)
     }
     await t.check('nothing ran', !ran)
+  },
+
+  async 'C1-3'(t) {
+    const { list, maker } = await t.family({ friend: false }); let hold = gate()
+    await between(maker, { POST: async r => { await hold; await r.continue() } })
+    await fill(maker, { name: 'Globe', price: '$20' }); await toAdd(maker).click()
+    await fill(maker, { name: 'Drum', price: '$30' }); await toAdd(maker).click(); hold.open()
+    await row(maker, 'Drum').waitFor(); await t.check('the form is empty once both are saved', async () => await value(maker, 'name') === '')
+    hold = gate(); await fill(maker, { name: 'Scarf' }); await toAdd(maker).click(); await fill(maker, { name: 'Half a na' }); hold.open(); await row(maker, 'Scarf').waitFor(); await status(maker).getByText('Added.').waitFor()
+    t.same('what was typed meanwhile is still there', await value(maker, 'name'), 'Half a na')
+    await add(maker, { name: 'Half a name' })
+    t.same('each gift is there once, with its own price', (await list.view()).slice(0, 4).map(i => `${i.name} ${i.price}`), ['Half a name ', 'Scarf ', 'Drum $30', 'Globe $20'])
   },
 
   async 'C2-1'(t) {
@@ -136,6 +148,14 @@ export default {
     await t.check('a gift taken off the list doesn’t quietly return', !(await list.view()).some(i => i.name === 'Lamp'))
   },
 
+  async 'C4-5'(t) {
+    const { list, maker: one } = await t.family({ friend: false }), two = await t.visit(list.own); await row(two, 'Lamp').waitFor()
+    for (const p of [one, two]) await changeIt(p, 'Lamp').click()
+    await fill(one, { price: '$45' }); await saveGift(one).click(); await status(one).getByText('Saved.').waitFor(); await news(two)
+    await fill(two, { name: 'Desk lamp' }); await saveGift(two).click(); await status(two).getByText('Saved.').waitFor()
+    t.same('both changes are kept', (({ price, exact }) => [price, exact])(await list.gift('Desk lamp')), ['$45', true])
+  },
+
   async 'C5-1'(t) {
     const { maker, friend } = await t.family({ when: 'Friday', note: 'Old note' })
     await pick(friend, 'Kite'); const gifts = await order(friend)
@@ -178,7 +198,7 @@ export default {
     const ask = async answer => { await button(maker, 'Close this list').click(); await inDialog(maker, answer).click() }
     await openPart(maker, 'Close this list'); await ask('Cancel'); await Promise.all([news(maker), news(friend)])
     await t.check('Cancel changes nothing', await row(maker, 'Kite').isVisible() && await row(friend, 'Kite').isVisible() && (await list.view()).length === family.length)
-    await ask('Close it'); await toMake(maker).waitFor()
+    await ask('Close it'); await toMake(maker).waitFor(); await t.check('it says the list is closed', async () => (await heard(maker)).some(s => /Your list is closed/.test(s)))
     await t.check('it’s gone from “Your lists on this device”', !await reads(maker, 'Family list'))
     await Promise.all([news(friend), news(tab)])
     await t.check('the friend’s page says it has been closed', closed(friend))

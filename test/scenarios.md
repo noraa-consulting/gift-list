@@ -45,7 +45,7 @@ Rules for all of them:
 - Steps: Choose each look in turn. Make a birthday list with an age.
 - Expect: Only birthday and anniversary ask for a number. The friends page shows the chosen look and number.
 
-**M2-2** · M2 · R · must · one browser · **Fails today: 2**
+**M2-2** · M2 · R · must · one browser
 - Start: Blank, with a name typed.
 - Steps: Pick birthday, type 500 as the age, switch to "any occasion", then choose "Make my list".
 - Expect: The list is made, because the age no longer matters. The button must never do nothing without saying why.
@@ -55,7 +55,7 @@ Rules for all of them:
 - Steps: Choose "Copy link for friends and family". Open what was copied in a new browser.
 - Expect: "Link copied" is shown. The list opens with no way to add, change, remove or close anything. The copied text is the friends link, never the maker's own.
 
-**M3-2** · M3, M4 · R · must · one browser · **Fails today: 3**
+**M3-2** · M3, M4 · R · must · one browser
 - Start: Family list, with copying refused by the browser.
 - Steps: Try both copy buttons. Reload.
 - Expect: The page says it couldn't copy, and the link it says to press and hold is really there to press. The reminder to keep your own link safe is still open after the reload.
@@ -92,6 +92,11 @@ Rules for all of them:
 - Steps: Try a blank name, and 0, 100 and 1.5 wanted. Then add a gift named `<b>Hat</b> & "gloves"` with the link `javascript:alert(1)`.
 - Expect: The first four are refused with a reason and nothing typed is lost. The last shows its name exactly as typed, runs nothing, and isn't a link anyone can click.
 
+**C1-3** · C1 · R · should · one browser
+- Start: Family list, with saving held up.
+- Steps: Add a gift. While it's still saving, type the next one and add that too. Do it once more, but only type.
+- Expect: Nothing typed is lost, and each gift is added once.
+
 **C2-1** · C2 · F · must · one browser
 - Start: Family list.
 - Steps: Paste a Target link. Clear the form, type a name, then paste a link. Paste a link with no words in it. Paste "Look at this! https://…" as shopping apps send it.
@@ -122,17 +127,22 @@ Rules for all of them:
 - Steps: The maker lowers Cups from 4 to 3.
 - Expect: The earlier friend keeps both. The later one is told how many were still needed, and is asked what they want to do.
 
-**C4-4** · C4 · R · could · one browser · **Fails today: 9**
+**C4-4** · C4 · R · could · one browser
 - Start: Family list.
 - Steps: Choose "Change" on a gift. While the form is open, take that gift off the list. Then choose "Save changes".
 - Expect: The form goes back to "Add a gift", or says the gift is gone. The gift never quietly returns.
+
+**C4-5** · C4 · R · should · several browsers
+- Start: Family list, open to its maker on two devices, both with "Change this gift" open for Lamp.
+- Steps: Change its price on one, then its name on the other.
+- Expect: Both changes are kept.
 
 **C5-1** · C5 · F · should · several browsers
 - Start: Family list.
 - Steps: Change the name, date, note and look.
 - Expect: The maker sees "Saved." The friend sees all four changes without reopening the link, and the page's title in the browser tab changes too. Gifts and picks are untouched.
 
-**C5-2** · C5 · R · should · several browsers · **Fails today: 6**
+**C5-2** · C5 · R · should · several browsers
 - Start: Family list, with the maker on two devices.
 - Steps: On the phone, set a date. Then on the laptop, whose page was already open, change only the note.
 - Expect: The list has both the new date and the new note, or the laptop is told something changed first. The date is never lost silently.
@@ -174,24 +184,24 @@ Rules for all of them:
 - Steps: Both confirm. The later one chooses "Yes, I still am" and reloads. Repeat with another gift and "No, I'm not".
 - Expect: Exactly one person has it. The other is told someone got there first and is asked what they want to do. "Yes" isn't asked again after a reload. "No" drops their pick.
 
-**F4-2** · F4, F2 · R · should · several browsers · **Fails today: 11**
+**F4-2** · F4, F2 · R · should · several browsers
 - Start: Second friend, both with Cups open.
 - Steps: One picks 2. The other then confirms 3.
 - Expect: Every message says 2 were still needed and they asked for 3. None says they got nothing.
 
-**F5-1** · F5, C4 · F · must · several browsers · **Fails today: 1**
+**F5-1** · F5, C4 · F · must · several browsers
 - Start: Family list, with Kite picked by the friend.
 - Steps: The maker changes it to "Bicycle" at a very different price. The friend comes back later.
 - Expect: The friend is told the gift they picked has changed, and is asked to check it. Once they have, they aren't asked again.
 
 ## When things go wrong
 
-**R1-1** · R1 · R · should · one browser · **Fails today: 7**
+**R1-1** · R1 · R · should · one browser
 - Start: Family list, where the server says there have been too many saves.
 - Steps: Pick a gift while online.
 - Expect: The message says too many changes were made at once, and that it will go later. It never tells someone who's online to get online. It's sent once saves are allowed again.
 
-**R4-1** · R4 · R · should · one browser · **Fails today: 8**
+**R4-1** · R4 · R · should · one browser
 - Start: Family list, already open, with relay connections counted and closed.
 - Steps: Have one check for news fail, and the next one work.
 - Expect: No relay is contacted.
@@ -257,7 +267,7 @@ Rules for all of them:
 - Steps: After each of these, note where the keyboard is: pick, change your mind, "Yes, I still am", add a gift, save a changed gift, take a gift off, make a list, open a list, and a check for news.
 - Expect: Always on something sensible nearby, or the page's heading. Never lost at the top of the page. A check for news doesn't move it.
 
-**U-4** · C4, C5, F2 · R · must · one browser · **Fails today: 5**
+**U-4** · C4, C5, F2 · R · must · one browser
 - Start: Family list, keyboard only.
 - Steps: Choose "Change" then "Cancel". Save a change to the name, date or look. Press "One more" until it reaches the most allowed.
 - Expect: As in U-3. After "One more" stops, the keyboard is still inside the dialog.
@@ -267,7 +277,7 @@ Rules for all of them:
 - Steps: Pick a gift and change your mind. Add a gift as the maker.
 - Expect: Nothing scrolls sideways or is cut off. Every button can be tapped, including in the dialog with a short screen. No message covers the button needed next.
 
-**U-6** · F1, F2, C1 · R · should · phone-sized browser · **Fails today: 12**
+**U-6** · F1, F2, C1 · R · should · phone-sized browser
 - Start: Family list, friend's and maker's pages.
 - Steps: Zoom to 200%. Separately, set the browser's own text size to twice normal.
 - Expect: Text really gets bigger both ways. Nothing overlaps, is cut off or can't be reached.
@@ -277,7 +287,7 @@ Rules for all of them:
 - Steps: List what's moving, at once and after 5 seconds.
 - Expect: With less motion, nothing moves. Without it, all movement stops within 5 seconds.
 
-**U-8** · M1, C1, F1, F2, R6 · R · should · several browsers · **Fails today: 14**
+**U-8** · M1, C1, F1, F2, R6 · R · should · several browsers
 - Start: A list named in Arabic and emoji. Gifts named with a family emoji, Hebrew with an English brand and a number, and accents. A friend called "דנה".
 - Steps: Open as maker and friend, pick, reload, and find it on the start page.
 - Expect: Every name appears exactly as typed, in the right order. English around it still reads properly, and no emoji is split in two.
@@ -294,7 +304,7 @@ Rules for all of them:
 - Steps: Double-click "Make my list", "Add to list", "I'll get it" and "I'm not getting this".
 - Expect: One list, one gift, one pick, and one change of mind. No error is shown.
 
-**W-2** · F2, F3 · R · must · one browser · **Fails today: 4**
+**W-2** · F2, F3 · R · must · one browser
 - Start: Family list, with saves taking a second and a half.
 - Steps: Pick Kite, then pick Lamp straight away while Kite is still saving.
 - Expect: Both are picked, or the page clearly says the second wasn't. It never says "Saved" and drops one.
@@ -329,12 +339,12 @@ Rules for all of them:
 - Steps: Pick Kite, then let the next check for news through.
 - Expect: Picked once. "Not sent yet" goes away by itself. The person is never told someone else beat them to it.
 
-**W-9** · M1, M4, M5 · F · must · one browser · **Fails today: 2a**
+**W-9** · M1, M4, M5 · F · must · one browser
 - Start: Blocked storage.
 - Steps: Make a list.
 - Expect: Either the maker can edit it and is told to save their own link now, because this browser won't remember it, or they're told why a list can't be made here. They never end up with a list nobody can ever change.
 
-**W-10** · F2, F3 · R · should · one browser · **Fails today: 2b**
+**W-10** · F2, F3 · R · should · one browser
 - Start: Blocked storage, with the friends link open.
 - Steps: Pick a gift, then reload.
 - Expect: Either they can still change their mind, or they were warned before picking that this browser won't remember it.
@@ -343,6 +353,11 @@ Rules for all of them:
 - Start: Family list, in a browser whose storage has just filled up.
 - Steps: Pick a gift while online. Turn the connection off and try another.
 - Expect: The first is saved. The second says plainly that it wasn't. Nothing claims to be kept on the device when it isn't.
+
+**W-12** · F2, R1 · R · should · one browser
+- Start: Family list, where the server refuses the first pick and takes the second.
+- Steps: Pick two gifts, one right after the other.
+- Expect: The second is saved, and the page still says the first wasn't.
 
 ---
 
@@ -397,22 +412,4 @@ Rules for all of them:
 - **A year of visits, or thousands of people at once.** `experiments/shared-record/simulate.mjs` covers the first. The second would need the live site.
 
 ## Possible problems
-Unless noted, each was seen happening in Chromium, on a throwaway copy taken on 25 December 2026. The code was being tidied up at the same time, so line numbers were checked again afterwards and may move again.
-
-1. **Nobody is told when a gift they picked is changed (F5, C4).** A friend picked "Kite". The maker changed it to "Bicycle", $900. The friend sees "You're getting this" with no notice. Only gifts taken off, or no longer needed in that number, are flagged. `public/app.js:128-133`
-2. **An age that's out of range blocks "Make my list" with no message (M1, M2).** Type 500 for a birthday, then switch to a look with no age. The number is hidden but still checked, so the button does nothing. "Save changes" uses the same form. `public/app.js:162` and `167`
-   - **2a. With storage blocked, making a list loses it for good (M1, M4).** The maker is sent to the friends page of their own empty list. Their own link is never shown, so nobody can ever change it. `public/app.js:212-218`
-   - **2b. With storage blocked, a friend can't undo a pick after a reload (F3).** Their own pick shows as "Someone is getting this", and they were never warned. `public/app.js:318-319`
-3. **When copying fails, the advice can't be followed (M3, M4).** It says "Press and hold the link", but neither link is on the page. Failing to copy the own link also counts as having saved it, so the reminder closes next time. `public/app.js:101`, `415`
-4. **A second choice made while the first is saving is dropped (F2).** Pick two gifts quickly on a slow connection. Only the first is saved, and the page says "Saved. You're getting this." The same rule covers every change, including closing a list. `public/app.js:93`
-5. **The keyboard position is lost in three places.** After "Cancel" when changing a gift (`public/app.js:513`), after saving the name, date or look (`425`), and when "One more" or "One fewer" reaches its limit (`537`).
-6. **Saving details on one device can undo another's (C5).** The form keeps what it had when the page opened, even after the page shows newer details. Setting a date on a phone, then changing only the note on an open laptop, wiped the date without a word. `public/app.js:409`, `425`
-7. **The wrong reason is given when there are too many saves (R1).** Someone who's online is told "We'll send it when you're online". The message written for this is only used when storage is blocked. `public/store.js:89`, `public/app.js:349`, `397`
-8. **One failed check contacts all six public relays at once (R4).** No 15-second wait applies to a list that's already open. The notes in `public/away.js:9` say a short hiccup contacts nobody, and the nerds page says 15 seconds. DESIGN.md does say that opening a list asks at once, so this may only need clearer wording. `public/away.js:51-55`, `public/store.js:183`
-9. **A gift taken off the list can come back (C4).** If its "Change this gift" form is still open, "Save changes" puts it back. `public/app.js:559`
-10. **Nothing confirms that a list was closed (C7).** The maker lands on the start page with no message. `public/app.js:420-425`
-11. **The message is wrong when only some are left (F4).** Asking for 3 when 1 was left says "Someone else got to this first". The gift itself correctly says only 1 more was needed. `public/app.js:543-546`
-12. **The browser's own text size setting has no effect.** Every text size is fixed, so people who set larger text in their browser see no change. Zoom should still work. `public/style.css`, throughout (such as `75` and `89`)
-13. **Two small wording points, from reading the code only.** With one gift left, the page says "1 of 1 gifts still needed" (`public/app.js:356`). Without JavaScript, the only message uses that technical word (`public/index.html:35`).
-14. **Names that mix Hebrew or Arabic with English are laid out in the wrong order (F1, M1).** Every name is laid out as if it were English, so “שעון Casio F-91W 38” starts on the left, and a Hebrew reader meets its parts in the wrong order. Nothing on the page says which way a name runs (`dir="auto"`). `public/app.js`, wherever a name, title or note is shown
-15. **Typing the next gift while the last one is still saving loses it (C1).** The form is emptied when the save finishes, along with anything typed since. Only noticeable on a slow connection. No scenario covers this yet. `public/app.js`, `form.onsubmit` in `giftForm`
+None known. The 15 found on 25 December 2026 were fixed the same day, and each has a scenario that fails if it comes back, except for the small wording points. When a new one turns up, describe it here and add it to the `notYet` table.

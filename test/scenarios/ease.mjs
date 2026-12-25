@@ -156,6 +156,8 @@ export default {
     const other = await t.visit(link); await row(other, names[1]).waitFor()
     for (const [name, p] of [['the maker', maker], ['a friend', friend], ['another friend', other]]) t.same(`every name is exactly as typed for ${name}`, [await p.getByRole('heading', { level: 1 }).textContent(), await order(p), await p.title()], [title, [...names].reverse(), title])
     await t.check('the friend’s own name too', async () => (await text(row(other, names[1]))).includes(`${who} is getting this.`))
+    const cups = await makeList({ gifts: [{ name: 'Cups', quantity: 4 }] }), both = await t.visit(cups.friends); await cups.pick('Cups', who); await pick(both, 'Cups', { many: 2 })
+    await t.check('and next to their own pick', async () => (await text(row(both, 'Cups').locator('.state'))) === `You’re getting 2. So is ${who}. 1 of 4 still needed.`)
     // Where pieces of a sentence are on the screen, from left to right
     const at = (place, ...pieces) => place.evaluate((e, pieces) => { const all = e.textContent, walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode); return pieces.map(w => { let i = all.indexOf(w), n = 0; while (i >= nodes[n].length) i -= nodes[n++].length; const r = document.createRange(); r.setStart(nodes[n], i); r.setEnd(nodes[n], Math.min(nodes[n].length, i + w.length)); const b = r.getBoundingClientRect(); return Math.round(b.left) }) }, pieces)
     const rising = xs => xs.every((x, i) => !i || x > xs[i - 1])

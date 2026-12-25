@@ -63,7 +63,7 @@ html{-webkit-text-size-adjust:100%}
 /* ------------------------------------------------------------------
    Shared components. Same markup for every theme.
 ------------------------------------------------------------------- */
-.gl{container-type:inline-size;margin:0;min-height:100vh;background:var(--head-bg);color:var(--ink);font:16px/1.45 var(--font)}
+.gl{container-type:inline-size;margin:0;min-height:100vh;background:var(--head-bg);color:var(--ink);font:1rem/1.45 var(--font)}
 .gl :where(h2,h3,p,ul,fieldset,legend){margin:0;padding:0;border:0;min-width:0}
 .gl ul{list-style:none}
 .gl :where(button,input){font:inherit}
@@ -72,13 +72,13 @@ html{-webkit-text-size-adjust:100%}
 
 .head{position:relative;overflow:hidden;background:var(--head-bg);color:var(--head-ink)}
 .head-text{position:relative;z-index:1;padding:28px 16px}
-.head h1{font-family:var(--display);font-weight:var(--display-w);letter-spacing:var(--display-ls);font-size:36px;line-height:1.08;text-wrap:balance;overflow-wrap:anywhere}
+.head h1{font-family:var(--display);font-weight:var(--display-w);letter-spacing:var(--display-ls);font-size:min(2.25rem,15cqi);line-height:1.08;text-wrap:balance;overflow-wrap:anywhere}
 .head .when{margin-top:10px;font-weight:600}
 .head .note{margin-top:8px;color:var(--head-soft);max-width:44ch;text-wrap:pretty}
 .art{display:block}
 
 .intro{padding:20px 0 16px;display:grid;gap:4px}
-.intro .count{font-weight:700;font-size:18px}
+.intro .count{font-weight:700;font-size:1.125rem}
 .intro .hint{color:var(--soft);max-width:62ch;text-wrap:pretty}
 
 .item{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px 14px;padding:18px 0;border-top:1px solid var(--line)}
@@ -86,21 +86,21 @@ html{-webkit-text-size-adjust:100%}
 .parcel>svg{position:absolute;inset:6%;width:88%;height:88%;overflow:visible}
 .badge{position:absolute;top:-7px;right:-7px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 0 0 3px var(--bg)}
 .badge svg{width:16px;height:16px}
-.name{font-family:var(--name-font,inherit);font-size:18px;line-height:1.3;font-weight:var(--name-w);overflow-wrap:anywhere;text-wrap:pretty}
+.name{font-family:var(--name-font,inherit);font-size:1.125rem;line-height:1.3;font-weight:var(--name-w);overflow-wrap:anywhere;text-wrap:pretty}
 .name a{display:inline-block;padding-block:11px;margin-block:-11px;color:inherit;text-decoration-color:var(--line-strong);text-decoration-thickness:1px;text-underline-offset:3px}
 .name a:hover{text-decoration-color:currentColor;text-decoration-thickness:2px}
 .facts{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px;color:var(--soft);font-variant-numeric:tabular-nums}
 .facts b{color:var(--ink);font-weight:600}
 /* similar is fine / this exact one: icon shape and words differ, colour does not */
-.choice{display:flex;gap:7px;margin-top:6px;font-size:15px;line-height:1.4;color:var(--soft);text-align:left}
+.choice{display:flex;gap:7px;margin-top:6px;font-size:.9375rem;line-height:1.4;color:var(--soft);text-align:left}
 .choice svg{flex:none;width:20px;height:20px}
 .pips{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
 .pip{width:18px;height:18px;border:1.5px solid var(--line-strong);border-radius:min(var(--btn-r),5px);display:grid;place-items:center;color:var(--on-accent)}
 .pip.on{background:var(--accent);border-color:var(--accent)}
 .pip svg{width:12px;height:12px}
-.state{margin-top:8px;font-size:15.5px;overflow-wrap:anywhere}
+.state{margin-top:8px;font-size:.9688rem;overflow-wrap:anywhere}
 .state strong{font-weight:700}
-.unsent{margin-top:8px;font-size:15.5px;font-weight:600;overflow-wrap:anywhere}
+.unsent{margin-top:8px;font-size:.9688rem;font-weight:600;overflow-wrap:anywhere}
 .act{grid-column:2;display:flex;flex-wrap:wrap;gap:10px}
 .btn{min-height:46px;padding:9px 18px;border:1.5px solid var(--accent);border-radius:var(--btn-r);background:var(--accent);color:var(--on-accent);font-weight:650;cursor:pointer;flex:1 1 auto}
 .btn:hover{filter:brightness(1.12)}
@@ -116,12 +116,12 @@ html{-webkit-text-size-adjust:100%}
 .maker-head{padding:22px 16px;background:var(--head-bg);display:grid;gap:14px}
 .share{display:grid;gap:8px}
 .share p{color:var(--head-soft)}
-.form{display:grid;grid-template-columns:1fr 112px;gap:16px 14px;padding:22px 0}
+.form{display:grid;grid-template-columns:minmax(0,1fr) 7rem;gap:16px 14px;padding:22px 0}
 .form .wide{grid-column:1/-1}
-.field{display:grid;gap:5px;font-weight:600;font-size:15px;min-width:0;align-content:start}
-.field small{font-weight:400;font-size:14px;color:var(--soft)}
-.field :is(input,textarea){font:inherit;width:100%;min-height:46px;padding:9px 12px;font-size:16px;font-weight:400;color:var(--ink);background:var(--field);border:1.5px solid var(--line-strong);border-radius:min(var(--btn-r),10px)}
-.pick legend{font-weight:600;font-size:15px;margin-bottom:6px}
+.field{display:grid;gap:5px;font-weight:600;font-size:.9375rem;min-width:0;align-content:start}
+.field small{font-weight:400;font-size:.875rem;color:var(--soft)}
+.field :is(input,textarea){font:inherit;width:100%;min-height:46px;padding:9px 12px;font-size:1rem;font-weight:400;color:var(--ink);background:var(--field);border:1.5px solid var(--line-strong);border-radius:min(var(--btn-r),10px)}
+.pick legend{font-weight:600;font-size:.9375rem;margin-bottom:6px}
 .pick label{display:flex;align-items:center;gap:11px;min-height:48px;padding:8px 12px;border:1.5px solid var(--line-strong);cursor:pointer}
 .pick label:first-of-type{border-radius:min(var(--btn-r),10px) min(var(--btn-r),10px) 0 0}
 .pick label:last-of-type{border-radius:0 0 min(var(--btn-r),10px) min(var(--btn-r),10px);margin-top:-1.5px}
@@ -135,39 +135,39 @@ html{-webkit-text-size-adjust:100%}
 .reveal input:checked::after{background:var(--on-accent);transform:translateX(19px)}
 
 /* dialog */
-.dialog{background:var(--bg);color:var(--ink);border:0;width:min(440px,100vw);max-width:none;max-height:92vh;overflow:auto;border-radius:min(var(--btn-r),18px);padding:0}
+.dialog{background:var(--bg);color:var(--ink);border:0;width:min(27.5rem,100vw);max-width:none;max-height:92vh;overflow:auto;border-radius:min(var(--btn-r),18px);padding:0}
 .dialog form{padding:22px 16px 20px;display:grid;gap:18px}
 .dialog::backdrop{background:rgb(10 20 24/.58)}
-@media (max-width:600px){.dialog{margin:auto 0 0;width:100vw;border-radius:18px 18px 0 0}}
+@media (max-width:37.5rem){.dialog{margin:auto 0 0;width:100vw;border-radius:18px 18px 0 0}}
 .dialog-top{display:grid;grid-template-columns:80px 1fr;gap:14px;align-items:start}
 .dialog .stage{width:80px;height:80px}
 .dialog .act{grid-column:auto}
 
-.stepper{display:grid;grid-template-columns:50px 64px 50px;align-items:center;text-align:center}
-.stepper button{height:50px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);border-radius:var(--btn-r);font-size:24px;line-height:1;cursor:pointer}
+.stepper{display:grid;grid-template-columns:3.125rem 4rem 3.125rem;align-items:center;text-align:center}
+.stepper button{height:3.125rem;border:1.5px solid var(--accent);background:transparent;color:var(--accent);border-radius:var(--btn-r);font-size:1.5rem;line-height:1;cursor:pointer}
 .stepper button:disabled{border-color:var(--line);color:var(--soft);cursor:default}
-.stepper output{font-size:22px;font-weight:700}
+.stepper output{font-size:1.375rem;font-weight:700}
 
-@container (min-width:720px){
+@container (min-width:45rem){
   .wrap{padding:0 var(--gut)}
   .head-text{padding:52px var(--gut)}
-  .head h1{font-size:60px;line-height:1.02;max-width:12ch}
-  .head .when{font-size:19px;margin-top:16px}
-  .head .note{font-size:18px}
+  .head h1{font-size:3.75rem;line-height:1.02;max-width:12ch}
+  .head .when{font-size:1.1875rem;margin-top:16px}
+  .head .note{font-size:1.125rem}
   .intro{padding:30px 0 22px}
-  .intro .count{font-size:22px}
+  .intro .count{font-size:1.375rem}
   .gifts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:44px 28px}
   .gifts .item{display:flex;flex-direction:column;border-top:0;padding:0;gap:14px}
   .gifts .stage{width:100%;height:212px}
   .gifts .parcel>svg{inset:16px 0 8px;width:100%;height:188px}
   .gifts .badge{width:38px;height:38px;top:12px;right:12px;box-shadow:none}
   .gifts .badge svg{width:22px;height:22px}
-  .gifts .name{font-size:20px}
+  .gifts .name{font-size:1.25rem}
   .gifts .act{margin-top:auto}
   .gifts .btn{flex:0 1 auto}
   .maker-head{padding:30px var(--gut);grid-template-columns:1fr auto;align-items:center}
   .share{grid-template-columns:auto auto;align-items:center;gap:18px}
-  .maker-main{display:grid;grid-template-columns:380px minmax(0,1fr);gap:56px;align-items:start}
+  .maker-main{display:grid;grid-template-columns:23.75rem minmax(0,1fr);gap:56px;align-items:start}
   .form{padding:30px 0}
   .maker-list{padding-top:18px}
   .reveal{border-top:0}
@@ -180,7 +180,7 @@ html{-webkit-text-size-adjust:100%}
 .t-general .art{display:flex;align-items:flex-end;gap:2px;padding:0 10px;margin-bottom:-6px}
 .t-general .art>svg{width:84px;height:84px;flex:none}
 .t-general .head-text{padding-bottom:8px}
-@container (min-width:720px){
+@container (min-width:45rem){
   .t-general .head-text{padding-right:24px}
   .t-general .head{display:grid;grid-template-columns:1fr auto;align-items:end}
   .t-general .head-text{padding-bottom:48px}
@@ -200,7 +200,7 @@ html{-webkit-text-size-adjust:100%}
 .flame:nth-of-type(4n){animation-duration:1.9s;animation-delay:-.8s}
 @keyframes flick{0%{transform:scale(1,1) rotate(-2deg)}50%{transform:scale(.93,1.07) rotate(2deg)}100%{transform:scale(1.03,.95) rotate(-1deg)}}
 @media (prefers-reduced-motion:reduce){.flame{animation:none}}
-@container (min-width:720px){
+@container (min-width:45rem){
   .t-birthday .head{display:grid;grid-template-columns:minmax(0,1fr) calc(492px + var(--gut));align-items:end}
   .t-birthday .art{height:300px;padding:0 var(--gut) 0 0;margin-top:28px}
   .t-birthday .head-text{padding-bottom:76px}
@@ -212,7 +212,7 @@ html{-webkit-text-size-adjust:100%}
 .t-christmas .head{border-bottom:3px double var(--accent)}
 .t-christmas .name{--name-font:var(--display)}
 .t-christmas .stage{background:linear-gradient(var(--stage) 0 86%,#28594f 86%)}
-@container (min-width:720px){
+@container (min-width:45rem){
   .t-christmas .art{height:216px;max-width:1364px;margin-inline:auto;overflow:visible} /* the string carries on past the edges */
   .t-christmas .head-text{padding:6px var(--gut) 46px;display:grid;grid-template-columns:auto 1fr;column-gap:56px;align-items:end}
   .t-christmas .head h1{grid-row:1/3}
@@ -222,39 +222,39 @@ html{-webkit-text-size-adjust:100%}
 /* Wedding: two ribbons tied in one knot, gifts set on plates, everything centred */
 .t-wedding .art{width:100%;height:148px;margin-top:18px}
 .t-wedding .head-text{text-align:center;padding-top:14px;padding-bottom:26px}
-.t-wedding .head h1{font-size:44px;margin:0 auto}
-.t-wedding .head .when{font-weight:400;font-size:18px}
+.t-wedding .head h1{font-size:2.75rem;margin:0 auto}
+.t-wedding .head .when{font-weight:400;font-size:1.125rem}
 .t-wedding .head .note{margin-inline:auto}
 .t-wedding .hint{text-wrap:balance}
 .t-wedding .intro{text-align:center;justify-items:center;border-top:1px solid var(--line)}
-.t-wedding .intro .count{font-family:var(--display);font-weight:400;font-size:22px}
-.t-wedding .name{--name-font:var(--display);font-size:20px}
+.t-wedding .intro .count{font-family:var(--display);font-weight:400;font-size:1.375rem}
+.t-wedding .name{--name-font:var(--display);font-size:1.25rem}
 .t-wedding .stage::before{content:"";position:absolute;left:50%;top:50%;height:100%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
   background:radial-gradient(closest-side,#fff 73%,var(--p5) 73.5% 75%,#edf3fc 75.5% 90%,var(--p1) 90.5% 93%,#fff 93.5% 97%,var(--p5) 97.5%)}
 .t-wedding .parcel>svg{inset:19%;width:62%;height:62%}
-@container (min-width:720px){
+@container (min-width:45rem){
   .t-wedding .art{height:236px;margin:22px auto 0;max-width:1287px;overflow:visible}
   .t-wedding .head-text{padding-top:10px;padding-bottom:44px}
-  .t-wedding .head h1{font-size:76px;max-width:none}
+  .t-wedding .head h1{font-size:4.75rem;max-width:none}
   .t-wedding .gifts{gap:56px 40px}
   .t-wedding .gifts .item{align-items:center;text-align:center}
   .t-wedding .gifts .stage{height:232px}
   .t-wedding .gifts .parcel>svg{inset:44px 0 0;width:100%;height:140px}
   .t-wedding .gifts .badge{right:calc(50% - 116px)}
-  .t-wedding .gifts .name{font-size:23px}
+  .t-wedding .gifts .name{font-size:1.4375rem}
   .t-wedding :is(.facts,.choice,.pips,.act){justify-content:center}
 }
 /* Anniversary: a tree ring for every year, every tenth picked out in copper */
 .t-anniversary .art{position:absolute;width:430px;height:430px;right:-150px;top:-222px}
 .t-anniversary .head-text{padding-top:212px;padding-bottom:30px}
-.t-anniversary .head h1{font-size:clamp(30px,9.6cqi,38px)}
+.t-anniversary .head h1{font-size:clamp(1.875rem,9.6cqi,2.375rem)}
 .t-anniversary .stage{background:repeating-radial-gradient(circle at 0 100%,transparent 0 9px,#dfb9b4 9px 10px),var(--stage)}
 .t-anniversary .name{--name-font:var(--display)}
 .t-anniversary .item{border-top-color:var(--line-strong)}
-@container (min-width:720px){
+@container (min-width:45rem){
   .t-anniversary .art{width:760px;height:760px;right:calc(-240px - max(0px,1160px - 100cqi));top:-190px} /* never behind the text */
   .t-anniversary .head-text{padding:84px var(--gut) 72px}
-  .t-anniversary .head h1{font-size:60px;max-width:560px}
+  .t-anniversary .head h1{font-size:3.75rem;max-width:560px}
   .t-anniversary .head .note{max-width:38ch}
   .t-anniversary .stage{background:repeating-radial-gradient(circle at 0 100%,transparent 0 15px,#dfb9b4 15px 16.5px),var(--stage)}
 }
@@ -274,8 +274,8 @@ a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
 .text{font:inherit;font-weight:600;min-height:44px;padding:8px 0;border:0;background:none;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .field textarea{min-height:84px;resize:vertical}
 /* Every box looks the same until it is chosen, so the choice is the only one that stands out */
-.looks{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:10px}
-.looks label{display:grid;justify-items:center;align-content:start;gap:6px;padding:12px 4px 10px;border:1.5px solid var(--line-strong);border-radius:10px;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.25;text-align:center;cursor:pointer;position:relative}
+.looks{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(5.875rem,100%),1fr));gap:10px}
+.looks label{display:grid;justify-items:center;align-content:start;gap:6px;padding:12px 4px 10px;border:1.5px solid var(--line-strong);border-radius:10px;background:var(--bg);color:var(--ink);font-size:.9375rem;line-height:1.25;text-align:center;cursor:pointer;position:relative}
 .looks label:hover{border-color:var(--accent)}
 .looks label:has(:checked){border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);background:var(--accent-soft);font-weight:700}
 .looks label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:4px}
@@ -297,15 +297,15 @@ a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
 .status:empty{display:none}
 .status.bad{background:var(--alert-soft);color:var(--alert);border:1.5px solid var(--alert)}
 .banner{padding:12px 16px;background:var(--alert-soft);color:var(--ink);border-bottom:1.5px solid var(--alert);font-weight:600}
-.own-hint{padding:28px 0 0;color:var(--soft);font-size:15px;max-width:62ch}
+.own-hint{padding:28px 0 0;color:var(--soft);font-size:.9375rem;max-width:62ch}
 .mine-lists li{border-top:1px solid var(--line)}
 .mine-lists a{display:flex;flex-wrap:wrap;gap:2px 12px;padding:14px 0;color:var(--ink);font-weight:650;overflow-wrap:anywhere}
 .mine-lists span{font-weight:400;color:var(--soft)}
-.start h2{font-size:22px;line-height:1.25;padding-top:26px}
+.start h2{font-size:1.375rem;line-height:1.25;padding-top:26px}
 .maker-list .act{margin-top:2px}
 .maker-list .text{margin-right:10px}
 .empty{padding:28px 0;color:var(--soft)}
-@container (min-width:720px){
+@container (min-width:45rem){
   #app{--gut:max(48px,calc((100cqi - 1184px)/2))}
   #app:has(.start){--gut:max(48px,calc((100cqi - 960px)/2))}
   #details-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px}
@@ -320,10 +320,10 @@ a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
   .banner{padding-inline:var(--gut)}
 
 }
-.maker-head .h{font-family:var(--display);font-weight:var(--display-w);letter-spacing:var(--display-ls);font-size:30px;line-height:1.15;color:var(--head-ink);overflow-wrap:anywhere}
-.form-title{font-size:20px;line-height:1.25}
-.dialog h2{font-size:21px;line-height:1.25;overflow-wrap:anywhere}
-@container (min-width:720px){.maker-head .h{font-size:38px}}
+.maker-head .h{font-family:var(--display);font-weight:var(--display-w);letter-spacing:var(--display-ls);font-size:1.875rem;line-height:1.15;color:var(--head-ink);overflow-wrap:anywhere}
+.form-title{font-size:1.25rem;line-height:1.25}
+.dialog h2{font-size:1.3125rem;line-height:1.25;overflow-wrap:anywhere}
+@container (min-width:45rem){.maker-head .h{font-size:2.375rem}}
 /* Buttons and focus rings must also show up on the coloured header (WCAG 1.4.11) */
 .maker-head :focus-visible{outline-color:var(--head-ink)}
 .t-anniversary .maker-head .btn{background:var(--head-ink);border-color:var(--head-ink);color:var(--head-bg)}
@@ -331,7 +331,7 @@ a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
 .intro .count:focus{outline:none}
 .gl ::placeholder{color:var(--soft);opacity:1} /* browser default is too faint on dark looks (WCAG 1.4.3) */
 .field input,.gl ::placeholder{line-height:1.5}
-.filled{color:var(--soft);font-size:14px;margin-top:5px}.filled:empty{display:none}
+.filled{color:var(--soft);font-size:.875rem;margin-top:5px}.filled:empty{display:none}
 
 /* Gift pictures */
 .photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;border-radius:inherit}
@@ -339,18 +339,18 @@ a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
 .t-wedding .photo{inset:auto;left:50%;top:50%;width:auto;height:74%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;padding:7%}
 .t-wedding .picture-row .photo{height:100%;width:100%;border-radius:0;padding:0}.t-wedding .picture-row .stage::before{display:none}
 .picture-row{display:none;align-items:center;gap:14px}.found .picture-row{display:flex}
-.picture-row label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;font-size:15px;cursor:pointer}
+.picture-row label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;font-size:.9375rem;cursor:pointer}
 .picture-row input{width:22px;height:22px;margin:0;accent-color:var(--accent)}
 .picture-row .stage{flex:none;border:1px solid var(--line)}
 
 /* The foot of the page, and the ways back to making a list */
 .about{padding-top:36px}
-.about>p{color:var(--soft);font-size:15px}
+.about>p{color:var(--soft);font-size:.9375rem}
 .about .panel{margin-top:12px}
 .about ul{list-style:none;margin:0;padding:8px 0 4px;display:grid;gap:14px;max-width:68ch}
-.about li{color:var(--soft);font-size:15px;line-height:1.5}
+.about li{color:var(--soft);font-size:.9375rem;line-height:1.5}
 .about li b{color:var(--ink)}
-.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 28px;padding-top:22px;padding-bottom:22px;background:var(--head-bg);color:var(--head-ink);border-top:1.5px solid var(--line-strong);font-size:15px}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 28px;padding-top:22px;padding-bottom:22px;background:var(--head-bg);color:var(--head-ink);border-top:1.5px solid var(--line-strong);font-size:.9375rem}
 .foot-links{display:flex;flex-wrap:wrap;gap:4px 24px}
 .foot-links a{padding:6px 0;color:var(--head-ink);font-weight:600;text-underline-offset:3px}
 .foot :focus-visible{outline-color:var(--head-ink)}
@@ -359,9 +359,9 @@ a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
 #app>.foot{margin-top:auto;order:2} /* messages show above it, never under it */
 #app>.status{order:1}
 #app>:has(+.foot){padding-bottom:44px}
-.more{display:inline-block;padding:4px 0;color:var(--head-ink);font-weight:600;font-size:15px;text-underline-offset:3px}
+.more{display:inline-block;padding:4px 0;color:var(--head-ink);font-weight:600;font-size:.9375rem;text-underline-offset:3px}
 .yours{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-top:32px;padding-top:28px;border-top:1px solid var(--line)}
-.yours h2{font-size:20px;line-height:1.25}
+.yours h2{font-size:1.25rem;line-height:1.25}
 .yours p{color:var(--soft);margin-top:4px}
 .yours .btn{flex:0 1 auto}
 
@@ -374,7 +374,7 @@ a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
 .nerds dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 20px;padding:10px 0;border-bottom:1px solid var(--line)}
 .nerds dt{color:var(--soft)}
 .nerds dd{margin:0;font-weight:650;min-width:0}
-.nerds code{font-size:14px;font-weight:400;overflow-wrap:anywhere}
+.nerds code{font-size:.875rem;font-weight:400;overflow-wrap:anywhere}
 .nerds .act{display:flex;flex-wrap:wrap;gap:12px}
 
 /* Opening a saved copy: the whole button opens the file picker, and the real control stays reachable by keyboard */
@@ -382,3 +382,10 @@ a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
 .pick-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .pick-file:focus-within{outline:3px solid var(--accent);outline-offset:3px}
 .about li a{color:inherit;display:inline-block;padding:3px 0}
+.link-box input{text-overflow:ellipsis}
+.share .link-box{grid-column:1/-1;color:var(--head-ink)}
+.panel .link-box{margin-top:14px}
+/* Hebrew and Arabic names run from right to left, but stay next to their gift */
+.name,.gl h1[dir],.head :is(.when,.note){width:fit-content}
+.t-wedding .head :is(.when,.note){margin-inline:auto}
+@container (min-width:45rem){.t-wedding .gifts .name{margin-inline:auto}}
