@@ -24,7 +24,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   else {
     const before = JSON.parse(readFileSync(notes, 'utf8'))
     let now = await look()
-    for (let n = 0; n < 6 && pages().every(p => now[p] === before[p]); n++) { await new Promise(r => setTimeout(r, 5000)); now = await look() } // a new version can take a moment to show up
+    for (let n = 0; n < 6 && pages().some(p => now[p] === before[p]); n++) { await new Promise(r => setTimeout(r, 5000)); now = await look() } // a new version can take a moment to show up, and not on every page at once
     const changed = pages().filter(p => now[p] && now[p] !== before[p])
     if (!changed.length) console.log('Nothing people see has changed, so there’s nothing to tell')
     else {

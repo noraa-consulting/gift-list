@@ -1,0 +1,19 @@
+# Dependabot opens a pull request when something we use has a newer version. Security fixes come straight away, whatever the schedule says.
+# Nothing it opens is merged or published by itself.
+# nostr-tools and esbuild also need `npm run vendor`, because the browser gets our bundled copy. The checks fail until that's done.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 } # bad releases are usually caught within days
+    groups:
+      packages:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    groups:
+      actions:
+        patterns: ['*']
