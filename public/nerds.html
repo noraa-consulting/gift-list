@@ -72,12 +72,35 @@
   <section><h2>The numbers</h2>
     <p>These come from the log itself, worked out once a day for the whole site. Nothing extra is collected to make them.</p>
     <dl id="numbers"><div><dt>These need JavaScript</dt><dd></dd></div></dl>
-    <p>Lists and changes are rounded down, so a quiet day doesn’t point at anyone. There’s no visitor count, because we don’t count visitors. We also don’t show how many gifts have been picked: while the site is small, that could spoil someone’s surprise.</p></section>
+    <p>Lists and changes are rounded down, so a quiet day doesn’t point at anyone. There’s no visitor count, because we don’t count visitors. We also don’t show how many gifts have been picked: while the site is small, that could spoil someone’s surprise.</p>
+    <p>The segment with the fewest copies is the one we’d lose first. We only know how many copies we’ve given out, not how many people still have.</p></section>
 
   <section><h2>On this device</h2>
     <p>Your browser worked these out by itself. They aren’t sent to us as statistics.</p>
     <dl id="here"><div><dt>These need JavaScript</dt><dd></dd></div></dl>
-    <p>To check that we show everyone the same history, compare the last two with someone else’s. The key should always match. So should the seal, if you’ve both seen the same segment.</p></section>
+    <p>To check that we show everyone the same history, compare the last two with someone else’s. The key should always match. So should the seal, if you’ve both seen the same segment.</p>
+    <h3>Check the segments yourself</h3>
+    <p>This works through every segment your browser holds. It rebuilds each Merkle root from the entries, then checks it against our signature. Nothing is sent anywhere.</p>
+    <p class="act"><button class="btn quiet" id="recheck" type="button" hidden>Check the segments on this device</button></p>
+    <p class="said" id="recheck-said" role="status"></p>
+    <h3>Are the backup relays up?</h3>
+    <p>This connects to the six public relays your browser would fall back on. They’re run by other people, and they’ll see your IP address. They won’t be told about any list.</p>
+    <p class="act"><button class="btn quiet" id="relays" type="button" hidden>Try the backup relays</button></p>
+    <p class="said" id="relays-said" role="status"></p></section>
+
+  <section><h2>How we test it</h2>
+    <p>Nothing reaches this site until all of these pass and a person approves it.</p>
+    <ul>
+      <li><b>Stories.</b> AI agents came up with more than 60 things real people might do, like losing a link, pressing twice, or picking the same gift at the same moment. Real browsers act them all out. The first run found 15 problems, all since fixed.</li>
+      <li><b>Attacks.</b> Forged gifts, altered history, a lookalike site and a dishonest host all have to fail.</li>
+      <li><b>Disasters.</b> We wipe the log and see whether visitors bring it back. Then we switch the host off and see whether people can carry on without it.</li>
+      <li><b>Accessibility.</b> A tool called axe checks every screen at three widths. It can’t catch everything, and we haven’t yet tested with people who use screen readers.</li>
+    </ul></section>
+
+  <section><h2>AI assistants, and the feature we shelved</h2>
+    <p>In browsers that support WebMCP, still an early standard, this site tells an assistant what it can do here: make a list, change one, or pick a gift. Each action runs the same code as the button. An assistant isn’t told what’s been picked on its own person’s list, and can’t remove a gift or close a list until the person says yes on the page.</p>
+    <p>That needs the page open. We also built a version that doesn’t: a server that assistants connect to from their own apps. It worked in tests. But those apps can’t run our encryption, so our server would need the key to every connected list while it was in use. We’d go from “we can’t read it” to “we promise not to”. We’ve put it on hold.</p>
+    <p>A small program on your own computer could do the same job without that trade, but it wouldn’t help on a phone.</p></section>
 
   <section><h2>The code</h2>
     <p>All of it is on GitHub, along with design notes, the simulation we used to test the hosting idea, the tests that attack it, and results from free code scanners. If you find a hole, please tell us there.</p>
