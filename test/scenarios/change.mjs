@@ -199,6 +199,16 @@ export default {
     t.same('both changes are kept', (({ price, exact }) => [price, exact])(await list.gift('Desk lamp')), ['$45', true])
   },
 
+  async 'C4-6'(t) {
+    const { list, maker } = await t.family({ friend: false })
+    await changeIt(maker, 'Lamp').click(); await list.change('Lamp', { price: '$45' }) // on another device, and this page hasn't heard
+    await fill(maker, { name: 'Desk lamp' }); await saveGift(maker).click(); await status(maker).getByText('Saved.').waitFor()
+    t.same('the change this page hadn’t heard about is kept', (({ price, exact }) => [price, exact])(await list.gift('Desk lamp')), ['$45', true])
+    await changeIt(maker, 'Kite').click(); await list.owner.removeItem(await list.gift('Kite'))
+    await fill(maker, { price: '$9' }); await saveGift(maker).click(); await t.check('and a gift taken off meanwhile stays off', async () => await row(maker, 'Kite').count() === 0)
+    await t.check('for everyone', async () => !(await list.gift('Kite')) || (await list.gift('Kite')).removed)
+  },
+
   async 'C5-1'(t) {
     const { maker, friend } = await t.family({ when: 'Friday', note: 'Old note' })
     await pick(friend, 'Kite'); const gifts = await order(friend)

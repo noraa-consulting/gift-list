@@ -364,11 +364,12 @@ setInterval(async () => {
   gone.seen(ok)
 }, LOOK_EVERY)
 const lost = i => i.claims.some(c => c.mine && c.secured < c.quantity)
-let openId = null, sending = false
+let openId = null, sending = false, again = false, retry
 // The open list sends its own changes. This sends the ones for every other list on this device.
 async function sendOthers() {
-  if (sending) return
-  sending = true
+  if (sending) { again = true; return } // the connection may have come back since this try began
+  sending = true; again = false
+  clearTimeout(retry)
   try {
     for (const [id, l] of Object.entries(memory.get('lists', {}))) {
       const mine = disk.get(`unsent:${id}`)
@@ -381,6 +382,9 @@ async function sendOthers() {
       } catch (err) { console.warn(err) }
     }
   } finally { sending = false }
+  if (again) return sendOthers()
+  // A connection that's just back doesn't always work yet.
+  if (navigator.onLine && Object.keys(memory.get('lists', {})).some(id => id !== openId && disk.get(`unsent:${id}`))) retry = setTimeout(sendOthers, 30_000)
   const shown = $('.mine-lists')
   if (shown && !shown.contains(document.activeElement)) put(shown, myLists())
 }
@@ -688,6 +692,7 @@ async function listPage(info, turn) {
       const gift = { id: giftId, first, name: f.name.trim(), url: f.url.trim(), price: f.price.trim(), quantity: others.length ? 1 : Number(f.quantity), exact: f.exact === 'yes', want: Number(f.want), added: i?.added ?? Date.now() / 1000, noPicture: hide, others }
       const save = async () => {
         await Promise.all(asking) // the shop may still be answering
+        if (i) await refresh() // a gift is saved whole, so get what other devices changed first
         const now = i && find(i.id)
         if (i && !now) throw new SaveError('taken off')
         // Anything not changed here stays as it is now, in case it was changed on another device meanwhile.
@@ -785,10 +790,13 @@ async function listPage(info, turn) {
   }
   offerTools(owner ? 'makerTools' : 'friendTools', {
     view: () => view, get link() { return shareAt(themeOf(view.details)) + link },
-    saveGift: (change, i) => same(() => {
-      const { url, name, price, quantity, exact, want, added, noPicture, picture, first, others } = { want: 0, added: Date.now() / 1000, noPicture: false, ...i, others: i?.choices.slice(1), ...change }
-      return act(`gift ${i?.id} ${JSON.stringify(change)}`, () => list.saveItem({ id: i?.id, name, url: tidyLink(url), price, quantity: others?.length ? 1 : quantity, exact, want, added, noPicture, ...(others?.length && { others }), ...(first && { first }), ...(picture && url === i?.url && { picture }) }), i ? 'Saved.' : 'Added.')
-    }),
+    saveGift: (change, i) => same(() => act(`gift ${i?.id} ${JSON.stringify(change)}`, async () => {
+      if (i) await refresh()
+      const now = i && find(i.id)
+      if (i && !now) throw new SaveError('taken off')
+      const { url, name, price, quantity, exact, want, added, noPicture, picture, first, others } = { want: 0, added: Date.now() / 1000, noPicture: false, ...now, others: now?.choices.slice(1), ...change }
+      await list.saveItem({ id: i?.id, name, url: tidyLink(url), price, quantity: others?.length ? 1 : quantity, exact, want, added, noPicture, ...(others?.length && { others }), ...(first && { first }), ...(picture && url === now?.url && { picture }) })
+    }, i ? 'Saved.' : 'Added.')),
     saveDetails: change => same(() => act(`details ${JSON.stringify(change)}`, async () => { await refresh(); await list.saveDetails({ ...view.details, ...change }) }, 'Saved.')),
     removeGift: i => same(() => personDecides(then => askToRemove(i, then), `Kept ${quote(i.title)}.`)),
     closeList: () => same(() => personDecides(askToClose, 'The person decided to keep the list open.')),

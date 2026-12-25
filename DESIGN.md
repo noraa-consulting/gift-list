@@ -72,7 +72,7 @@ After the own link is opened, the page swaps the address bar to the friends link
 - A service worker keeps the site's own files. It always tries the network first and gives up after 5 seconds, so people who are online get the newest page and its newest security rules. It never touches `/api` or other sites.
 - Every change is scrambled, signed and kept on the device before it's sent. If it can't be sent, it goes the next time the site is open and connected. Browsers don't reliably send things while a site is closed, so the page doesn't promise that.
 - An offline choice counts from when it reaches the record, not when it was made. The page says so until it's sent, and says who got there first if someone did.
-- If the owner changed the same thing on two devices, the later change wins, and the device whose change lost says so. This goes by the devices' clocks.
+- If the owner changed the same thing on two devices, the later change wins, and the device whose change lost says so. This goes by the devices' clocks. A gift is saved whole, so a device that's online first gets what the others changed, and only replaces what was changed on it. Offline it can't, so there the later save of a gift wins for the whole gift.
 - Making a new list works offline too. Closing one never waits, because it can't be undone.
 - Unsent changes are only on that device. If its browser data is cleared first, they're gone.
 
