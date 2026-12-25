@@ -51,6 +51,8 @@ await suite(async check => {
   await use(laptop, 'change_gift', { gift_id: kite.gift_id, price: '$20' })
   check('a friend’s assistant that tries anyway gets nowhere', (await use(friend, 'change_gift', { gift_id: kite.gift_id, name: 'Taken over' }))?.result === undefined && (await use(laptop, 'read_gift_list')).gifts.some(g => g.name === 'A blue kite'))
 
+  await use(laptop, 'change_gift', { gift_id: kite.gift_id, priority: 'nice_to_have' }); check('and say what matters least, which goes last', (await use(laptop, 'read_gift_list')).gifts.at(-1).priority === 'nice_to_have' && /Kite|kite/.test(await laptop.locator('#gifts li h3').last().textContent()))
+  await use(laptop, 'change_gift', { gift_id: kite.gift_id, priority: 'normal' })
   await use(laptop, 'add_gift', { name: 'Small tent', price: '$80', other_choices: [{ name: 'Big tent', link: 'https://shop.example/big' }] })
   await friend.reload(); await has(friend, 'say_getting_gift')
   const tent = (await use(friend, 'read_gift_list')).gifts.find(g => g.only_one_of_these), big = tent.only_one_of_these.find(c => c.name === 'Big tent')

@@ -38,12 +38,14 @@ const aboutList = occasions => ({
 const aboutGift = {
   name: text('What they would like, such as “A blue kite”.', 200), link: text('The product’s web address, from any shop.', 2000), price: text('The price, in words, such as “$20”.', 40),
   how_many: count('How many they would like. Usually 1.'), exact: { type: 'boolean', description: 'true if it has to be this exact one. false if something similar is fine.' },
+  priority: { ...text('How much they want it. Most wanted goes to the top of the list. Usually “normal”.', 20), enum: ['most_wanted', 'normal', 'nice_to_have'] },
   other_choices: list('Other things that would do instead. Someone gets just one of them all. Replaces the choices it has now. An empty list removes them.', input({ name: text('What it is.', 200), link: text('Its web address.', 2000), price: text('Its price, in words.', 40) }, ['name']), 5),
 }
 const toDetails = a => ({ ...('title' in a && { title: a.title }), ...('occasion' in a && { look: a.occasion, theme: '' }), ...('date' in a && { when: a.date }), ...('note' in a && { note: a.note }), ...('years' in a && { years: a.years }) })
 const toOther = (o, had = []) => ({ id: had.find(h => h.name === o.name)?.id ?? crypto.randomUUID(), name: o.name, url: webLink(o.link ?? ''), price: o.price ?? '' })
-const toGift = (a, i) => ({ ...('other_choices' in a && { others: a.other_choices.map(o => toOther(o, i?.choices.slice(1))) }), ...('name' in a && { name: a.name }), ...('link' in a && { url: webLink(a.link) }), ...('price' in a && { price: a.price }), ...('how_many' in a && { quantity: a.how_many }), ...('exact' in a && { exact: a.exact }) })
-const shown = i => ({ gift_id: i.id, name: i.name, ...(i.url && { link: i.url }), ...(i.price && { price: i.price }), wanted: i.quantity, exact: i.exact, ...(i.choices.length && { only_one_of_these: i.choices.map(c => ({ choice_id: c.id, name: c.name, ...(c.url && { link: c.url }), ...(c.price && { price: c.price }) })) }) })
+const priorities = { most_wanted: 1, normal: 0, nice_to_have: -1 }, priorityOf = i => Object.keys(priorities).find(k => priorities[k] === i.want)
+const toGift = (a, i) => ({ ...('priority' in a && { want: priorities[a.priority] }), ...('other_choices' in a && { others: a.other_choices.map(o => toOther(o, i?.choices.slice(1))) }), ...('name' in a && { name: a.name }), ...('link' in a && { url: webLink(a.link) }), ...('price' in a && { price: a.price }), ...('how_many' in a && { quantity: a.how_many }), ...('exact' in a && { exact: a.exact }) })
+const shown = i => ({ gift_id: i.id, name: i.name, ...(i.url && { link: i.url }), ...(i.price && { price: i.price }), wanted: i.quantity, exact: i.exact, priority: priorityOf(i), ...(i.choices.length && { only_one_of_these: i.choices.map(c => ({ choice_id: c.id, name: c.name, ...(c.url && { link: c.url }), ...(c.price && { price: c.price }) })) }) })
 const listOf = (view, gift) => ({ title: view.details.title, date: view.details.when, note: view.details.note, ...(view.state === 'offline' && { warning: 'This may be out of date, because the site can’t be reached.' }), gifts: view.items.map(gift) })
 const found = (page, id) => { const i = page.view().items.find(i => i.id === id); if (!i) throw new Error('There is no gift with that id. Use read_gift_list to see them.'); return i }
 

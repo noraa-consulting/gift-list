@@ -1,4 +1,4 @@
-// Changing a list: C1 to C8
+// Changing a list: C1 to C9
 import { add, answered, between, broken, button, changeIt, dialog, dot, dropIt, family, fields, fill, gate, getIt, heading, heard, home, inDialog, news, openPart, order, paste, pick, picture, reads, removeIt, row, saveDetails, saveGift, says, site, status, submit, text, toAdd, toMake } from './helpers.mjs'
 
 const value = (p, field) => p.getByLabel(fields[field]).inputValue()
@@ -236,5 +236,18 @@ export default {
     await t.check('losing the one they picked is pointed out', async () => /The one you picked isn’t one of the choices any more/.test(await text(row(friend, 'Small tent'))))
     await dropIt(friend, 'Small tent').click(); await news(other)
     await t.check('and changing their mind frees the gift', () => getIt(other, 'Small tent').isVisible())
+  },
+
+  async 'C9-1'(t) {
+    const { maker, friend } = await t.family({ gifts: [{ name: 'Kite' }, { name: 'Cups' }, { name: 'Lamp' }] }), want = (p, label) => p.locator('#gift-form').getByRole('radio', { name: label })
+    t.same('the newest is first to begin with', await order(friend), ['Kite', 'Cups', 'Lamp'])
+    await pick(friend, 'Lamp')
+    await changeIt(maker, 'Lamp').click(); await want(maker, 'I’d really love this').check(); await saveGift(maker).click(); await status(maker).getByText('Saved.').waitFor()
+    await changeIt(maker, 'Kite').click(); await want(maker, 'Nice to have').check(); await saveGift(maker).click(); await row(maker, 'Kite').getByText('Nice to have').waitFor(); await news(friend); await row(friend, 'Kite').getByText('Nice to have').waitFor()
+    t.same('what they’d love most goes to the top, and the least to the bottom', await order(friend), ['Lamp', 'Cups', 'Kite'])
+    t.same('for the maker too', await order(maker), ['Lamp', 'Cups', 'Kite'])
+    await t.check('and it says so in words', async () => /Really wanted/.test(await text(row(friend, 'Lamp'))) && /Nice to have/.test(await text(row(friend, 'Kite'))) && !/Really|Nice/.test(await text(row(friend, 'Cups'))))
+    await t.check('whoever had picked it still has it, and isn’t bothered', async () => /You’re getting this/.test(await text(row(friend, 'Lamp'))) && !/was changed/.test(await text(row(friend, 'Lamp'))))
+    await add(maker, { name: 'Globe' }); await t.check('the next gift starts out ordinary', async () => await want(maker, 'I’d like this').isChecked() && (await order(maker)).join() === 'Lamp,Globe,Cups,Kite')
   },
 }

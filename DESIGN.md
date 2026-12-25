@@ -83,6 +83,8 @@ After the own link is opened, the page swaps the address bar to the friends link
 - **Picture:** only where its address can be worked out from the link, or where the shop lets a web page ask. Target, for example, gives its pictures random names, so finding one would need our server to look it up.
 - **Price:** only from shops that let a web page ask, such as Shopify's. The list maker's browser asks once, when the gift is added, so it's the price on that day. If versions of a product cost different amounts and the link doesn't say which, the price is left for the person to type.
 
+**What's wanted most.** Each gift can be marked as really wanted or nice to have. The list is ordered by that, then newest first. Changing it doesn't ask anyone who picked the gift to check it again, because what to buy hasn't changed.
+
 **One of several things.** A gift can hold up to six choices, and someone gets just one. They're all one entry in the record, and a claim is for the gift, noting which choice, so the rule for who was first is the same as for any gift and there's no moment when two people can hold two choices. The first choice is stored as the gift itself, so a page that was kept from before this existed still shows something true, though only that one choice.
 
 **Pictures.** We store none. A gift from a shop we know pictures for shows the shop's own picture, which each visitor's browser loads from that shop. For Amazon and Best Buy, the address is worked out from the product code in the link, which neither shop documents, so it could stop working. For Shopify shops, the address the shop gave is saved, scrambled, with the gift. Other gifts get a drawing.

@@ -145,7 +145,8 @@ const chosen = c => c?.choice && html`<bdi>${c.choice.name}</bdi>`
 const getting = (claims, i) => claims.length ? html`${names(claims)} ${claims.length > 1 ? 'are' : 'is'} getting ${i.choices.length && claims.length === 1 && claims[0].choice ? chosen(claims[0]) : i.choices.length ? 'one' : 'this'}.` : ''
 const pick = (id, n) => (parseInt(id.replace(/\W/g, '').slice(0, 6), 36) || 0) % n // same paper for a gift every time
 const wrapping = (theme, i, tie) => drawing(wrapped(theme, pick(i.id, papers(theme)), pick([...i.id].reverse().join(''), 3), tie))
-const facts = i => i.choices.length ? html`<p class="facts"><b>Just one of these</b></p>` : html`<p class="facts">${i.price && html`<b>${i.price}${i.quantity > 1 ? ' each' : ''}</b>`}<span>Wants ${i.quantity}</span></p>`
+const wants = i => i.want ? html`<span class="want ${i.want > 0 ? 'most' : ''}">${i.want > 0 ? 'Really wanted' : 'Nice to have'}</span>` : ''
+const facts = i => i.choices.length ? html`<p class="facts"><b>Just one of these</b>${wants(i)}</p>` : html`<p class="facts">${i.price && html`<b>${i.price}${i.quantity > 1 ? ' each' : ''}</b>`}<span>Wants ${i.quantity}</span>${wants(i)}</p>`
 
 const withoutCookies = picture => anonymous(picture) && new Safe('crossorigin="anonymous"')
 // What matters to someone who's about to buy a gift. It's kept on their device when they pick it, to notice changes later.
@@ -548,6 +549,8 @@ async function listPage(info, turn) {
       <fieldset class="pick wide"><legend>Does it have to be this one?</legend>
         <label><input type="radio" name="exact" value="no" ${i?.exact ? '' : new Safe('checked')}>Something similar is fine${iconSimilar}</label>
         <label><input type="radio" name="exact" value="yes" ${i?.exact ? new Safe('checked') : ''}>This exact one, please${iconExact}</label></fieldset>
+      <fieldset class="pick wide"><legend>How much would you like it?</legend>
+        ${[[1, 'I’d really love this'], [0, 'I’d like this'], [-1, 'Nice to have']].map(([n, label]) => html`<label><input type="radio" name="want" value="${n}" ${(i?.want ?? 0) === n ? new Safe('checked') : ''}>${label}</label>`)}<small>What you’d love most goes to the top of your list.</small></fieldset>
       <div><label class="field">Price (optional)<input name="price" maxlength="40" autocomplete="off" value="${i?.price ?? ''}"></label><p class="filled" role="status"></p></div>
       <label class="field many">How many<input name="quantity" type="number" min="1" max="99" required value="${i?.quantity ?? 1}"></label>
       <div class="more-choices wide"><div class="rows"></div><button class="btn quiet" type="button" data-more>Add another choice</button><small>Happy with any one of a few things? Add them all here. Once someone picks one, the whole gift is taken.</small></div>
@@ -676,13 +679,13 @@ async function listPage(info, turn) {
       const others = all().map(row => { const at = parts(row); return { id: row.dataset.id, name: at.name.value.trim(), url: at.url.value.trim(), price: at.price.value.trim(), noPicture: !at.show.checked } })
       if (others.some(o => !o.name)) return say('Say what each choice is first.', true)
       const late = !i && !f.price.trim() && asking.size > 0 // the price may still be on its way
-      const gift = { id: giftId, first, name: f.name.trim(), url: f.url.trim(), price: f.price.trim(), quantity: others.length ? 1 : Number(f.quantity), exact: f.exact === 'yes', added: i?.added ?? Date.now() / 1000, noPicture: hide, others }
+      const gift = { id: giftId, first, name: f.name.trim(), url: f.url.trim(), price: f.price.trim(), quantity: others.length ? 1 : Number(f.quantity), exact: f.exact === 'yes', want: Number(f.want), added: i?.added ?? Date.now() / 1000, noPicture: hide, others }
       const save = async () => {
         await Promise.all(asking) // the shop may still be answering
         const now = i && find(i.id)
         if (i && !now) throw new SaveError('taken off')
         // Anything not changed here stays as it is now, in case it was changed on another device meanwhile.
-        if (i) for (const k of ['name', 'url', 'price', 'quantity', 'exact', 'noPicture']) if (gift[k] === i[k]) gift[k] = now[k]
+        if (i) for (const k of ['name', 'url', 'price', 'quantity', 'exact', 'want', 'noPicture']) if (gift[k] === i[k]) gift[k] = now[k]
         if (i && JSON.stringify(others) === asTheyWere) { gift.others = now.choices.slice(1); if (gift.others.length) gift.quantity = 1 }
         if (late) gift.price = answers.get(gift.url)?.price ?? ''
         gift.others = gift.others.map(({ picture, ...o }) => ({ ...o, ...(!pictureUrl(o.url) && { picture: answer(o.url) || picture || '' }) }))
@@ -777,8 +780,8 @@ async function listPage(info, turn) {
   offerTools(owner ? 'makerTools' : 'friendTools', {
     view: () => view, link: location.origin + location.pathname + link,
     saveGift: (change, i) => same(() => {
-      const { url, name, price, quantity, exact, added, noPicture, picture, first, others } = { added: Date.now() / 1000, noPicture: false, ...i, others: i?.choices.slice(1), ...change }
-      return act(`gift ${i?.id} ${JSON.stringify(change)}`, () => list.saveItem({ id: i?.id, name, url: tidyLink(url), price, quantity: others?.length ? 1 : quantity, exact, added, noPicture, ...(others?.length && { others }), ...(first && { first }), ...(picture && url === i?.url && { picture }) }), i ? 'Saved.' : 'Added.')
+      const { url, name, price, quantity, exact, want, added, noPicture, picture, first, others } = { want: 0, added: Date.now() / 1000, noPicture: false, ...i, others: i?.choices.slice(1), ...change }
+      return act(`gift ${i?.id} ${JSON.stringify(change)}`, () => list.saveItem({ id: i?.id, name, url: tidyLink(url), price, quantity: others?.length ? 1 : quantity, exact, want, added, noPicture, ...(others?.length && { others }), ...(first && { first }), ...(picture && url === i?.url && { picture }) }), i ? 'Saved.' : 'Added.')
     }),
     saveDetails: change => same(() => act(`details ${JSON.stringify(change)}`, async () => { await refresh(); await list.saveDetails({ ...view.details, ...change }) }, 'Saved.')),
     removeGift: i => same(() => personDecides(then => askToRemove(i, then), `Kept ${quote(i.title)}.`)),

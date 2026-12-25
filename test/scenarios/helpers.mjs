@@ -105,7 +105,7 @@ export async function makeList({ gifts = [], ...details }) {
   return {
     id: info.listId, info, own: editLink(ownerKey), friends: listLink(info), owner, view, gift, uncover, token,
     // The maker, on another device
-    change: async (name, now) => { const { id, url, price, quantity, exact, added, noPicture } = await gift(name); await owner.saveItem({ id, name, url, price, quantity, exact, added, noPicture, ...now }) },
+    change: async (name, now) => { const { id, url, price, quantity, exact, want, added, noPicture } = await gift(name); await owner.saveItem({ id, name, url, price, quantity, exact, want, added, noPicture, ...now }) },
     // Exactly what the server says, and whether all of it has been sealed
     raw: async () => (await fetch(`${site}/api/lists/${info.listId}`, { headers: { Authorization: `Bearer ${token}` } })).json(),
     async sealed() { for (let i = 0; i < 200; i++) { if ((await this.raw()).places.every(Boolean)) return; await pause(50) } throw new Error('The list was never sealed') },

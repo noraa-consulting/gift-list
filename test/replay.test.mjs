@@ -45,6 +45,10 @@ test('one of several: whichever is picked, the whole gift is taken', () => {
   assert.equal(replay([item({ others: 'nonsense', quantity: 2 })]).items[0].quantity, 2)
   assert.equal(replay([item({ others: Array.from({ length: 50 }, (_, n) => ({ id: `n${n}`, name: 'x' })) })]).items[0].choices.length, 6)
 })
+test('what they want most comes first, then the newest', () => {
+  const gift = (d, want) => entry(ITEM, 'owner', d, { name: d, ...(want !== undefined && { want }) })
+  assert.deepEqual(replay([gift('nice', -1), gift('love', 1), gift('old'), gift('new', 0), gift('odd', 99), gift('love2', 1)]).items.map(i => i.id), ['love2', 'love', 'odd', 'new', 'old', 'nice'])
+})
 test('nonsense quantities are ignored', () => {
   assert.equal(replay([item({ quantity: 2 }), claim('a', -5), claim('b', 1.5), claim('c', 1e9)]).items[0].remaining, 2)
 })

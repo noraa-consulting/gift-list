@@ -274,12 +274,14 @@ export function replay(entries, me = null, unsent = new Set()) {
       return { id: ce.id, name: text(content.name, 60), quantity: content.quantity, secured, mine: ce.pubkey === me, choice: all.find(o => o.id === (content.choice ?? 'first')) ?? null } // secured < quantity: someone got there first
     })
     return {
-      id, ...product(c), first: all[0].id, choices, title: choices.length ? either.format(choices.map(o => o.name)) : text(c.name, 200), quantity, exact: c.exact === true,
+      id, ...product(c), first: all[0].id, choices, title: choices.length ? either.format(choices.map(o => o.name)) : text(c.name, 200), quantity, exact: c.exact === true, want: [1, -1].includes(c.want) ? c.want : 0,
       removed: c.removed === true, added: Number.isFinite(c.added) ? c.added : e.created_at, remaining, claims: itemClaims, waiting: unsure.has(id),
     }
   })
     // A gift taken off the list stays visible to anyone who already said they'd get it.
     .filter(i => !i.removed || i.claims.some(c => c.mine))
-    .sort((a, b) => b.added - a.added || (a.id < b.id ? -1 : 1))
+    
+    // Most wanted first (`want` is 1, 0 or -1), then newest first.
+    .sort((a, b) => b.want - a.want || b.added - a.added || (a.id < b.id ? -1 : 1))
   return { details, items }
 }

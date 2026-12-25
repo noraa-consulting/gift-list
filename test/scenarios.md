@@ -162,6 +162,11 @@ Rules for all of them:
 - Steps: Add a gift that is one of three things. A friend tries to pick it without saying which, then picks the second. The maker takes out the third choice, then the second. The friend changes their mind.
 - Expect: "How many" goes away. Everyone sees all the choices. Once one is picked, the whole gift is taken. Only the friend whose choice is gone is told. Changing their mind frees the gift.
 
+**C9-1** · C9, F1 · F · must · several browsers
+- Start: Three gifts, one picked by the friend.
+- Steps: The maker marks the last gift as really wanted and the first as nice to have, then adds another.
+- Expect: Most wanted is at the top and nice to have at the bottom, for everyone, and the page says so in words. Whoever picked one still has it and isn't told to check it. The next gift starts out ordinary.
+
 ## Using a list
 
 **F1-1** · F1 · F · must · one browser
@@ -385,6 +390,7 @@ Rules for all of them:
 | C6 | a11y (switched on, looks only) | C6-1, U-2 |
 | C7 | server, browser (offline only) | C7-1, U-2, W-1, W-4 |
 | C8 | replay, agent, a11y (how it looks) | C8-1 |
+| C9 | replay, agent, a11y (how it looks) | C9-1 |
 | F1 | server, browser, replay | F1-1, F2-2, M1-1, C1-1, U-1, U-5, U-6, U-8, U-9, W-6 |
 | F2 | browser, server, replay | F2-1, F2-2, F4-2, U-1, U-3 to U-6, U-8, W-1 to W-3, W-5 to W-8, W-10, W-11 |
 | F3 | server, replay | F3-1, U-1, U-3, W-2, W-7, W-10 |
