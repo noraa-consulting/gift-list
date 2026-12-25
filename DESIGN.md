@@ -5,7 +5,7 @@ Notes for running it, and raw material for a blog post.
 ## Run it
 - `npm install`, then `npm start` and open http://localhost:8787
 - Tests: `npm test` (rules and scrambling) and `npm run test:server` (attacks two real local servers)
-- Accessibility check: `npm run test:a11y` opens all 28 screens at three widths and checks them with axe and Salesforce's Sa11y. `npm run test:browser` wipes a real host and gets a list back, then cuts the connection and checks that changes arrive later. `npm run test:nohost` switches the site off for good and carries on without it (`--public` after `node test/nohost.mjs` does it through real public relays, with made-up lists). `npm run test:lookalike` attacks from a hostile copy of the site. `npm run test:all` runs every check.
+- Accessibility check: `npm run test:a11y` opens all 28 screens at three widths and checks them with axe. `npm run test:browser` wipes a real host and gets a list back, then cuts the connection and checks that changes arrive later. `npm run test:nohost` switches the site off for good and carries on without it (`--public` after `node test/nohost.mjs` does it through real public relays, with made-up lists). `npm run test:lookalike` attacks from a hostile copy of the site. `npm run test:scenarios` does what people do with the site, start to finish, and lists what doesn't work yet ([test/scenarios.md](test/scenarios.md)). `npm run test:all` runs every check.
 - The second address: `npm run copy` makes it, and the pipeline publishes it to GitHub Pages
 - Put it online: `npx wrangler login`, then `npm run deploy`
 - Pipeline: GitHub runs every check on each change, and publishes `main` if they all pass. See `.github/workflows/check-and-publish.yml`

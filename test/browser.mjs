@@ -1,24 +1,11 @@
 // Real browsers, a real host, and a wipe. Strangers visit, the host loses everything, a stranger comes back, and the list returns.
-import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import assert from 'node:assert/strict'
-import { chromium } from 'playwright-core'
-const port = 8916, site = `http://localhost:${port}`
-let dir, server, browser, done = 0, failed = false
-const check = (name, ok) => { assert(ok, name); done++; console.log('ok  ', name) }
-async function start() {
-  dir = mkdtempSync(join(tmpdir(), 'gift-list-browser-'))
-  server = spawn('node_modules/.bin/wrangler', ['dev', '--port', port, '--inspector-port', port + 100, '--persist-to', dir, '--show-interactive-dev-session=false', '--var', `HOST_KEY:${'2'.repeat(64)}`, 'SEAL_AFTER_MS:300'], { stdio: 'ignore', detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } })
-  for (let i = 0; ; i++) { try { if ((await fetch(site)).ok) return } catch { /* not up yet */ } if (i > 160) throw new Error('The test server did not start'); await new Promise(r => setTimeout(r, 250)) }
-}
-async function wipe() { const s = server; await new Promise(r => { s.once('exit', r); process.kill(-s.pid) }); rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) }
-try {
-  await start()
-  const own = process.env.CHROMIUM ?? (existsSync(chromium.executablePath()) ? undefined : spawnSync('which', ['chromium']).stdout.toString().trim() || undefined)
-  browser = await chromium.launch({ executablePath: own })
-  const errors = [], person = async () => { const c = await browser.newContext(); await c.routeWebSocket(/^wss:/, ws => ws.close()) // never contact public relays
+import { noRelays, openBrowser, remove, start, stop, suite } from './site.mjs'
+const port = 8916, site = `http://localhost:${port}`, key = '2'.repeat(64)
+await suite(async check => {
+  let host = await start(port, { key })
+  const wipe = async () => { await stop(host); remove(host.dir); host = await start(port, { key }) }
+  const browser = await openBrowser()
+  const errors = [], person = async () => { const c = await browser.newContext(); await noRelays(c)
     const p = await c.newPage(); p.on('pageerror', e => errors.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/404|410|ERR_CONNECTION|ERR_INTERNET|WebSocket|SaveError: offline/.test(m.text())) errors.push(m.text()) }); return p }
   const maker = await person(), stranger = await person()
   await maker.goto(site)
@@ -31,7 +18,7 @@ try {
   await stranger.goto(site); await stranger.waitForTimeout(1500)
   check('a visitor who only sees the start page keeps pieces', await holding(stranger) > 0)
   await maker.context().close() // the only device that ever opened the list is gone for good
-  await wipe(); await start()
+  await wipe()
   const early = await person(); await early.goto(link); await early.waitForSelector('h1')
   check('right after the wipe, the list is gone', /can’t be found/.test(await early.textContent('h1')))
   await stranger.reload(); await stranger.waitForTimeout(1500)
@@ -80,6 +67,4 @@ try {
   await lena.reload(); await row(lena, 'Scarf').waitFor(); await lena.waitForTimeout(300)
   check('people who are online get the newest site, not the copy on their device', await lena.evaluate(async () => { const c = await caches.open('gift-list-site'); return (await Promise.all(['/', '/app.js'].map(async f => (await (await c.match(f)).text()) !== 'old'))).every(Boolean) }))
   check('no errors on any page', errors.length === 0 || (console.log(errors), false))
-  console.log(`PASS: ${done} checks`)
-} catch (err) { failed = true; console.error('FAIL', err) } finally { await browser?.close(); try { await wipe() } catch { /* already stopped */ } }
-process.exit(failed ? 1 : 0)
+})

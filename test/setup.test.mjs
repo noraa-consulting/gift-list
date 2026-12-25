@@ -22,6 +22,12 @@ test('a covered entry is exactly as long as expected', () => {
   }
 })
 test('the readme and settings name the same site', () => { assert.ok(read('README.md').includes(HOME) && read('README.md').includes(COPY)) })
+test('every set of checks runs both before publishing by hand and on every pull request', () => {
+  const { scripts } = JSON.parse(read('package.json')), runs = s => [...new Set([...s.matchAll(/npm (?:run )?(test(?::\w+)?)/g)].map(m => m[1]))].sort()
+  const every = Object.keys(scripts).filter(n => /^test(:|$)/.test(n) && n !== 'test:all').sort()
+  assert.deepEqual(runs(scripts['test:all']), every)
+  assert.deepEqual(runs(read('.github/workflows/check-and-publish.yml').replace(/#.*/g, '')), every)
+})
 test('every file the page loads is kept for when there’s no connection', () => {
   const kept = read('public/sw.js').match(/const FILES = \[([\s\S]*?)\]/)[1], files = readdirSync('public', { recursive: true }).filter(f => /\.(js|css)$/.test(f) && f !== 'sw.js' && !f.includes('test-only'))
   for (const f of files) assert.ok(kept.includes(`'/${f}'`), `${f} is missing from sw.js`)

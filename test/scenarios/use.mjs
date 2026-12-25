@@ -1,0 +1,97 @@
+// Using a list: F1 to F5
+import { button, changeIt, dialog, dropIt, fill, getIt, heard, inDialog, news, paste, pick, reads, row, saveGift, savesFrom, status, submit, text } from './helpers.mjs'
+
+const theirName = p => dialog(p).getByLabel('Your name (optional)')
+const confirm = p => inDialog(p, 'I’ll get it').click()
+const says = (p, gift, words) => async () => words.test(await text(row(p, gift)))
+
+export default {
+  async 'F1-1'(t) {
+    const pasted = 'https://boutique.example/théière-bleue?utm_source=mail&gclid=Ab-1_2&q=a%20b+c#détails', page = { contentType: 'text/html', body: '<title>A made-up shop</title>' }
+    const { maker, friend } = await t.family({ gifts: [], maker: { copying: true }, friend: { shops: { 'boutique.example': page } } })
+    await fill(maker, { name: 'Teapot' }); await paste(t, maker, 'url', pasted); await submit(maker); await news(friend)
+    const link = row(friend, 'Teapot').getByRole('link', { name: 'Teapot' }); await link.waitFor()
+    t.same('the link is exactly what was pasted', await link.getAttribute('href'), pasted)
+    const [shop, asked] = await Promise.all([friend.context().waitForEvent('page'), friend.context().waitForEvent('request', r => r.url().startsWith('https://boutique.example/')), link.click()])
+    await shop.waitForLoadState()
+    await t.check('it opens in a new tab', friend.url().includes('#list-') && shop.url() === new URL(pasted).href)
+    await t.check('and the shop isn’t told which page it came from', !('referer' in await asked.allHeaders()) && await shop.evaluate(() => document.referrer === '' && window.opener === null))
+  },
+
+  async 'F2-1'(t) {
+    const { list, friend: lena } = await t.family({ maker: false }), other = await t.visit(list.friends), saved = savesFrom(lena)
+    await getIt(lena, 'Kite').click(); await theirName(lena).fill('Lena'); await inDialog(lena, 'Cancel').click(); await dialog(lena).waitFor({ state: 'hidden' })
+    await getIt(lena, 'Kite').click(); await dialog(lena).waitFor(); await lena.keyboard.press('Escape'); await dialog(lena).waitFor({ state: 'hidden' })
+    await news(lena); await t.check('leaving with Cancel or Escape picks nothing', saved.length === 0 && await getIt(lena, 'Kite').isVisible())
+    await pick(lena, 'Kite', { who: 'Lena' }); await news(other)
+    await t.check('Lena sees “You’re getting this”', says(lena, 'Kite', /You’re getting this/))
+    await t.check('someone else sees “Lena is getting this”', says(other, 'Kite', /Lena is getting this/))
+    await t.check('and can’t pick it', await row(other, 'Kite').getByRole('button').count() === 0)
+    await getIt(lena, 'Lamp').click()
+    t.same('her name is already filled in for the next gift', await theirName(lena).inputValue(), 'Lena')
+    await theirName(lena).fill(''); await confirm(lena); await dropIt(lena, 'Lamp').waitFor(); await news(other)
+    await t.check('with the name cleared, it says “Someone is getting this”', says(other, 'Lamp', /Someone is getting this/))
+  },
+
+  async 'F2-2'(t) {
+    const { list, friend } = await t.family({ maker: false }), [other, third] = await Promise.all([t.visit(list.friends), t.visit(list.friends)]), many = p => dialog(p).getByLabel('How many', { exact: true })
+    const fewer = p => inDialog(p, 'One fewer'), more = p => inDialog(p, 'One more')
+    await getIt(friend, 'Cups').click()
+    await t.check('the count can’t go below 1', await many(friend).innerText() === '1' && await fewer(friend).isDisabled())
+    for (let i = 0; i < 3; i++) await more(friend).click()
+    await t.check('or above what’s needed', await many(friend).innerText() === '4' && await more(friend).isDisabled())
+    await fewer(friend).click(); await confirm(friend); await dropIt(friend, 'Cups').waitFor(); await Promise.all([news(other), news(third)])
+    for (const [who, p] of [['the one who picked 3', friend], ['the other friend', other]]) await t.check(`${who} sees “1 of 4 still needed”`, says(p, 'Cups', /1 of 4 still needed/))
+    await t.check('before the last one, 4 gifts are still needed', () => reads(other, '4 of 4 gifts still needed'))
+    await getIt(other, 'Cups').click()
+    await t.check('with 1 left, there’s no way to ask for more', async () => await dialog(other).isVisible() && (await more(other).count() === 0 || await more(other).isDisabled()))
+    await confirm(other); await dropIt(other, 'Cups').waitFor(); await news(third)
+    await t.check('once the last is picked, nobody else is offered it', async () => await getIt(third, 'Cups').count() === 0 && await getIt(third, 'Kite').isVisible())
+    for (const [who, p] of [['the one who picked it', other], ['someone else', third]]) await t.check(`and the number at the top drops by one for ${who}`, () => reads(p, '3 of 4 gifts still needed'))
+  },
+
+  async 'F3-1'(t) {
+    const { list, friend } = await t.family({ maker: false }), other = await t.visit(list.friends)
+    await pick(friend, 'Kite', { who: 'Lena' }); await friend.reload()
+    await dropIt(friend, 'Kite').click(); await getIt(friend, 'Kite').waitFor(); await news(other)
+    await t.check('it becomes free for someone else', () => getIt(other, 'Kite').isVisible())
+    await pick(other, 'Kite', { who: 'Sam' }); await news(friend)
+    await t.check('the first friend sees it’s taken', says(friend, 'Kite', /Sam is getting this/))
+    await t.check('and isn’t told off for changing their mind', !/first|still getting/i.test(await text(row(friend, 'Kite'))) && !(await heard(friend)).some(s => /got to/.test(s)))
+  },
+
+  async 'F4-1'(t) {
+    const { list, friend } = await t.family({ maker: false }), other = await t.visit(list.friends)
+    const clash = async gift => { for (const p of [friend, other]) await getIt(p, gift).click(); await confirm(friend); await dropIt(friend, gift).waitFor(); await confirm(other) }
+    const has = async gift => (await list.gift(gift)).claims.filter(c => c.secured).length, asks = gift => says(other, gift, /got to this first.*Are you still getting it\?/i)
+    await clash('Lamp')
+    await t.check('the later one is told someone got there first, and asked what they want to do', asks('Lamp'))
+    t.same('exactly one person has it', await has('Lamp'), 1)
+    await button(other, 'Yes, I still am getting Lamp').click(); await t.check('“Yes” is accepted', says(other, 'Lamp', /You’re getting this/))
+    await other.reload(); await row(other, 'Lamp').waitFor()
+    await t.check('and isn’t asked again after a reload', !/Are you still/.test(await text(row(other, 'Lamp'))))
+    await clash('Kite'); await t.check('the same happens with another gift', asks('Kite'))
+    await button(other, 'No, I’m not getting Kite').click()
+    await t.check('“No” drops their pick', async () => /^Kite.*Someone is getting this/.test(await text(row(other, 'Kite'))) && (await list.gift('Kite')).claims.length === 1)
+    t.same('and the first friend still has it', await has('Kite'), 1)
+  },
+
+  async 'F4-2'(t) {
+    const { list, friend } = await t.family({ maker: false }), later = await t.visit(list.friends)
+    await getIt(later, 'Cups').click(); for (let i = 0; i < 2; i++) await inDialog(later, 'One more').click()
+    await pick(friend, 'Cups', { many: 2 }); await confirm(later)
+    await t.check('the gift says 2 were still needed, and they asked for 3', says(later, 'Cups', /Only 2 more were needed, and you picked 3/))
+    await t.check('and no message says they got nothing', async () => { const all = (await heard(later)).filter(s => !/Saving/.test(s)); return all.length > 0 && !all.some(s => /Someone else got to this first/.test(s)) }, { within: 1500 })
+    t.same('2 of them are theirs', (await list.gift('Cups')).claims.map(c => c.secured), [2, 2])
+  },
+
+  async 'F5-1'(t) {
+    const { maker, friend } = await t.family()
+    await pick(friend, 'Kite'); await friend.goto('about:blank')
+    await changeIt(maker, 'Kite').click(); await fill(maker, { name: 'Bicycle', price: '$900' }); await saveGift(maker).click(); await status(maker).getByText('Saved.').waitFor()
+    await friend.goBack(); await row(friend, 'Bicycle').waitFor()
+    if (!await t.check('the friend is told the gift they picked has changed, and asked to check it', async () => /chang.*check|check.*chang/is.test(await text(row(friend, 'Bicycle'))), { within: 1500 })) return // nothing to answer yet
+    await row(friend, 'Bicycle').getByRole('button', { name: /still|ok|checked|yes/i }).first().click(); await friend.reload(); await row(friend, 'Bicycle').waitFor()
+    await t.check('once they have, they aren’t asked again', !/chang/i.test(await text(row(friend, 'Bicycle'))))
+  },
+}

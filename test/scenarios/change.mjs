@@ -1,0 +1,191 @@
+// Changing a list: C1 to C7
+import { add, answered, broken, button, changeIt, dialog, dot, dropIt, family, fields, fill, gate, heading, heard, home, inDialog, news, openPart, order, paste, pick, picture, reads, removeIt, row, saveDetails, saveGift, says, site, status, submit, text, toAdd, toMake } from './helpers.mjs'
+
+const value = (p, field) => p.getByLabel(fields[field]).inputValue()
+const photo = place => place.locator('img').evaluateAll(all => all.map(i => i.complete && i.naturalWidth > 0))
+
+export default {
+  async 'C1-1'(t) {
+    const { maker, friend } = await t.family(), link = 'https://shop.example/products/blue-bike'
+    await fill(maker, { url: link, name: 'Blue bike', price: '$120', many: 3, exact: true }); await submit(maker)
+    t.same('the form is empty again', await Promise.all(['url', 'name', 'price', 'many'].map(f => value(maker, f))), ['', '', '', '1'])
+    await t.check('and ready for the next gift', () => maker.evaluate(() => document.activeElement.form?.id === 'gift-form'))
+    await add(maker, { name: 'Surprise me' })
+    await t.check('both show at once for the maker', async () => await row(maker, 'Blue bike').isVisible() && await row(maker, 'Surprise me').isVisible())
+    await news(friend); await row(friend, 'Surprise me').waitFor()
+    const bike = await text(row(friend, 'Blue bike')), other = await text(row(friend, 'Surprise me'))
+    await t.check('a friend sees the price of each, and how many are wanted', /\$120 each/.test(bike) && /Wants 3/.test(bike) && /Wants 1/.test(other))
+    await t.check('and the right choice for each', /This exact one/.test(bike) && /Something similar is fine/.test(other) && !/exact/.test(other))
+    t.same('and the link', await row(friend, 'Blue bike').getByRole('link').getAttribute('href'), link)
+  },
+
+  async 'C1-2'(t) {
+    const { list, maker, friend } = await t.family()
+    const refused = field => maker.getByLabel(fields[field]).evaluate(e => !e.validity.valid && !!e.validationMessage && document.activeElement === e)
+    await fill(maker, { url: 'https://shop.example/1', price: '$5', name: '', many: 1 }); await toAdd(maker).click()
+    await t.check('no name: refused, with a reason', () => refused('name'))
+    await fill(maker, { name: '   ' }); await toAdd(maker).click()
+    await t.check('only spaces: refused, with a reason', async () => /what you’d like/i.test(await status(maker).innerText()))
+    await fill(maker, { name: 'Scarf' })
+    for (const many of ['0', '100', '1.5']) { await fill(maker, { many }); await toAdd(maker).click(); await t.check(`${many} wanted: refused, with a reason`, () => refused('many')) }
+    t.same('nothing typed is lost', await Promise.all(['url', 'name', 'price', 'many'].map(f => value(maker, f))), ['https://shop.example/1', 'Scarf', '$5', '1.5'])
+    t.same('and nothing was added', (await list.view()).length, family.length)
+
+    const name = '<b>Hat</b> & "gloves"'; let ran = false
+    for (const p of [maker, friend]) p.on('dialog', d => { ran = true; d.dismiss() })
+    await add(maker, { name, url: 'javascript:alert(1)', many: 1 }); await news(friend)
+    for (const [who, p] of [['the maker', maker], ['a friend', friend]]) {
+      await t.check(`${who} sees an odd name exactly as typed`, () => row(p, name).isVisible())
+      t.same(`and there’s nothing to click for ${who}`, await row(p, name).locator('a, b:not(.facts b)').count(), 0)
+    }
+    await t.check('nothing ran', !ran)
+  },
+
+  async 'C2-1'(t) {
+    const { maker } = await t.family({ maker: { copying: true }, friend: false }), note = () => text(maker.locator('#gift-form'))
+    const link = 'https://www.target.com/p/lego-city-fire-truck-60374/-/A-12345678', again = async () => { await maker.reload(); await toAdd(maker).waitFor() }
+    await paste(t, maker, 'url', link)
+    await t.check('pasting a link fills in the name', async () => await value(maker, 'name') === 'Lego city fire truck 60374')
+    await t.check('and the page says so', async () => /got this name using the link/.test(await note()))
+    await again(); await fill(maker, { name: 'The red one' }); await paste(t, maker, 'url', link); await maker.keyboard.press('Tab')
+    await t.check('a name someone typed is never replaced', await value(maker, 'name') === 'The red one')
+    await again(); await paste(t, maker, 'url', 'https://www.target.com/p/-/A-12345678')
+    await t.check('a link with no words in it: the page asks for a name', async () => /please type one/.test(await note()) && await value(maker, 'name') === '')
+    await again(); await paste(t, maker, 'url', `Look at this! ${link}`)
+    await t.check('only the link is kept from what a shopping app shares', async () => await value(maker, 'url') === link)
+  },
+
+  async 'C2-2'(t) {
+    const asked = gate(), first = gate(), late = gate(), sock = says({ title: 'Hiker sock', featured_image: '//cdn.shopify.com/sock.jpg' }), shops = {
+      'cdn.shopify.com': picture,
+      'darntough.com': async r => { if (r.url().includes('hiker')) { await first; return sock } if (r.url().includes('late')) { asked.open(); await late; return says({ title: 'Late sock', featured_image: '//cdn.shopify.com/late.jpg' }) } return { status: 500, headers: { 'access-control-allow-origin': '*' }, body: '' } },
+    }
+    const { list, maker, friend } = await t.family({ maker: { shops, copying: true }, friend: { shops: { 'cdn.shopify.com': picture } } })
+    await fill(maker, { name: 'Socks' }); await paste(t, maker, 'url', 'https://darntough.com/products/hiker-sock'); await toAdd(maker).click(); first.open()
+    await status(maker).getByText('Added.').waitFor(); await news(friend)
+    await t.check('saved before the shop answered, a gift still gets its picture', async () => (await photo(row(friend, 'Socks'))).join() === 'true')
+
+    await paste(t, maker, 'url', 'https://darntough.com/products/late-sock'); await asked
+    await paste(t, maker, 'url', 'https://shop.example/products/blue-mug')
+    const [answer] = await Promise.all([maker.waitForResponse(/late-sock/), late.open()]); await answer.finished()
+    await t.check('a late answer doesn’t name a different gift', async () => await value(maker, 'name') === 'Blue mug')
+    await submit(maker); await news(friend); await row(friend, 'Blue mug').waitFor()
+    await t.check('or give it the wrong picture', (await photo(row(friend, 'Blue mug'))).length === 0 && !(await list.gift('Blue mug')).picture && !friend.context().asked.some(a => /late/.test(a)))
+
+    await fill(maker, { name: 'More socks' }); await paste(t, maker, 'url', 'https://darntough.com/products/broken'); await maker.getByLabel(fields.name).press('Enter') // a click could miss, because the button moves when the shop answers
+    await t.check('when the shop fails, the gift is still saved', () => row(maker, 'More socks').isVisible())
+  },
+
+  async 'C3-1'(t) {
+    const shops = { 'm.media-amazon.com': r => (r.url().includes('GOOD') ? picture : r.url().includes('TINY') ? dot : broken) }
+    const { maker, friend } = await t.family({ gifts: [], maker: { shops }, friend: { shops } })
+    const amazon = code => `https://www.amazon.com/Thing/dp/${code}`, form = maker.locator('#gift-form'), untick = maker.getByRole('checkbox', { name: 'Show this picture' })
+    for (const [name, code] of [['Kettle', 'B0000GOOD1'], ['Hidden', 'B0000GOOD2'], ['Lost', 'B0000GONE1'], ['Dot', 'B0000TINY1']]) {
+      await fill(maker, { url: amazon(code), name })
+      if (name === 'Hidden') await untick.uncheck()
+      await submit(maker)
+    }
+    await news(friend); await row(friend, 'Dot').waitFor()
+    await t.check('a friend sees the first gift’s picture', async () => (await photo(row(friend, 'Kettle'))).join() === 'true')
+    const tried = code => friend.context().asked.some(a => a.includes(code))
+    for (const [name, why, code, asks] of [['Hidden', 'the maker unticked it', 'GOOD2', false], ['Lost', 'the picture fails', 'GONE1', true], ['Dot', 'the picture is a single dot', 'TINY1', true]]) await t.check(`a drawing when ${why}`, async () => tried(code) === asks && (await photo(row(friend, name))).length === 0 && await row(friend, name).locator('.parcel svg').first().isVisible())
+    await fill(maker, { url: 'https://www.bestbuy.com/product/sony-headphones-black/J7XSRH5447' }); await maker.keyboard.press('Tab')
+    await t.check('a Best Buy link with no product number explains why there’s no picture', async () => /doesn’t include the product’s number/.test(await text(form)))
+  },
+
+  async 'C4-1'(t) {
+    const { maker, friend } = await t.family(), before = await order(friend), link = 'https://shop.example/bigger-kite'
+    await pick(friend, 'Kite')
+    await changeIt(maker, 'Kite').click(); await fill(maker, { price: '$45', url: link }); await saveGift(maker).click(); await status(maker).getByText('Saved.').waitFor()
+    await news(friend)
+    await t.check('the friend sees the new details', async () => /\$45/.test(await text(row(friend, 'Kite'))) && await row(friend, 'Kite').getByRole('link').getAttribute('href') === link)
+    await t.check('and still has it', async () => /You’re getting this/.test(await text(row(friend, 'Kite'))))
+    t.same('in the same place, and only once', await order(friend), before)
+    t.same('for the maker too', await order(maker), before)
+  },
+
+  async 'C4-2'(t) {
+    const { list, maker, friend } = await t.family(), other = await t.visit(list.friends)
+    await pick(friend, 'Lamp'); await news(other)
+    await removeIt(maker, 'Lamp').click(); await inDialog(maker, 'Cancel').click(); await news(maker)
+    await t.check('Cancel changes nothing', await row(maker, 'Lamp').isVisible() && !(await list.gift('Lamp')).removed)
+    await removeIt(maker, 'Lamp').click(); await inDialog(maker, 'Take it off').click()
+    await t.check('it’s gone for the maker', async () => await row(maker, 'Lamp').count() === 0)
+    await Promise.all([news(friend), news(other)])
+    await t.check('and for someone who hadn’t picked it', async () => await row(other, 'Lamp').count() === 0)
+    await t.check('whoever picked it is told, and to check before buying', async () => { const s = await text(row(friend, 'Lamp')); return /taken off the list/.test(s) && /Check with them before you buy/.test(s) })
+    await button(friend, 'OK, I won’t get it: Lamp').click()
+    await t.check('“OK, I won’t get it” clears it', async () => await row(friend, 'Lamp').count() === 0)
+  },
+
+  async 'C4-3'(t) {
+    const { list, maker, friend } = await t.family(), other = await t.visit(list.friends)
+    await pick(friend, 'Cups', { many: 2 }); await news(other); await pick(other, 'Cups', { many: 2 })
+    await changeIt(maker, 'Cups').click(); await fill(maker, { many: 3 }); await saveGift(maker).click(); await status(maker).getByText('Saved.').waitFor()
+    await Promise.all([news(friend), news(other)])
+    await t.check('the later friend is told how many were still needed, and asked what to do', async () => { const s = await text(row(other, 'Cups')); return /Only 1 more was needed, and you picked 2/.test(s) && /Are you still getting it\?/.test(s) })
+    await t.check('the earlier friend keeps both', async () => /You’re getting 2/.test(await text(row(friend, 'Cups'))) && !/Are you still/.test(await text(row(friend, 'Cups'))))
+  },
+
+  async 'C4-4'(t) {
+    const { list, maker } = await t.family({ friend: false })
+    await changeIt(maker, 'Lamp').click()
+    await removeIt(maker, 'Lamp').click(); await inDialog(maker, 'Take it off').click(); await status(maker).getByText('Taken off your list.').waitFor()
+    const save = saveGift(maker)
+    if (await save.isVisible()) { await save.click(); await answered(maker) }
+    await t.check('a gift taken off the list doesn’t quietly return', !(await list.view()).some(i => i.name === 'Lamp'))
+  },
+
+  async 'C5-1'(t) {
+    const { maker, friend } = await t.family({ when: 'Friday', note: 'Old note' })
+    await pick(friend, 'Kite'); const gifts = await order(friend)
+    await openPart(maker, 'Change the name, date or look')
+    await fill(maker, { title: 'Renamed list', when: 'Sunday 9 May', note: 'New note', look: 'Christmas' }); await saveDetails(maker).click()
+    await t.check('the maker sees “Saved.”', () => status(maker).getByText('Saved.').isVisible())
+    await news(friend)
+    await t.check('the friend sees the new name, date, note and look without reopening it', async () => await heading(friend, 'Renamed list').isVisible() && await reads(friend, 'Sunday 9 May') && await reads(friend, 'New note') && !await reads(friend, 'Old note') && await friend.locator('body.t-christmas').count() === 1)
+    t.same('and the browser tab has the new name', await friend.title(), 'Renamed list')
+    await t.check('gifts and picks are untouched', JSON.stringify(await order(friend)) === JSON.stringify(gifts) && await dropIt(friend, 'Kite').isVisible())
+  },
+
+  async 'C5-2'(t) {
+    const { list, maker: laptop } = await t.family({ friend: false }), phone = await t.visit(list.own), change = async (p, what) => { await openPart(p, 'Change the name, date or look'); await fill(p, what); await saveDetails(p).click(); await answered(p) }
+    await toAdd(phone).waitFor(); await change(phone, { when: 'Saturday 1 May' }); await news(laptop)
+    await change(laptop, { note: 'Any colour' })
+    const { details } = await list.owner.load(), told = (await heard(laptop)).some(s => /changed/.test(s))
+    await t.check('the list has the new date and the new note, or the laptop is told something changed first', told || (details.when === 'Saturday 1 May' && details.note === 'Any colour'))
+  },
+
+  async 'C6-1'(t) {
+    const { list, maker, friend } = await t.family(), spoil = maker.getByRole('switch', { name: 'Show who’s getting what' })
+    const everything = async () => ({ kite: await row(maker, 'Kite').evaluate(e => e.outerHTML), cups: await row(maker, 'Cups').evaluate(e => e.outerHTML) }), page = () => maker.evaluate(() => document.documentElement.outerHTML)
+    const before = await everything()
+    await pick(friend, 'Kite', { who: 'Lena' }); await pick(friend, 'Cups', { who: 'Lena' })
+    await list.owner.saveItem({ name: 'Marker', url: '', price: '', quantity: 1, exact: false }); await news(maker); await row(maker, 'Marker').waitFor() // so we know the page has the latest
+    t.same('with the switch off, the page is the same as before anything was picked', await everything(), before)
+    await t.check('and Lena’s name is nowhere in it', !/Lena/.test(await page()))
+    await spoil.check()
+    await t.check('switched on, both picks show', async () => /Lena is getting this/.test(await text(row(maker, 'Kite'))) && /Lena is getting this.*3 of 4 still needed/.test(await text(row(maker, 'Cups'))))
+    await spoil.uncheck()
+    t.same('switched off again, nothing shows', await everything(), before)
+    await maker.reload(); await row(maker, 'Marker').waitFor()
+    await t.check('nor after a reload', !await spoil.isChecked() && JSON.stringify(await everything()) === JSON.stringify(before) && !/Lena/.test(await page()))
+  },
+
+  async 'C7-1'(t) {
+    const { list, maker, friend } = await t.family(), tab = await t.tab(maker.context()), closed = p => () => heading(p, 'This list has been closed').isVisible()
+    await tab.goto(`${site}/${list.friends}`); await row(tab, 'Kite').waitFor(); await pick(friend, 'Kite')
+    const ask = async answer => { await button(maker, 'Close this list').click(); await inDialog(maker, answer).click() }
+    await openPart(maker, 'Close this list'); await ask('Cancel'); await Promise.all([news(maker), news(friend)])
+    await t.check('Cancel changes nothing', await row(maker, 'Kite').isVisible() && await row(friend, 'Kite').isVisible() && (await list.view()).length === family.length)
+    await ask('Close it'); await toMake(maker).waitFor()
+    await t.check('it’s gone from “Your lists on this device”', !await reads(maker, 'Family list'))
+    await Promise.all([news(friend), news(tab)])
+    await t.check('the friend’s page says it has been closed', closed(friend))
+    await t.check('and so does the maker’s other tab', closed(tab))
+    for (const [name, link] of [['friends link', list.friends], ['maker’s own link', list.own]]) { const p = await t.visit(link); await t.check(`the ${name} says so too`, closed(p)) }
+    await friend.reload(); await t.check('it doesn’t come back from the friend’s device', closed(friend))
+    await home(friend); await t.check('and it’s off the friend’s own page', !await reads(friend, 'Family list'))
+    await maker.reload(); await toMake(maker).waitFor(); await t.check('nor from the maker’s', !await reads(maker, 'Family list'))
+  },
+}

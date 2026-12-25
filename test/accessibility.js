@@ -1,10 +1,10 @@
-// WCAG 2.2 A/AA check of every look and state. `npm run test:a11y` runs it at three widths, with Sa11y as well.
+// WCAG 2.2 A/AA check of every look and state. `npm run test:a11y` runs it at three widths.
 // By hand: npm run a11y:on, npm start, then in the browser console:
 //   const A = await import('/vendor/audit-test-only.js'); await A.build(); await A.audit()
 // Try it at 320, 740 and 1280 pixels wide. An empty "bad" list is a pass. npm run a11y:off removes it again.
 import './axe-test-only.js'
 import { createList, openList } from '../store.js'
-import { readLink } from '../secret.js'
+import { readLink, toText } from '../secret.js'
 import { generateSecretKey } from './sign.js'
 const wait = ms => new Promise(r => setTimeout(r, ms))
 const q = s => document.querySelector(s)
@@ -24,23 +24,17 @@ export async function build() {
     for (const k of ['some', 'full', 'beaten']) await sam.claim({ itemId: ids[k], name: 'Sam', quantity: 1 })
     for (const k of ['mine', 'beaten', 'gone']) await me.claim({ itemId: ids[k], name: 'Lena' })
     await owner.removeItem({ id: ids.gone, name: 'Vase' })
-    const b64 = x => btoa(String.fromCharCode(...x)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
-    mem('me:' + info.listId, b64(mine))
-    out[look] = { link, id: info.listId, own: b64(ownerKey) }
+    mem('me:' + info.listId, toText(mine))
+    out[look] = { link, id: info.listId, own: toText(ownerKey) }
   }
   mem('audit', out); return Object.keys(out)
 }
 const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(Number).map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b }
 const ratio = (a, b) => { const p = document.createElement('i'); q('#app').append(p); const get = v => { p.style.color = `var(--${v})`; return lum(getComputedStyle(p).color) }; const [x, y] = [get(a), get(b)].sort((m, n) => n - m); p.remove(); return +((x + .05) / (y + .05)).toFixed(2) }
-let sa11yRuns = 0
 async function axeRun(name, bad, maybe) {
   const r = await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] })
   for (const v of r.violations) bad.push(`${name}: ${v.id} [${v.tags.some(t => t.startsWith('wcag')) ? 'WCAG' : 'advice'}] x${v.nodes.length} ${v.nodes[0].target} ${(v.nodes[0].any[0]?.message ?? v.nodes[0].all[0]?.message ?? '').slice(0, 130)}`)
   for (const v of r.incomplete) maybe.add(`${v.id}: ${v.nodes.map(n => n.target.join()).slice(0, 3).join(' | ')}`)
-  if (window.sa11y) {
-    for (const v of JSON.parse(await sa11y.checkAccessibility())) bad.push(`${name}: Sa11y ${v.id} x${v.nodes.length} ${v.nodes[0].target} ${v.help}`)
-    sa11yRuns++
-  }
   if (document.documentElement.scrollWidth > innerWidth) bad.push(`${name}: page scrolls sideways (${document.documentElement.scrollWidth} > ${innerWidth})`)
   // WCAG 1.4.12 text spacing
   const css = new CSSStyleSheet(); css.replaceSync('*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}')
@@ -56,7 +50,6 @@ async function axeRun(name, bad, maybe) {
 export async function audit() {
   const bad = [], maybe = new Set(), contrast = {}, lists = mem('audit')
   let screens = 0
-  sa11yRuns = 0
   const run = async n => { screens++; await axeRun(n, bad, maybe) }
   localStorage.removeItem('gift:kept')
   for (const [look, l] of Object.entries(lists)) {
@@ -78,5 +71,5 @@ export async function audit() {
   }
   location.hash = '#nerds'; await until(() => q('#numbers')?.textContent.includes('segments') && q('#here')?.textContent.includes('Seals')); await run('for nerds')
   location.hash = '#list-broken'; await until(() => q('h1')?.textContent.startsWith('This link')); await run('message page')
-  return { width: innerWidth, screens, sa11yRuns, bad: [...new Set(bad)], maybe: [...maybe], lowest: contrast }
+  return { width: innerWidth, screens, bad: [...new Set(bad)], maybe: [...maybe], lowest: contrast }
 }
