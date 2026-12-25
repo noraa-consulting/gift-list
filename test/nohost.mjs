@@ -52,7 +52,7 @@ await suite(async check => {
   await pick(ben, 'Lamp', 'Ben'); await friend.waitForTimeout(500); await friend.evaluate(() => dispatchEvent(new Event('online'))); await friend.reload(); await row(friend, 'Lamp').getByText('Ben').first().waitFor()
   check('and theirs reaches the others', true)
 
-  await ben.click('#file summary'); const [saved] = await Promise.all([ben.waitForEvent('download'), ben.click('#save-file')]), file = at('saved.giftlist'); await saved.saveAs(file)
+  const [saved] = await Promise.all([ben.waitForEvent('download'), ben.click('#save-file')]), file = at('saved.giftlist'); await saved.saveAs(file)
   for (const p of [anna, ben, friend, stranger]) await p.goto('about:blank')
   const cara = await person(); await cara.goto(copy); await cara.setInputFiles('#have .open-file', file); await row(cara, 'Lamp').getByText('Ben').first().waitFor()
   check('a list opens from a saved file with nobody else around', /Friends have it/.test(await cara.textContent('h1')))

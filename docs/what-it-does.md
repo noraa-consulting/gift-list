@@ -62,5 +62,5 @@ A gift list anyone can make and share with one link. No accounts, no ads, no aff
 - P5 Other sites can't use our server, show our page inside theirs, or reach what the browser keeps for us
 
 **About pages**
-- A1 "How this site works", in plain words, at the foot of every page
+- A1 "How it works", in plain words, linked from the foot of every page: who runs this, who can see what, and what happens if something goes wrong
 - A2 The page for nerds: how and why it's built, its limits, rounded site numbers, what this device holds, and a link to the code
