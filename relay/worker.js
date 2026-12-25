@@ -4,9 +4,10 @@
 // Several relays' receipts together can settle who picked a gift first when there's no host. That part is still a trial: see experiments/no-host/witness.js.
 // It only carries the gift list's kind of note, so it can't be used as a free relay for everything else.
 import { DurableObject } from 'cloudflare:workers'
+import { fromHex } from '../public/record.js'
+import { NOTE as KIND, SEEN as RECEIPT } from '../public/rules.js'
 import { finalizeEvent, verifyEvent } from '../public/vendor/sign.js'
 
-const KIND = 27580, RECEIPT = 27581
 const MAX_NOTE = 100_000, MAX_SUBS = 4, MAX_FILTERS = 4, MAX_ASKED = 2000, PER_MINUTE = 120, MAX_OPEN = 5000, FRESH = 120
 const about = {
   name: 'Gift list relay', description: 'Passes short-lived notes between gift list visitors. Stores nothing.',
@@ -37,7 +38,7 @@ const matches = (f, e) => Object.entries(f).every(([k, v]) =>
 export class Meet extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env)
-    this.key = /^[0-9a-f]{64}$/.test(env.RELAY_KEY ?? '') ? Uint8Array.from(env.RELAY_KEY.match(/../g), h => parseInt(h, 16)) : null
+    this.key = /^[0-9a-f]{64}$/.test(env.RELAY_KEY ?? '') ? fromHex(env.RELAY_KEY) : null
   }
   async fetch() {
     if (this.ctx.getWebSockets().length >= MAX_OPEN) return new Response(null, { status: 503 })

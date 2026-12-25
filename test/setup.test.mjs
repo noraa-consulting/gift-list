@@ -2,12 +2,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { COPY, HOME, RELAYS } from '../public/where.js'
+import { dirname, join, normalize } from 'node:path'
+import { COPY, HOME, HOST, RELAYS } from '../public/where.js'
+import { cover, coveredSize, hostCover, listCover } from '../public/cover.js'
 const read = f => readFileSync(f, 'utf8'), connect = read('public/_headers').match(/connect-src ([^;]+)/)[1].split(' ')
 
 test('the page may contact exactly the relays it’s told to use', () => assert.deepEqual(connect.filter(x => x.startsWith('wss:')).sort(), [...RELAYS].sort()))
 test('there are several relays, run by different people', () => assert.ok(new Set(RELAYS.map(r => new URL(r).hostname.split('.').slice(-2).join('.'))).size >= 5))
-test('our server lets in the second address, and nothing else', () => assert.equal(read('src/worker.js').match(/const COPY = '(.+)'/)[1], new URL(COPY).origin))
+test('the site’s public key looks like one', () => assert.match(HOST, /^[0-9a-f]{64}$/))
+test('the page lists every file it needs up front', () => {
+  const need = new Set(), walk = f => { if (need.has(f)) return; need.add(f); for (const [, m] of read(`public/${f}`).matchAll(/^(?:import|export) .*?from '(\.[^']+)'/gm)) walk(normalize(join(dirname(f), m))) }
+  walk('app.js'); need.delete('app.js')
+  assert.deepEqual([...read('public/index.html').matchAll(/modulepreload" href="([^"]+)"/g)].map(m => m[1]).sort(), [...need].sort())
+})
+test('a covered entry is exactly as long as expected', () => {
+  for (const n of [1, 900, 1300, 1400, 5000]) for (const letter of ['x', 'é']) {
+    const e = { id: '', tags: [['d', 'x'], ['a', 'a'.repeat(32)]], content: letter.repeat(n) }
+    assert.equal(coveredSize(JSON.stringify(e)), JSON.stringify(cover(e, { list: listCover('t'), host: hostCover('h') })).length)
+  }
+})
 test('the readme and settings name the same site', () => { assert.ok(read('README.md').includes(HOME) && read('README.md').includes(COPY)) })
 test('every file the page loads is kept for when there’s no connection', () => {
   const kept = read('public/sw.js').match(/const FILES = \[([\s\S]*?)\]/)[1], files = readdirSync('public', { recursive: true }).filter(f => /\.(js|css)$/.test(f) && f !== 'sw.js' && !f.includes('test-only'))

@@ -47,8 +47,12 @@ After the own link is opened, the page swaps the address bar to the friends link
 
 **Without our site** (`public/away.js`, `public/meet.js`, `public/where.js`).
 - The page is also on GitHub Pages, at a second address. Links work there: only the part before the `#` differs. GitHub can't send our security headers, so they're written into the page, and the page refuses to run inside another one.
+- At both addresses, browsers that support Trusted Types refuse any HTML that doesn't go through `put()` in `public/app.js`, which only takes escaped text. A slip elsewhere in the code can't put a script on a page that holds people's keys.
 - When our server can't be reached, someone opening a list asks on six public Nostr relays at once. Any one is enough. After 15 seconds, open pages start answering such questions, and say so. While our server works, nothing connects to a relay.
 - Relays carry short-lived encrypted notes. They see internet addresses and a one-way code for the list.
+- An answer has two parts. Sealed pieces are locked with a key made from the list's id. A backup from someone who has opened the list is locked with a key from the link itself, because strangers know list ids and would otherwise see entries' types and times. Anything that isn't genuine is thrown out before answers are put together, so a damaged copy can't take a real entry's place.
+- One answer holds about 2.4 MB. If a very large list's pieces don't all fit, each device picks some at random, so several devices cover more.
+- Only our own seals count when working out the order, so nobody can seal entries themselves to change who was first. The page carries our public signing key (`HOST` in `public/where.js`) so this holds even on a device that has never reached our server. Hosting your own copy means changing it: your host's key is on your page for nerds.
 - People who have opened a list answer at once. Strangers wait up to 2 seconds and stay quiet if someone else already helped.
 - With no host to set the order, changes go by their own time, then by id. That's fair only if clocks are honest. Relays that sign when they saw a choice could fix that, once at least three independent ones exist. `experiments/no-host/witness.js` has the rule and its tests.
 - When our server returns, the next visitor hands over everyone's changes, in the order people were shown.

@@ -3,13 +3,21 @@
 //   #list-…  the owner's public key + a reading secret. Can read and claim, can't edit.
 import { getPublicKey } from './vendor/sign.js'
 import { listCover, uncover } from './cover.js'
+import { fromHex, toHex } from './record.js'
 import { listIdFor } from './rules.js'
 
 const enc = new TextEncoder(), dec = new TextDecoder()
 export const toText = bytes => btoa(Array.from(bytes, b => String.fromCharCode(b)).join('')).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
 export const toBytes = text => Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0))
-const toHex = bytes => [...bytes].map(b => b.toString(16).padStart(2, '0')).join('')
-const fromHex = hex => Uint8Array.from(hex.match(/../g), h => parseInt(h, 16))
+// Scrambled text: a random start (12 bytes), then the locked bytes. `tied` ties it to a place, so it can't be passed off as something else.
+export async function lockText(key, bytes, tied) {
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  return toText(new Uint8Array([...iv, ...new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, ...(tied && { additionalData: tied }) }, key, bytes))]))
+}
+export async function unlockText(key, text, tied) {
+  const all = toBytes(text)
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.subarray(0, 12), ...(tied && { additionalData: tied }) }, key, all.subarray(12))
+}
 
 async function derive(secret, purpose, length) {
   const key = await crypto.subtle.importKey('raw', secret, 'HKDF', false, ['deriveBits'])
@@ -37,7 +45,11 @@ export async function openBox({ reading, listId }) {
   // Ties each message to its place, so the server can't pass one entry off as another.
   const place = e => enc.encode([listId, e.kind, e.pubkey, e.d].join(':'))
   const token = toText(await derive(reading, 'access', 32)), list = listCover(token)
+  const between = await crypto.subtle.importKey('raw', await derive(reading, 'between devices', 32), 'AES-GCM', false, ['encrypt', 'decrypt'])
   return {
+    // For passing a backup to other people with the link, so nobody else learns even the types and times of its entries.
+    share: value => lockText(between, enc.encode(JSON.stringify(value))),
+    unshare: async text => JSON.parse(dec.decode(await unlockText(between, text))),
     uncover: e => uncover(e, { list }), // opens what strangers hold for us
     token, // proves you have the link without revealing it
 
@@ -45,16 +57,9 @@ export async function openBox({ reading, listId }) {
       const plain = enc.encode(JSON.stringify(value))
       const padded = new Uint8Array(Math.ceil(plain.length / 256) * 256).fill(32) // hides exact lengths
       padded.set(plain)
-      const iv = crypto.getRandomValues(new Uint8Array(12))
-      const locked = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: place(e) }, key, padded))
-      return toText(new Uint8Array([...iv, ...locked]))
+      return lockText(key, padded, place(e))
     },
-
-    async unlock(text, e) {
-      const bytes = toBytes(text)
-      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: place(e) }, key, bytes.slice(12))
-      return JSON.parse(dec.decode(plain))
-    },
+    unlock: async (text, e) => JSON.parse(dec.decode(await unlockText(key, text, place(e)))),
 
     // The server sees that someone picked something, but not which gift it was.
     hideId: async id => toHex(new Uint8Array(await crypto.subtle.sign('HMAC', labels, enc.encode(id))).slice(0, 16)),

@@ -9,7 +9,8 @@ import { tmpdir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
-import { COPY, HOME, RELAYS } from '../public/where.js'
+import { getPublicKey } from '../public/vendor/sign.js'
+import { COPY, HOME, HOST, RELAYS } from '../public/where.js'
 
 const open = process.argv.includes('--public'), site = 'http://localhost:8940', copy = 'http://127.0.0.1:8942/gift-list/', relays = open ? RELAYS : ['ws://localhost:8941']
 const dir = mkdtempSync(join(tmpdir(), 'gift-list-nohost-')), at = f => join(dir, f)
@@ -17,8 +18,7 @@ for (const f of ['public', 'src', 'relay', 'scripts', 'package.json', 'wrangler.
 symlinkSync(resolve('node_modules'), at('node_modules'))
 // Only the addresses and waiting times differ from what's published.
 const swap = (f, ...pairs) => { let s = readFileSync(at(f), 'utf8'); for (const [a, b] of pairs) { assert(s.includes(a), `${f} has changed: ${a}`); s = s.replace(a, b) } writeFileSync(at(f), s) }
-swap('public/where.js', [HOME, site], [COPY, copy], [JSON.stringify(RELAYS).replaceAll('"', "'").replaceAll(',', ', '), JSON.stringify(relays)], ['PATIENCE = 15_000, LOOK_EVERY = 20_000', 'PATIENCE = 800, LOOK_EVERY = 700'])
-swap('src/worker.js', [new URL(COPY).origin, new URL(copy).origin])
+swap('public/where.js', [HOME, site], [COPY, copy], [HOST, getPublicKey(Buffer.from('3'.repeat(64), 'hex'))], [JSON.stringify(RELAYS).replaceAll('"', "'").replaceAll(',', ', '), JSON.stringify(relays)], ['PATIENCE = 15_000, LOOK_EVERY = 20_000', 'PATIENCE = 800, LOOK_EVERY = 700'])
 swap('public/_headers', [RELAYS.join(' '), relays.join(' ')])
 assert.equal(spawnSync('node', ['scripts/copy-site.mjs', 'copy'], { cwd: dir }).status, 0)
 

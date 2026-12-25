@@ -8,8 +8,7 @@ import { createList, openList } from '../public/store.js'
 import { editLink, listLink, openBox, readLink } from '../public/secret.js'
 import { CLAIM, ITEM, LIST } from '../public/rules.js'
 import { hosting, memoryShelf } from '../public/pieces.js'
-import { isGone, leaf, listOf, readReceipt, readSeal, receiptFor, sealUp } from '../public/record.js'
-import { isCover } from '../public/cover.js'
+import { isCover, isGone, leaf, listOf, proofs, readReceipt, readSeal, receiptFor, sealUp } from '../public/record.js'
 import { finalizeEvent, generateSecretKey, getPublicKey } from '../public/vendor/sign.js'
 
 const hostKey = Buffer.from(generateSecretKey()).toString('hex')
@@ -132,6 +131,28 @@ try {
   const partyBox = await openBox(party.info), wrongBox = await openBox(info)
   check('only the list’s link opens them', held.every(e => partyBox.uncover(e)?.sig && wrongBox.uncover(e) === null))
 
+  // Order while there's no host
+  const { together } = await import('../public/meet.js'), theirs = await stranger1.pieces.partsOf(party.info.listId), honest = [{ parts: theirs }]
+  const right = together(honest, party.info.listId, { open: partyBox.uncover, host: answer.host }).ordered.map(e => e.id)
+  const flipped = [...held].reverse(), forgedSeal = sealUp(flipped, { epoch: '000000000-00000000', number: 0, before: '', start: 0 }, generateSecretKey()), paths = proofs(flipped)
+  const cheat = { parts: [{ seal: forgedSeal, entries: flipped.map((e, i) => ({ e, i, path: paths[i] })) }] }
+  check('nobody can seal entries themselves to change who was first', right.length === 4 && together([cheat, ...honest], party.info.listId, { open: partyBox.uncover, host: answer.host }).ordered.map(e => e.id).join() === right.join())
+
+  // Answers from other people's devices while there's no host
+  const { readAnswer } = await import('../public/away.js'), { pack, unpack } = await import('../public/meet.js'), how = { box: partyBox, host: answer.host }
+  const entries = held.map(partyBox.uncover), bad = entries.map((e, i) => (i ? { ...e, content: 'damaged' } : e)), send = async a => unpack(party.info.listId, await pack(party.info.listId, a))
+  const goodOne = await readAnswer(party.info.listId, await send({ backup: await partyBox.share({ ordered: entries.slice(0, 3), loose: entries.slice(3) }) }), how)
+  const badOne = await readAnswer(party.info.listId, await send({ backup: await partyBox.share({ ordered: [...bad, null, 5, {}], loose: bad }) }), how)
+  const merged = together([badOne, goodOne], party.info.listId, { open: partyBox.uncover, host: answer.host })
+  check('damaged copies can’t push out real entries', goodOne.title && badOne.ordered.length === 1 && [...merged.ordered, ...merged.loose].length === 4 && [...merged.ordered, ...merged.loose].every(e => e.content !== 'damaged'))
+  const overheard = await send({ backup: await partyBox.share({ ordered: entries, loose: [] }) })
+  check('someone who only knows a list’s id can’t open a backup meant for people with the link', !!overheard.backup && await readAnswer(party.info.listId, overheard, { box: wrongBox, host: answer.host }) === null)
+  const huge = await pack(party.info.listId, { parts: Array.from({ length: 1200 }, () => ({ ...theirs[0], pad: 'x'.repeat(2500) })), backup: 'b'.repeat(500_000) }), fits = await unpack(party.info.listId, huge)
+  check('a very large list still gets an answer that fits', huge.length <= 60 * 40_000 && fits.parts.length > 100 && fits.backup.length === 500_000)
+  const fakeClosing = { ...entries.find(e => e.kind === LIST), tags: [['d', 'list'], ['a', party.info.listId], ['delete', '1']], created_at: 4e9 }, fromFile = { all: [...entries, fakeClosing, null], get() { return this.all }, set(v) { this.all = v; return true } }
+  const opened = await (await friend(party.link, { server: 'http://127.0.0.1:1', copy: fromFile })).load()
+  check('a tampered saved file can’t close a list or break the page', opened.state === 'offline' && opened.items[0]?.name === 'ZEBRAKITE' && fromFile.get().length > 0)
+
   // Receipts
   const slips = [], tray2 = { get: () => slips, set: v => { slips.splice(0, slips.length, ...v) } }, fay = await friend(party.link, { receipts: tray2 }), hostId = answer.host
   await fay.load(); await fay.claim({ itemId: 'kite', name: 'fay' })
@@ -157,7 +178,7 @@ try {
   const v2 = visitor(); check('a false place in the record is caught', !await v2.pieces.check(mislabelled) && v2.lies === 1)
   const name = (await stranger1.shelf.keys('pieces'))[0], real = await stranger1.shelf.get('pieces', name), says = readSeal(real.seal, answer.host)
   const rewritten = sealUp([...real.entries].reverse(), { ...says, before: 'x' }, Buffer.from(hostKey, 'hex'))
-  stranger1.pieces.join(); await pause(800)
+  stranger1.pieces.start(); await pause(800)
   const gossip = new WebSocket(main.url.replace('http', 'ws') + '/api/room'); await new Promise(r => { gossip.onopen = r })
   gossip.send(JSON.stringify({ t: 'head', seal: rewritten })); await pause(800); gossip.close()
   check('visitors comparing notes catch a host that rewrote history', stranger1.lies === 1)
@@ -167,6 +188,9 @@ try {
   const put = segments => status(`${spare.url}/api/pieces`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ segments }) })
   const damaged = structuredClone(real); damaged.entries[0].b = `AAAA${damaged.entries[0].b.slice(4)}`
   const forged = { entries: real.entries, seal: sealUp(real.entries, says, generateSecretKey()) }
+  check('one bad piece means nothing in the same delivery is stored', await put([real, damaged]) === 400 && await status(spare.url + partyApi, partyAuth) === 404)
+  const flood = await fetch(`${main.url}/api/pieces`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ have: Array(20).fill([says.epoch, Array(15_000).fill(says.number)]), room: 0 }), signal: AbortSignal.timeout(3000) }).then(r => r.status, () => 0)
+  check('claiming to hold the same piece over and over doesn’t hold up the host', flood === 200)
   check('damaged and forged pieces are refused', await put([damaged]) === 400 && await put([forged]) === 400 && await put([{ entries: real.entries.slice(1), seal: real.seal }]) === 400)
 
   // The host has lost everything, and nobody who opened the list is around: only strangers
@@ -181,7 +205,7 @@ try {
   const checker = visitor(spare.url); check('the rebuilt record passes every check too', await checker.pieces.check(await (await fetch(spare.url + partyApi, partyAuth)).json()) && checker.lies === 0)
 
   // The host's storage is down, so visitors ask each other
-  const reader = visitor(); reader.pieces.join()
+  const reader = visitor(); reader.pieces.start()
   globalThis.fetch = async (url, o) => (String(url).includes('/api/lists/') ? new Response('{}', { status: 503 }) : realFetch(url, o))
   const helped = await (await friend(party.link, { others: { ask: async id => ({ ordered: await reader.pieces.ask(id), loose: [] }), check: reader.pieces.check } })).load(); globalThis.fetch = realFetch
   check('with the host down, visitors can still get a list from each other', helped.state === 'offline' && helped.items[0]?.name === 'ZEBRAKITE' && helped.items[0].claims.map(c => c.name).join() === 'cat,dan')
@@ -201,6 +225,11 @@ try {
   check('a list’s access still needs the link after the move', made === 200 && await status(upgraded.url + oldApi, { headers: wrong }) === 403)
   view = await (await friend(oldLink, { server: upgraded.url })).load()
   check('a list from the old version is carried over with its order', view.state === 'ok' && view.details.title === 'ZEBRAOLD' && view.items[0].claims.map(c => c.name).join() === 'second,later')
+  const loneKey = generateSecretKey(), lone = await readLink(editLink(loneKey)), loneBox = await openBox(lone), loneApi = `${upgraded.url}/api/lists/${lone.listId}`
+  const loneTitle = finalizeEvent({ kind: LIST, created_at: 1.8e9, tags: [['d', 'list'], ['a', lone.listId]], content: await loneBox.lock({ title: 'ZEBRALONE' }, { kind: LIST, pubkey: getPublicKey(loneKey), d: 'list' }) }, loneKey)
+  await status(loneApi, { method: 'POST', headers: { Authorization: `Bearer ${'x'.repeat(43)}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ events: [loneTitle] }) }); await pause(1500)
+  const loneView = await (await friend(listLink(lone), { server: upgraded.url })).load()
+  check('a stranger’s access code can’t lock people out of a list that has none yet', loneView.state === 'ok' && loneView.details.title === 'ZEBRALONE')
   const oldOwner = await openList(oldInfo, { server: upgraded.url }); await oldOwner.load()
   check('its owner’s device adds the signed access code', (await (await fetch(upgraded.url + oldApi, { headers: oldAuth })).json()).events.map(oldBox.uncover).some(e => e.kind === LIST && e.tags[2]?.[0] === 't'))
   await oldOwner.deleteList()
@@ -255,6 +284,17 @@ try {
   await give(holed); const missing = (await (await friend(party.link, { server: fresh.url })).load()).state
   const again2 = await hosting({ server: fresh.url, shelf: stranger2.shelf }).visit(), filled = await (await friend(party.link, { server: fresh.url })).load()
   check('pieces with holes don’t lock out the real ones', missing === 'missing' && filled.state === 'ok' && filled.items[0]?.name === 'ZEBRAKITE' && again2.restored === 0)
+  // A list is closed, everything is lost, and the closing comes back before the gifts do
+  const gone = await createList({ title: 'ZEBRAGONE' }, { server: main.url }), goneOwner = await openList(gone.info, { server: main.url })
+  await goneOwner.saveItem({ name: 'Ring', quantity: 1 }); await pause(1300)
+  const before = memoryShelf(); for (let i = 0; i < 6; i++) await hosting({ server: main.url, shelf: before }).visit()
+  await goneOwner.deleteList(); await pause(1300)
+  const after = memoryShelf(); for (let i = 0; i < 6; i++) await hosting({ server: main.url, shelf: after }).visit()
+  const about = async shelf => (await Promise.all((await shelf.keys('pieces')).map(k => shelf.get('pieces', k)))).filter(p => p.entries.some(e => listOf(e) === gone.info.listId))
+  const late1 = await up(start(8918)), hand = segments => fetch(`${late1.url}/api/pieces`, { method: 'PUT', body: JSON.stringify({ segments }) }), first = await about(before), closing = (await about(after)).filter(p => !first.some(f => f.seal.id === p.seal.id))
+  await hand(closing); await hand(first)
+  const out = memoryShelf(); await hosting({ server: late1.url, shelf: out }).visit()
+  check('what comes back for a closed list is erased again', first.length > 0 && closing.length > 0 && (await about(out)).flatMap(p => p.entries).filter(e => listOf(e) === gone.info.listId && !isGone(e)).length === 1)
   check('a server cannot pretend a list was deleted', await (async () => {
     const kept = device(); kept.set(current)
     globalThis.fetch = async () => Response.json({ deleted: make(LIST, 'list', stranger, [['delete', '1']]) }, { status: 410 })

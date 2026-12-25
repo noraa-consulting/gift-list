@@ -1,14 +1,15 @@
 import { DurableObject } from 'cloudflare:workers'
-import { LIST, MAX_BATCH, MAX_CHANGES, MAX_EVENTS, accessOf, isDelete, isNewer, keyOf, listIdFor, wellFormed } from '../public/rules.js'
-import { cover as wrapUp, hostCover, isCover, listCover, uncover } from '../public/cover.js'
-import { SEGMENT, SEGMENT_BYTES, isGone, leaf, listOf, nameOf, newEpoch, proofs, readSegment, receiptFor, sealUp, sha, validEpoch } from '../public/record.js'
+import { LIST, MAX_BATCH, MAX_CHANGES, MAX_EVENTS, accessOf, isDelete, isNewer, keyOf, listIdFor, newestOf, wellFormed } from '../public/rules.js'
+import { cover as wrapUp, coveredSize, hostCover, listCover, uncover } from '../public/cover.js'
+import { SEGMENT, SEGMENT_BYTES, bare, fromHex, isGone, leaf, listOf, nameOf, newEpoch, proofs, readSegment, receiptFor, sealUp, sha, validEpoch } from '../public/record.js'
 import { getPublicKey, verifyEvent } from '../public/vendor/sign.js'
+import { COPY as SECOND } from '../public/where.js'
 
 const reply = (status, body) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } })
-const MAX_BODY = 1_000_000, SEAL_AFTER = 10 * 60_000, GIVE_BYTES = 1_000_000
+const MAX_BODY = 1_000_000, SEAL_AFTER = 10 * 60_000, GIVE_BYTES = 1_000_000, MAX_HELD = 10_000
 
 // The copy of the page on GitHub may use this host too. Nobody else's page may: it would let any site make its visitors' browsers save things here.
-const COPY = 'https://noraa-consulting.github.io'
+const COPY = new URL(SECOND).origin
 
 const sameHost = (a, b) => { try { return new URL(a).host === new URL(b).host } catch { return false } } // some pages send the word “null”
 
@@ -71,7 +72,7 @@ export class Record extends DurableObject {
     super(ctx, env)
     this.sql = ctx.storage.sql
     // The key that signs segments is kept apart from the storage. Lose the storage and it can still recognise its own segments.
-    this.key = /^[0-9a-f]{64}$/.test(env.HOST_KEY ?? '') ? Uint8Array.from(env.HOST_KEY.match(/../g), h => parseInt(h, 16)) : null
+    this.key = /^[0-9a-f]{64}$/.test(env.HOST_KEY ?? '') ? fromHex(env.HOST_KEY) : null
     if (!this.key) return
     this.host = getPublicKey(this.key)
     this.cover = hostCover(env.HOST_KEY)
@@ -83,16 +84,28 @@ export class Record extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS lists (list TEXT PRIMARY KEY, token TEXT, voided TEXT)`)
     // The key that covers a list's entries. It comes from the access code, so it's only known once someone with the link has visited.
     if (!this.rows(`SELECT 1 FROM pragma_table_info('lists') WHERE name = 'cover'`).length) this.sql.exec('ALTER TABLE lists ADD COLUMN cover TEXT')
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS unsealed ON entries (seq) WHERE number IS NULL`)
     this.sql.exec(`CREATE INDEX IF NOT EXISTS erased ON entries (epoch, number) WHERE key = ''`)
     this.sql.exec(`CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)`)
     this.epoch = this.rows(`SELECT value FROM meta WHERE key = 'epoch'`)[0]?.value
     if (!this.epoch) this.sql.exec(`INSERT INTO meta VALUES ('epoch', ?)`, this.epoch = newEpoch())
-    this.count = this.rows('SELECT COUNT(*) AS n FROM entries WHERE epoch = ?', this.epoch)[0].n // how many are in line
-    for (const { list } of this.rows('SELECT DISTINCT l.list FROM lists l JOIN entries e ON e.list = l.list WHERE l.voided IS NOT NULL AND e.key != \'\' GROUP BY l.list HAVING COUNT(*) > 1')) this.erase(list)
+    this.count = this.sealed() + this.rows('SELECT COUNT(*) AS n FROM entries WHERE number IS NULL')[0].n // how many are in line
+    // Lists closed before contents were erased. Once is enough: erase() handles the rest as they happen.
+    if (!this.rows(`SELECT 1 FROM meta WHERE key = 'erased'`).length) {
+      for (const { list } of this.rows('SELECT list FROM lists WHERE voided IS NOT NULL')) this.erase(list)
+      this.sql.exec(`INSERT INTO meta VALUES ('erased', '1')`)
+    }
   }
 
   rows(query, ...values) { return this.sql.exec(query, ...values).toArray() }
-  inside(text) { const e = JSON.parse(text); return isGone(e) ? null : uncover(e, { host: this.cover }) }
+  open(e) { return uncover(e, { host: this.cover }) }
+  inside(text) { return this.open(JSON.parse(text)) }
+  // This chapter's newest seal, and how many entries are sealed in it.
+  lastSeal() { const s = this.rows('SELECT number, seal FROM segments WHERE epoch = ? ORDER BY number DESC LIMIT 1', this.epoch)[0]; return s && { number: s.number, id: JSON.parse(s.seal).id, says: JSON.parse(JSON.parse(s.seal).content) } }
+  sealed(last = this.lastSeal()) {
+    if (!last) return 0
+    return last.says.start !== undefined ? last.says.start + last.says.size : this.rows('SELECT COUNT(*) AS n FROM entries WHERE epoch = ? AND number IS NOT NULL', this.epoch)[0].n // older seals don't say
+  }
   list(id) { return this.rows('SELECT token, voided, cover FROM lists WHERE list = ?', id)[0] }
 
   // Lists made before the shared record lived one to an object. Each is copied in, in order, the first time it's asked for.
@@ -107,30 +120,26 @@ export class Record extends DurableObject {
 
   // Adds an entry to the end of the line, and says which place it got.
   write(e) { this.sql.exec('INSERT INTO entries (epoch, list, key, id, event) VALUES (?, ?, ?, ?, ?)', this.epoch, listOf(e), keyOf(e), e.id, JSON.stringify(e)); return this.count++ }
-  // Someone with the link is here, so the list's entries can be covered from now on.
-  learn(id, token) { if (!this.list(id)?.cover) this.sql.exec('UPDATE lists SET cover = ? WHERE list = ?', listCover(token), id) }
+  // Someone with the link is here, so the list's entries can be covered from now on. Only a code the owner vouched for counts:
+  // a stranger's would lock everyone else out.
+  learn(id, token) { const l = this.list(id); if (l && !l.cover && l.token === sha(token)) this.sql.exec('UPDATE lists SET cover = ? WHERE list = ?', listCover(token), id) }
 
   async read(id, token) {
     if (!this.key) return { status: 503 }
     if (!this.list(id)) await this.bring(id)
+    if (!this.list(id)) this.settle(id)
     const list = this.list(id)
     if (!list) return { status: 404 }
     if (list.token && list.token !== sha(token)) return { status: 403 }
     if (list.voided) return { status: 410, deleted: JSON.parse(list.voided) } // signed by the owner, so browsers can check it
     this.learn(id, token)
     // Replays the list from the start. The newest version of each entry counts, from the first time it was recorded.
-    const newest = new Map()
-    for (const r of this.rows('SELECT epoch, number, place, path, key, id, event FROM entries WHERE list = ? ORDER BY epoch, number IS NULL, number, place, seq', id)) {
-      const e = this.inside(r.event), old = newest.get(r.key)
-      if (!e) continue
-      if (old && !isNewer(e, old.e)) continue
-      newest.delete(r.key); newest.set(r.key, { e, r })
-    }
+    const rows = this.rows('SELECT epoch, number, place, path, event FROM entries WHERE list = ? ORDER BY epoch, number IS NULL, number, place, seq', id).map(r => ({ r, e: this.inside(r.event) })).filter(x => x.e)
     const events = [], places = [], seals = {}
-    for (const { r } of newest.values()) {
+    for (const { r } of newestOf(rows, x => x.e)) {
       events.push(JSON.parse(r.event)) // sealed ones go out covered, exactly as they were sealed
-      places.push(r.number === null ? null : { in: `${r.epoch}/${r.number}`, i: r.place, path: JSON.parse(r.path) })
-      if (r.number !== null) seals[`${r.epoch}/${r.number}`] ??= JSON.parse(this.rows('SELECT seal FROM segments WHERE epoch = ? AND number = ?', r.epoch, r.number)[0].seal)
+      places.push(r.number === null ? null : { in: nameOf(r), i: r.place, path: JSON.parse(r.path) })
+      if (r.number !== null) seals[nameOf(r)] ??= JSON.parse(this.rows('SELECT seal FROM segments WHERE epoch = ? AND number = ?', r.epoch, r.number)[0].seal)
     }
     return { status: 200, host: this.host, epoch: this.epoch, events, places, seals }
   }
@@ -140,7 +149,7 @@ export class Record extends DurableObject {
     const events = []
     for (const e of incoming) {
       const ownerId = typeof e?.pubkey === 'string' ? await listIdFor(e.pubkey) : null
-      const clean = e && { id: e.id, pubkey: e.pubkey, created_at: e.created_at, kind: e.kind, tags: e.tags, content: e.content, sig: e.sig }
+      const clean = e && bare(e)
       if (!wellFormed(clean, id, ownerId) || !verifyEvent(clean)) return { status: 400, error: 'invalid event' }
       events.push(clean)
     }
@@ -167,10 +176,10 @@ export class Record extends DurableObject {
       saved++
       if (isDelete(e)) { voided = e; break }
     }
-    if (saved) { this.settle(id); this.learn(id, token) }
+    if (saved) { if (events.some(e => e.kind === LIST)) this.settle(id); this.learn(id, token) }
     if (voided) await this.env.LISTS.get(this.env.LISTS.idFromName(id)).close(voided)
     if (saved) await this.sealSoon()
-    return status === 200 ? { status, saved, receipts } : { status, error: 'list is full' }
+    return { status, saved, receipts, ...(status !== 200 && { error: 'list is full' }) }
   }
 
   // Works out who may open a list, and whether it's closed, from what its owner signed.
@@ -189,7 +198,7 @@ export class Record extends DurableObject {
     for (const r of this.rows(`SELECT seq, epoch, number, event FROM entries WHERE list = ? AND key != ''`, id)) {
       const kept = JSON.parse(r.event), e = this.inside(r.event)
       if (e && isDelete(e)) continue
-      this.sql.exec(`UPDATE entries SET key = '', event = ? WHERE seq = ?`, JSON.stringify({ l: id, gone: leaf(r.number === null && cover ? this.wrap(kept, cover) : kept) }), r.seq)
+      this.sql.exec(`UPDATE entries SET key = '', event = ? WHERE seq = ?`, JSON.stringify({ l: id, gone: leaf(r.number === null ? this.wrap(kept, cover) : kept) }), r.seq)
       if (r.number !== null) touched.add(nameOf(r))
     }
     for (const name of touched) { const [epoch, number] = name.split('/'); this.sql.exec('UPDATE segments SET bytes = (SELECT SUM(LENGTH(event)) FROM entries WHERE epoch = ?1 AND number = ?2) WHERE epoch = ?1 AND number = ?2', epoch, Number(number)) }
@@ -198,7 +207,7 @@ export class Record extends DurableObject {
 
   async sealSoon() {
     while (this.seal(false));
-    if (this.rows('SELECT 1 FROM entries WHERE number IS NULL LIMIT 1').length && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + (Number(this.env.SEAL_AFTER_MS) || SEAL_AFTER))
+    if (this.rows('SELECT 1 FROM entries WHERE number IS NULL ORDER BY seq LIMIT 1').length && await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + (Number(this.env.SEAL_AFTER_MS) || SEAL_AFTER))
   }
   async alarm() { if (this.key) while (this.seal(true)); }
 
@@ -206,18 +215,16 @@ export class Record extends DurableObject {
   seal(evenIfSmall) {
     const waiting = []; let bytes = 0, full = false
     for (const r of this.rows('SELECT e.seq, e.event, l.cover FROM entries e LEFT JOIN lists l ON l.list = e.list WHERE e.number IS NULL ORDER BY e.seq LIMIT ?', SEGMENT)) {
-      const e = JSON.parse(r.event)
-      if (!isGone(e)) r.event = JSON.stringify(this.wrap(e, r.cover))
-      if (waiting.length && bytes + r.event.length > SEGMENT_BYTES) { full = true; break }
-      waiting.push(r); bytes += r.event.length
+      const e = JSON.parse(r.event), size = r.cover && !isGone(e) ? coveredSize(r.event) : r.event.length
+      if (waiting.length && bytes + size > SEGMENT_BYTES) { full = true; break }
+      waiting.push({ seq: r.seq, e, cover: r.cover }); bytes += size
     }
     if (!waiting.length || !(evenIfSmall || full || waiting.length === SEGMENT)) return false
-    const last = this.rows('SELECT number, seal FROM segments WHERE epoch = ? ORDER BY number DESC LIMIT 1', this.epoch)[0]
-    const number = last ? last.number + 1 : 0, entries = waiting.map(r => JSON.parse(r.event)), paths = proofs(entries)
-    const start = this.rows('SELECT COUNT(*) AS n FROM entries WHERE epoch = ? AND number IS NOT NULL', this.epoch)[0].n
-    const seal = sealUp(entries, { epoch: this.epoch, number, before: last ? JSON.parse(last.seal).id : '', start }, this.key)
+    const last = this.lastSeal(), number = last ? last.number + 1 : 0
+    const entries = waiting.map(({ e, cover }) => (isGone(e) ? e : this.wrap(e, cover))), paths = proofs(entries)
+    const seal = sealUp(entries, { epoch: this.epoch, number, before: last?.id ?? '', start: this.sealed(last) }, this.key)
     this.sql.exec('INSERT INTO segments (epoch, number, seal, bytes) VALUES (?, ?, ?, ?)', this.epoch, number, JSON.stringify(seal), bytes)
-    waiting.forEach((r, i) => this.sql.exec('UPDATE entries SET number = ?, place = ?, path = ?, event = ? WHERE seq = ?', number, i, JSON.stringify(paths[i]), r.event, r.seq))
+    waiting.forEach((r, i) => this.sql.exec('UPDATE entries SET number = ?, place = ?, path = ?, event = ? WHERE seq = ?', number, i, JSON.stringify(paths[i]), JSON.stringify(entries[i]), r.seq))
     return true
   }
 
@@ -244,15 +251,16 @@ export class Record extends DurableObject {
   async swap(have, room) {
     if (!this.key) return { status: 503 }
     if (!Array.isArray(have) || have.length > 200 || !have.every(h => Array.isArray(h) && validEpoch(h[0]) && Array.isArray(h[1]) && h[1].length <= 20_000 && h[1].every(n => Number.isSafeInteger(n) && n >= 0))) return { status: 400, error: 'bad request' }
-    const held = new Set(have.flatMap(([epoch, numbers]) => numbers.map(number => nameOf({ epoch, number }))))
-    const known = new Set(), give = [], want = []
-    for (const [epoch] of have) for (const r of this.rows('SELECT number FROM segments WHERE epoch = ?', epoch)) known.add(nameOf({ epoch, number: r.number }))
-    // Also ask again for segments that came back with holes in them, unless the list was really closed.
-    const holes = new Set(this.rows(`SELECT DISTINCT e.epoch, e.number FROM entries e LEFT JOIN lists l ON l.list = e.list WHERE e.key = '' AND e.number IS NOT NULL AND l.voided IS NULL`).map(nameOf))
-    for (const name of held) if ((!known.has(name) || holes.has(name)) && want.push(name) >= 500) break
+    const names = new Set(), held = [], give = [], want = []
+    // Repeats don't count, and no device can hold more than this many in 5 MB. Each one costs a lookup that everyone else waits for.
+    for (const [epoch, numbers] of have) for (const number of numbers) { const name = nameOf({ epoch, number }); if (names.size < MAX_HELD && !names.has(name)) { names.add(name); held.push({ epoch, number }) } }
+    const known = s => this.rows('SELECT 1 FROM segments WHERE epoch = ? AND number = ?', s.epoch, s.number).length > 0
+    // A segment that came back with holes in it, though the list they belong to was never really closed.
+    const holed = s => this.rows(`SELECT 1 FROM entries e LEFT JOIN lists l ON l.list = e.list WHERE e.key = '' AND e.epoch = ? AND e.number = ? AND l.voided IS NULL LIMIT 1`, s.epoch, s.number).length > 0
+    for (const s of held) if ((!known(s) || holed(s)) && want.push(nameOf(s)) >= 500) break
     let left = Math.min(Number(room) || 0, GIVE_BYTES)
-    for (const s of this.sql.exec('SELECT epoch, number, seal, bytes FROM segments ORDER BY copies, epoch DESC, number DESC LIMIT ?', held.size + 200).toArray()) {
-      if (held.has(nameOf(s)) || holes.has(nameOf(s)) || s.bytes > left) continue
+    if (left > 0) for (const s of this.rows('SELECT epoch, number, seal, bytes FROM segments ORDER BY copies, epoch DESC, number DESC LIMIT ?', names.size + 200)) {
+      if (s.bytes > left || names.has(nameOf(s)) || holed(s)) continue
       left -= s.bytes
       give.push({ seal: JSON.parse(s.seal), entries: this.rows('SELECT event FROM entries WHERE epoch = ? AND number = ? ORDER BY place', s.epoch, s.number).map(r => JSON.parse(r.event)) })
       this.sql.exec('UPDATE segments SET copies = copies + 1 WHERE epoch = ? AND number = ?', s.epoch, s.number)
@@ -266,13 +274,17 @@ export class Record extends DurableObject {
   async takeBack(segments) {
     if (!this.key) return { status: 503 }
     if (!Array.isArray(segments) || !segments.length || segments.length > 200) return { status: 400, error: 'bad request' }
+    // Everything is checked before anything is stored, and then it's all stored or none of it is. A half-restored list would stay shut.
+    const checked = segments.map(s => ({ s, says: readSegment(s, this.host) }))
+    if (checked.some(c => !c.says)) return { status: 400, error: 'not ours' }
+    return this.ctx.storage.transactionSync(() => this.putBack(checked))
+  }
+  putBack(segments) {
     let restored = 0
-    const lists = new Set()
-    for (const s of segments) {
-      const says = readSegment(s, this.host)
-      if (!says) return { status: 400, error: 'not ours' }
-      const inside = s.entries.map(e => (isGone(e) ? null : uncover(e, { host: this.cover }))), keyFor = i => (inside[i] ? keyOf(inside[i]) : ''), idFor = i => inside[i]?.id ?? ''
-      const paths = proofs(s.entries), texts = s.entries.map(e => JSON.stringify(isGone(e) ? { l: e.l, gone: e.gone } : isCover(e) ? { l: e.l, b: e.b } : { id: e.id, pubkey: e.pubkey, created_at: e.created_at, kind: e.kind, tags: e.tags, content: e.content, sig: e.sig }))
+    const lists = new Set(), touched = new Set()
+    for (const { s, says } of segments) {
+      const inside = s.entries.map(e => this.open(e)), keyFor = i => (inside[i] ? keyOf(inside[i]) : ''), idFor = i => inside[i]?.id ?? ''
+      const paths = proofs(s.entries), texts = s.entries.map(e => JSON.stringify(bare(e)))
       if (this.rows('SELECT 1 FROM segments WHERE epoch = ? AND number = ?', says.epoch, says.number).length) {
         // We have it. Fill any holes, except for lists that were closed.
         for (const r of this.rows(`SELECT e.seq, e.place, e.list FROM entries e LEFT JOIN lists l ON l.list = e.list WHERE e.epoch = ? AND e.number = ? AND e.key = '' AND l.voided IS NULL`, says.epoch, says.number)) {
@@ -285,11 +297,13 @@ export class Record extends DurableObject {
       this.sql.exec('INSERT INTO segments (epoch, number, seal, bytes, copies) VALUES (?, ?, ?, ?, 1)', says.epoch, says.number, JSON.stringify(s.seal), texts.reduce((n, t) => n + t.length, 0))
       s.entries.forEach((e, i) => {
         this.sql.exec('INSERT INTO entries (epoch, number, place, path, list, key, id, event) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', says.epoch, says.number, i, JSON.stringify(paths[i]), listOf(e), keyFor(i), idFor(i), texts[i])
+        touched.add(listOf(e))
         if (inside[i]?.kind === LIST) lists.add(listOf(e))
       })
       restored++
     }
     for (const id of lists) this.settle(id)
+    for (const id of touched) if (this.list(id)?.voided) this.erase(id) // its closing may have come back earlier
     return { status: 200, restored }
   }
 }

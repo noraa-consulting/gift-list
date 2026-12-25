@@ -1,19 +1,16 @@
-import { looks, parcel } from './art.js'
+import { looks, parcel, sprite } from './art.js'
 import { outage } from './away.js'
-import { createList, openList, SaveError } from './store.js'
+import { SaveError, byId, createList, openList, without } from './store.js'
 import { linkReader, tidyLink } from './linkname.js'
 import { pictureLoads } from './picture.js'
 import { hosting, memoryShelf, openShelf } from './pieces.js'
-import { editLink, listLink, readLink, toBytes, toText } from './secret.js'
+import { editLink, listLink, openBox, readLink, toBytes, toText } from './secret.js'
 import { shops } from './shops/index.js'
 import { generateSecretKey } from './vendor/sign.js'
-import { COPY, LOOK_EVERY, PATIENCE, RELAYS, onCopy, server } from './where.js'
+import { COPY, HOST, LOOK_EVERY, PATIENCE, RELAYS, onCopy, server } from './where.js'
 
-const { askShop, canAsk, nameFromLink, pictureTip, pictureUrl } = linkReader(shops)
-const anonymous = picture => !!shops.find(s => picture.startsWith(`${s.pictureHost}/`))?.anonymous
-const withPictures = new Intl.ListFormat('en').format(shops.filter(s => s.pictureHost).map(s => s.name))
-// Most pictures come from the link. A few are addresses the shop gave when the gift was added, which must be the shop's own.
-const pictureOf = i => pictureUrl(i.url) || (shops.some(s => s.ask && i.picture?.startsWith(`${s.pictureHost}/`)) ? i.picture : '')
+const links = linkReader(shops), { anonymous, askShop, canAsk, nameFromLink, pictureTip, pictureUrl } = links, pictureOf = gift => links.pictureOf(gift)
+const withPictures = new Intl.ListFormat('en').format(links.withPictures)
 
 // Browsers only allow scrambling on secure pages, so move there if someone typed the address without the s.
 if (!window.isSecureContext && location.protocol === 'http:') location.replace(location.href.replace('http:', 'https:'))
@@ -26,8 +23,12 @@ class Safe { constructor(s) { this.s = s } toString() { return this.s } }
 const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 const show = v => v instanceof Safe ? v.s : Array.isArray(v) ? v.map(show).join('') : v === null || v === undefined || v === false ? '' : esc(v)
 const html = (parts, ...values) => new Safe(parts.reduce((out, p, i) => out + show(values[i - 1]) + p))
+// The only way anything gets onto the page. Browsers that know this rule (see _headers) refuse every other way, even if a mistake slips in.
+const only = { createHTML: s => s, createScriptURL: s => { if (s !== 'sw.js') throw new Error('not our script'); return s } }, trusted = globalThis.trustedTypes?.createPolicy('gift-list', only) ?? only
+const put = (place, content) => { place.innerHTML = trusted.createHTML(show(content)) }
 const drawing = svg => new Safe(svg) // only for art.js and the icons below
 const app = document.getElementById('app')
+put(document.getElementById('sprite'), drawing(sprite))
 const $ = selector => app.querySelector(selector)
 
 const tick = drawing('<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.6l3.3 3.3L13 4.8"/></svg>')
@@ -43,8 +44,8 @@ const memory = {
 }
 // This device's share of the hosting (see pieces.js). It starts after the page is up, so it never slows a list down.
 const helping = (async () => {
-  const shelf = await openShelf(), pieces = hosting({ server, shelf: shelf ?? memoryShelf(), onLie: () => { const b = $('#doubt'); if (b) b.hidden = false } })
-  if (memory.get('help', true)) pieces.join()
+  const shelf = await openShelf(), pieces = hosting({ server, expect: HOST, shelf: shelf ?? memoryShelf(), onLie: () => { const b = $('#doubt'); if (b) b.hidden = false } })
+  if (memory.get('help', true)) pieces.start()
   return { pieces, keeps: !!shelf }
 })()
 async function help() {
@@ -55,19 +56,14 @@ async function help() {
 document.addEventListener('change', async ev => {
   if (ev.target.id !== 'help') return
   memory.set('help', ev.target.checked)
-  if (ev.target.checked) location.reload()
-  else (await helping).pieces.stop()
+  const { pieces } = await helping
+  if (ev.target.checked) { pieces.start(); help() } else pieces.stop()
 })
 const photos = new Map() // picture address -> whether it loads
 // Where one list is kept on this device: `copy` is a backup, `waiting` is changes that haven't been sent yet,
 // and `found` is changes from other people's devices that our site hasn't seen. All are scrambled.
-const keptHere = id => ({
-  copy: { get: () => memory.get(`copy:${id}`, []), set: v => memory.set(`copy:${id}`, v), clear: () => memory.drop(`copy:${id}`) },
-  waiting: { get: () => memory.get(`unsent:${id}`, []), set: v => v.length ? memory.set(`unsent:${id}`, v) : (memory.drop(`unsent:${id}`), true) },
-  found: { get: () => memory.get(`found:${id}`, []), set: v => (v.length ? memory.set(`found:${id}`, v) : memory.drop(`found:${id}`)) },
-  receipts: { get: () => memory.get(`receipts:${id}`, []), set: v => (v.length ? memory.set(`receipts:${id}`, v) : memory.drop(`receipts:${id}`)) },
-  server,
-})
+const kept = key => ({ get: () => memory.get(key, []), set: v => (v.length ? memory.set(key, v) : (memory.drop(key), true)) })
+const keptHere = id => ({ copy: kept(`copy:${id}`), waiting: kept(`unsent:${id}`), found: kept(`found:${id}`), receipts: kept(`receipts:${id}`), server })
 const lookOf = d => looks[d?.look] ? d.look : 'general'
 function remember(listId, change) {
   const all = memory.get('lists', {})
@@ -154,7 +150,7 @@ function giftRow(look, i, { owner = false, spoil = false, kept = [], photo }) {
 // Swaps in new content without losing the keyboard position.
 function redraw(target, content) {
   const on = document.activeElement, at = target.contains(on) && on.dataset.act && { ...on.dataset }
-  target.innerHTML = show(content)
+  put(target, content)
   if (!at) return
   // Same button, or the one that replaced it, or the heading if the gift has gone.
   const next = target.querySelector(`[data-act="${at.act}"][data-id="${CSS.escape(at.id)}"]`) ?? target.querySelector(`li[data-gift="${CSS.escape(at.gift ?? at.id)}"] button`) ?? $('#count') ?? $('h1')
@@ -200,18 +196,19 @@ const foot = () => html`<section class="wrap about" aria-label="About this site"
   <footer class="wrap foot"><p>Gift list, by <b>Noraa Consulting</b></p><p class="foot-links"><a href="#">Make a gift list</a><a href="#nerds">For nerds: how it’s built</a></p></footer>`
 
 /* ---------- Start page ---------- */
+const openSaved = html`<label class="btn quiet pick-file">Open a saved copy<input type="file" class="open-file" accept=".giftlist,application/json"></label>`
 const myLists = () => Object.entries(memory.get('lists', {})).reverse().map(([id, l]) => html`<li><a href="${l.link}">${l.title || 'Gift list'}<span>${l.own ? 'You made this' : 'Shared with you'}${l.check ? '. Something changed: please check it' : memory.get(`unsent:${id}`) ? '. Has changes that aren’t sent yet' : ''}</span></a></li>`)
 function startPage() {
   setLook('general')
   document.title = 'Gift list'
-  const lists = Object.values(memory.get('lists', {})).reverse()
-  app.innerHTML = show(html`${header({ title: 'Make a gift list', note: 'Add what you’d like, from any shop. Then send one link to friends and family, so no one buys the same thing twice. Nobody needs to sign up.' })}
+  const mine = myLists()
+  put(app, html`${header({ title: 'Make a gift list', note: 'Add what you’d like, from any shop. Then send one link to friends and family, so no one buys the same thing twice. Nobody needs to sign up.' })}
     <div class="wrap start">
-    ${lists.length ? html`<section><h2>Your lists on this device</h2><ul class="mine-lists">${myLists()}</ul></section><h2>Make a new list</h2>` : ''}
+    ${mine.length ? html`<section><h2>Your lists on this device</h2><ul class="mine-lists">${mine}</ul></section><h2>Make a new list</h2>` : ''}
     ${detailsForm({}, 'Make my list')}
     <details class="panel" id="have" ${onCopy ? new Safe('open') : ''}><summary>Already have a list?</summary><p>${onCopy ? 'This is the second address, for when the main one can’t be reached. Paste any gift list link to open it here.' : 'Paste its link to open it.'}</p>
       <form class="form" id="link-form"><label class="field wide">Your link<input name="link" required autocomplete="off" placeholder="https://"></label><button class="btn wide">Open the list</button></form>
-      <p>Or open a copy that was saved as a file.</p><div class="act"><label class="btn quiet pick-file">Open a saved copy<input type="file" class="open-file" accept=".giftlist,application/json"></label></div></details></div>${foot()}${status}`)
+      <p>Or open a copy that was saved as a file.</p><div class="act">${openSaved}</div></details></div>${foot()}${status}`)
   $('#link-form').onsubmit = async e => {
     e.preventDefault()
     const text = e.target.elements.link.value.trim(), hash = text.slice(text.indexOf('#'))
@@ -227,7 +224,7 @@ function startPage() {
 
 /* ---------- A list as a file ---------- */
 const filePanel = html`<details class="panel" id="file"><summary>Save a copy of this list as a file</summary><p>For if our site ever goes away. You can open the file on another device, or send it to someone who has no other way to get the list. Anyone who has the file can read the list, just like the link.</p>
-  <div class="act"><button class="btn quiet" id="save-file" type="button">Save a copy</button><label class="btn quiet pick-file">Open a saved copy<input type="file" class="open-file" accept=".giftlist,application/json"></label></div></details>`
+  <div class="act"><button class="btn quiet" id="save-file" type="button">Save a copy</button>${openSaved}</div></details>`
 function saveFile(id, link, title) {
   const { copy, waiting, found } = keptHere(id)
   const file = new Blob([JSON.stringify({ type: 'gift-list', version: 1, link, ordered: copy.get(), loose: [...found.get(), ...waiting.get()] })], { type: 'application/json' })
@@ -245,7 +242,7 @@ async function openFile(file) {
     if (type !== 'gift-list' || ![ordered, loose].every(x => Array.isArray(x) && x.length <= 1500)) throw new Error('not a list')
     const info = await readLink(link), clean = listLink(info), kept = keptHere(info.listId)
     if (info.ownerKey) throw new Error('not a shared link')
-    if (kept.copy.get().length) kept.found.set([...new Map([...kept.found.get(), ...ordered, ...loose].map(e => [e.id, e])).values()])
+    if (kept.copy.get().length) kept.found.set(byId([...kept.found.get(), ...ordered, ...loose]))
     else { kept.copy.set(ordered); kept.found.set(loose) }
     remember(info.listId, { link: clean })
     if (location.hash === clean) route().then(announce)
@@ -254,21 +251,31 @@ async function openFile(file) {
 }
 document.addEventListener('change', ev => { if (ev.target.matches('.open-file') && ev.target.files[0]) { openFile(ev.target.files[0]); ev.target.value = '' } })
 
+// A closed list. The list itself has already cleared what keptHere() holds.
+function forgetList(id) { for (const k of ['own', 'me', 'saved']) memory.drop(`${k}:${id}`); remember(id, null) }
+
 /* ---------- Changes made without internet ---------- */
 // Other people's devices. `away` means our site can't be reached, so it's time to look for them elsewhere.
 const visitors = pieces => ({
-  async ask(id, away, open) {
-    const near = (await pieces.ask(id)).map(open).filter(Boolean)
+  async ask(id, away, box) {
+    const near = (await pieces.ask(id)).map(box.uncover).filter(Boolean)
     if (!away) return { ordered: near, loose: [] }
-    const far = await gone.ask(id, !near.length && !memory.get(`copy:${id}`) && !memory.get(`unsent:${id}`), open), have = new Set(near.map(e => e.id))
-    return { ordered: [...near, ...far.ordered.filter(e => !have.has(e.id))], loose: far.loose }
+    const { copy, waiting } = keptHere(id), wait = !near.length && !copy.get().length && !waiting.get().length // nothing to show meanwhile
+    const far = await gone.ask(id, wait, { box, host: pieces.host })
+    return { ordered: [...near, ...without(far.ordered, near)], loose: far.loose }
   },
   check(answer, receipts) { gone.seen(true); return pieces.check(answer, receipts) },
 })
 const gone = outage({
   relays: RELAYS, patience: PATIENCE,
   lists: () => [...new Set([...Object.keys(memory.get('lists', {})), ...(memory.get('help', true) ? held?.lists() ?? [] : [])])],
-  get: async id => ({ mine: !!memory.get('lists', {})[id], parts: memory.get('help', true) ? await held?.partsOf(id) : [], ordered: memory.get(`copy:${id}`, []), loose: [...memory.get(`found:${id}`, []), ...memory.get(`unsent:${id}`, [])] }),
+  async get(id) {
+    const link = memory.get('lists', {})[id]?.link, { copy, found, waiting } = keptHere(id)
+    return {
+      parts: memory.get('help', true) ? await held?.partsOf(id) : [],
+      backup: link && await (await openBox(await readLink(link))).share({ ordered: copy.get(), loose: [...found.get(), ...waiting.get()] }),
+    }
+  },
   onNews: id => { if (id === openId) dispatchEvent(new Event('news')) },
   onChange: () => { const p = $('#helping'); if (p) p.hidden = !gone.helping },
 })
@@ -302,7 +309,7 @@ async function sendOthers() {
     }
   } finally { sending = false }
   const shown = $('.mine-lists')
-  if (shown && !shown.contains(document.activeElement)) shown.innerHTML = show(myLists())
+  if (shown && !shown.contains(document.activeElement)) put(shown, myLists())
 }
 addEventListener('online', sendOthers)
 
@@ -326,12 +333,12 @@ async function listPage(info, turn) {
   const { pieces } = await helping
   const list = await openList(info, { guestKey, others: visitors(pieces), ...keptHere(id) })
 
-  app.innerHTML = show(html`<p class="empty wrap">Opening the list…</p>${status}`)
+  put(app, html`<p class="empty wrap">Opening the list…</p>${status}`)
   let view = await list.load(), before = '', loads = 0
   if (turn !== current) return
   if (view.state === 'missing' || view.state === 'deleted') {
-    if (view.state === 'deleted') { for (const k of ['own', 'me', 'copy', 'unsent', 'found', 'receipts']) memory.drop(`${k}:${id}`) }
-    remember(id, null)
+    if (view.state === 'deleted') forgetList(id)
+    else remember(id, null)
     return messagePage(view.state === 'deleted' ? 'This list has been closed' : 'This list can’t be found', view.state === 'deleted' ? 'The person who made it closed it.' : 'The link may be incomplete. Ask for it to be sent again.')
   }
   if (view.state === 'offline' && !view.items.length && !view.details) return messagePage('Can’t open the list right now', 'Check your internet connection, then try again.', true)
@@ -401,7 +408,7 @@ async function listPage(info, turn) {
 
   const banner = html`<p class="banner" id="banner" role="status" hidden></p><p class="banner" id="doubt" role="alert" hidden>Something about this list doesn’t add up. Check with the person who made it before you buy anything.</p>`
   if (owner) {
-    app.innerHTML = show(html`${banner}<div class="maker-head"><div><h1 class="h" id="title"></h1><a class="more" href="#">Make another list</a></div><div class="share"><p>Anyone you send the link to can see your list.</p><button class="btn" id="copy-list" type="button">Copy link for friends and family</button></div></div>
+    put(app, html`${banner}<div class="maker-head"><div><h1 class="h" id="title"></h1><a class="more" href="#">Make another list</a></div><div class="share"><p>Anyone you send the link to can see your list.</p><button class="btn" id="copy-list" type="button">Copy link for friends and family</button></div></div>
       <div class="wrap">
         <details class="panel ${memory.get(`saved:${id}`) ? '' : 'alertish'}" id="own-link" ${memory.get(`saved:${id}`) ? '' : new Safe('open')}><summary>Your own link: keep it safe</summary>
           <p>You’ll need this to change your list on another phone or computer, or if this browser forgets it. We can’t send it to you again. Don’t share it: anyone who has it can change your list.</p>
@@ -422,13 +429,12 @@ async function listPage(info, turn) {
     $('#spoil').onchange = draw
     $('#delete').onclick = () => ask({ title: 'Close this list?', text: 'Nobody will be able to open it again, and it can’t be undone.', yes: 'Close it', run: () => doing(async () => {
       await list.deleteList()
-      for (const k of ['own', 'saved', 'copy', 'unsent', 'found', 'receipts']) memory.drop(`${k}:${id}`)
-      remember(id, null)
+      forgetList(id)
       location.hash = ''
     }) })
     wireDetails($('#details-form'), async details => { if (await act(() => list.saveDetails(details), 'Saved.')) $('#change').open = false })
   } else {
-    app.innerHTML = show(html`${banner}<div id="header"></div><div class="wrap"><div class="intro"><h2 class="count" id="count"></h2><p class="hint" id="hint">Tap “I’m getting this” so no one else buys the same thing.</p></div>
+    put(app, html`${banner}<div id="header"></div><div class="wrap"><div class="intro"><h2 class="count" id="count"></h2><p class="hint" id="hint">Tap “I’m getting this” so no one else buys the same thing.</p></div>
       <ul class="gifts" id="gifts"></ul><p class="own-hint">Is this your list? Open it with your own link instead, so the surprise isn’t spoiled.</p>
       <section class="yours"><div><h2>Want a list of your own?</h2><p>It’s free, and nobody needs to sign up.</p></div><a class="btn quiet" href="#">Make your own list</a></section>${filePanel}</div>${foot()}${status}<dialog class="dialog"></dialog>`)
   }
@@ -437,7 +443,7 @@ async function listPage(info, turn) {
 
   function giftForm(i = null) {
     const form = $('#gift-form')
-    form.innerHTML = show(html`<h2 class="wide form-title">${i ? 'Change this gift' : 'Add a gift'}</h2>
+    put(form, html`<h2 class="wide form-title">${i ? 'Change this gift' : 'Add a gift'}</h2>
       <label class="field wide">Link (optional)<input name="url" type="url" maxlength="2000" placeholder="https://" autocomplete="off" value="${i?.url ?? ''}"><small>From any shop. Paste it here and we’ll try to fill in the name. ${withPictures} links usually get a picture too.</small></label>
       <div class="wide"><label class="field">What would you like?<input name="name" required maxlength="200" autocomplete="off" value="${i?.name ?? ''}"></label><p class="filled" role="status"></p></div>
       <div class="pictures wide" hidden><div class="picture-row"><div class="stage"></div><label><input type="checkbox" name="showPicture" checked>Show this picture</label></div><p class="filled" role="status"></p></div>
@@ -470,7 +476,7 @@ async function listPage(info, turn) {
       const found = await pictureLoads(wanted, anonymous(wanted))
       if (wanted !== picture) return
       photos.set(wanted, found)
-      if (found) stage.innerHTML = show(html`<img class="photo" src="${wanted}" ${withoutCookies(wanted)} alt="The picture for this gift">`)
+      if (found) put(stage, html`<img class="photo" src="${wanted}" ${withoutCookies(wanted)} alt="The picture for this gift">`)
       box.classList.toggle('found', found)
       showIt.checked = !hide
       pictureNote.textContent = found ? 'We found this picture using the link. Untick the box if it’s not right.' : 'We couldn’t find a picture for that link, so we’ll show a drawing.'
@@ -520,7 +526,7 @@ async function listPage(info, turn) {
 
   const dialog = $('dialog')
   function ask({ title, text, yes, run }) {
-    dialog.innerHTML = show(html`<form method="dialog"><h2 id="dialog-title">${title}</h2><p>${text}</p><div class="act"><button class="btn quiet" value="no">Cancel</button><button class="btn" value="yes">${yes}</button></div></form>`)
+    put(dialog, html`<form method="dialog"><h2 id="dialog-title">${title}</h2><p>${text}</p><div class="act"><button class="btn quiet" value="no">Cancel</button><button class="btn" value="yes">${yes}</button></div></form>`)
     openDialog(run)
   }
   function openDialog(run) {
@@ -531,7 +537,7 @@ async function listPage(info, turn) {
   }
   function askToGet(i) {
     let many = 1
-    dialog.innerHTML = show(html`<form method="dialog"><div class="dialog-top"><div class="stage">${giftArt(lookOf(view.details), i, 1, photo(i))}</div><div><h2 id="dialog-title">${i.name}</h2>${facts(i)}${choiceLine(i)}</div></div>
+    put(dialog, html`<form method="dialog"><div class="dialog-top"><div class="stage">${giftArt(lookOf(view.details), i, 1, photo(i))}</div><div><h2 id="dialog-title">${i.name}</h2>${facts(i)}${choiceLine(i)}</div></div>
       ${i.remaining > 1 && html`<div class="field"><span>How many are you getting?</span><div class="stepper"><button type="button" aria-label="One fewer">−</button><output aria-label="How many">1</output><button type="button" aria-label="One more">+</button></div></div>`}
       <label class="field">Your name (optional)<input name="who" maxlength="60" autocomplete="given-name" value="${memory.get('name', '')}"><small>Shown to others who have the link, so they know who’s getting it.</small></label>
       <div class="act"><button class="btn" value="yes">I’ll get it</button><button class="btn quiet" value="no" formnovalidate>Cancel</button></div></form>`)
@@ -580,7 +586,7 @@ async function listPage(info, turn) {
 function messagePage(title, note, retry = false) {
   setLook('general')
   document.title = title
-  app.innerHTML = show(html`${header({ title, note })}<div class="wrap start"><p class="empty">${retry ? html`<button class="btn" id="retry" type="button">Try again</button>` : html`<a href="#">Make a gift list</a>`}</p></div>${foot()}`)
+  put(app, html`${header({ title, note })}<div class="wrap start"><p class="empty">${retry ? html`<button class="btn" id="retry" type="button">Try again</button>` : html`<a href="#">Make a gift list</a>`}</p></div>${foot()}`)
   if (retry) $('#retry').onclick = () => route().then(announce)
 }
 
@@ -590,11 +596,11 @@ async function nerdsPage(turn) {
   if (turn !== current) return
   setLook('general')
   document.title = 'For nerds: how the gift list is built'
-  app.innerHTML = show(html`${header({ title: 'For nerds', note: 'How this site is built, why, and what it can’t promise. You don’t need any of this to use it.' })}${page.nerds(html)}${foot()}${status}`)
+  put(app, html`${header({ title: 'For nerds', note: 'How this site is built, why, and what it can’t promise. You don’t need any of this to use it.' })}${page.nerds(html)}${foot()}${status}`)
   const fill = async (id, work) => {
     let rows
     try { rows = await work() } catch (err) { console.warn(err); rows = html`<div><dt>We can’t get these right now</dt><dd></dd></div>` }
-    if (turn === current) $(id).innerHTML = show(rows)
+    if (turn === current) put($(id), rows)
   }
   fill('#numbers', async () => { const res = await fetch(`${server}/api/numbers`, { signal: AbortSignal.timeout(10_000) }); if (!res.ok) throw new Error(`numbers ${res.status}`); return page.siteNumbers(html, await res.json()) })
   fill('#here', async () => page.deviceNumbers(html, { ...await (await helping).pieces.facts(), receipts: Object.keys(memory.get('lists', {})).reduce((n, id) => n + memory.get(`receipts:${id}`, []).length, 0) }))
@@ -618,4 +624,4 @@ const announce = () => { const h = $('h1'); if (h) { h.tabIndex = -1; h.focus({ 
 addEventListener('hashchange', () => route().then(() => { announce(); sendOthers() }))
 route().then(() => { help(); sendOthers() })
 // Keeps the site itself on this device, so it opens without internet. See sw.js.
-navigator.serviceWorker?.register('sw.js').catch(err => console.warn(err))
+navigator.serviceWorker?.register(trusted.createScriptURL('sw.js')).catch(err => console.warn(err))

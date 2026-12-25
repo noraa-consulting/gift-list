@@ -1,9 +1,9 @@
 // This device's share of the hosting. It keeps some sealed segments of the shared record, hands them back if the host
 // loses them, and passes them to other visitors who ask. They're other people's lists, scrambled: it can't read them.
 import { isNewer, keyOf } from './rules.js'
-import { listOf, caughtLying, nameOf, proofs, provenIn, readReceipt, readSeal, readSegment } from './record.js'
+import { caughtLying, inOrder, listOf, nameOf, placeOf, proofs, provenIn, readParts, readReceipt, readSeal, readSegment } from './record.js'
 
-export const HOLD = 5_000_000, PER_VISIT = 1_000_000
+const HOLD = 5_000_000, PER_VISIT = 1_000_000
 const WAIT = 2500
 
 // Keeps things in the browser's database. `null` when there isn't one, as in some private windows.
@@ -29,12 +29,14 @@ export function memoryShelf() {
   return { get: async (s, k) => all[s].get(k), put: async (s, k, v) => { all[s].set(k, structuredClone(v)) }, drop: async (s, k) => { all[s].delete(k) }, keys: async s => [...all[s].keys()], clear: async s => { all[s].clear() } }
 }
 
-export function hosting({ server = '', shelf, hold = HOLD, onLie = () => {} }) {
+// `expect` is the host's key, for judging other people's seals before this device has met the host itself.
+export function hosting({ server = '', expect, shelf, hold = HOLD, onLie = () => {} }) {
   const index = new Map(), sizes = new Map() // list id -> names of the pieces that mention it; name -> bytes
   const waiting = new Map() // list id -> what to do with answers
   let host = null, socket = null, closed = false, tries = 0, lied = false
-  const ready = (async () => {
-    host = await shelf.get('about', 'host') ?? null
+  const known = (async () => { host = await shelf.get('about', 'host') ?? null })()
+  const ready = (async () => { // reading every piece can take a while, so opening a list only waits for `known`
+    await known
     for (const name of await shelf.keys('pieces')) note(name, await shelf.get('pieces', name))
   })()
 
@@ -152,32 +154,28 @@ export function hosting({ server = '', shelf, hold = HOLD, onLie = () => {} }) {
     await new Promise(done => {
       let timer = setTimeout(done, WAIT), quick = false
       waiting.set(list, parts => {
-        for (const p of Array.isArray(parts) ? parts : []) {
-          const by = host ?? p?.seal?.pubkey, says = readSeal(p?.seal, by)
-          if (!says || !Array.isArray(p.entries)) continue
-          for (const { e, i, path } of p.entries) try { if (listOf(e) === list && provenIn(says, e, i, path)) found.set(`${nameOf(says)}/${i}`, { e, at: [says.epoch, says.number, i] }) } catch { /* not a real entry */ }
-        }
+        for (const x of readParts(parts, list, host ?? expect)) found.set(x.at, x)
         if (found.size && !quick) { quick = true; clearTimeout(timer); timer = setTimeout(done, 600) } // give others a moment too
       })
       say({ t: 'ask', list })
     })
     waiting.delete(list)
-    return [...found.values()].sort((a, b) => (a.at[0] < b.at[0] ? -1 : a.at[0] > b.at[0] ? 1 : a.at[1] - b.at[1] || a.at[2] - b.at[2])).map(x => x.e)
+    return inOrder([...found.values()])
   }
 
   // Checks the host's answer about a list: every sealed entry must be where the host says, and in order.
   // With `receipts`, every save the host signed for must still be there, in the place it promised.
   async function check({ host: key, epoch, events: plain, raw: events = plain, inside = plain, places, seals }, receipts = []) {
-    await ready
+    await known
     if (!Array.isArray(places) || places.length !== events.length || !seals || !await meet(key)) return false
-    let last = ['', -1, -1], open = false
+    let last = '', open = false
     for (const [n, e] of events.entries()) {
       const p = places[n]
       if (!p) { open = true; continue } // too new to be sealed
       const says = readSeal(seals[p.in], host)
       if (open || !says || nameOf(says) !== p.in || !provenIn(says, e, p.i, p.path)) { lie(); return false }
-      const at = [says.epoch, says.number, p.i]
-      if (!(at[0] > last[0] || (at[0] === last[0] && (at[1] > last[1] || (at[1] === last[1] && at[2] > last[2]))))) { lie(); return false }
+      const at = placeOf(says, p.i)
+      if (at <= last) { lie(); return false }
       last = at
     }
     for (const seal of Object.values(seals)) if (!await witness(seal)) return false
@@ -194,13 +192,14 @@ export function hosting({ server = '', shelf, hold = HOLD, onLie = () => {} }) {
   }
 
   return {
-    visit, join, ask, check, partsOf, lists: () => [...index.keys()], get lied() { return lied }, get connected() { return socket?.readyState === 1 }, get holding() { return { pieces: sizes.size, bytes: used() } },
+    visit, ask, check, partsOf, lists: () => [...index.keys()], get host() { return host ?? expect }, get lied() { return lied }, get connected() { return socket?.readyState === 1 }, get holding() { return { pieces: sizes.size, bytes: used() } },
     // What this device knows, for the page for nerds.
     async facts() {
       await ready
       const names = (await shelf.keys('seals')).map(name => [name, ...name.split('/')]).sort((a, b) => (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : b[2] - a[2])), newest = names[0]?.[0]
       return { host, pieces: sizes.size, bytes: used(), lists: index.size, seals: names.length, newest: newest && { name: newest, id: (await shelf.get('seals', newest)).id } }
     },
+    start() { closed = false; join() },
     leave() { closed = true; socket?.close(); socket = null },
     async stop() { this.leave(); await ready; await shelf.clear('pieces'); sizes.clear(); index.clear() },
   }

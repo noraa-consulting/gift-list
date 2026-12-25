@@ -38,6 +38,7 @@ export function linkReader(shops) {
     const shop = shops.find(s => s.owns(url.hostname)) ?? {}
     return { shop, url: shop.open?.(url) ?? url }
   }
+  const shopOf = picture => shops.find(s => s.pictureHost && picture.startsWith(`${s.pictureHost}/`))
   return {
     nameFromLink(link) {
       try {
@@ -51,6 +52,10 @@ export function linkReader(shops) {
         return name.charAt(0).toUpperCase() + name.slice(1)
       } catch { return '' }
     },
+    // Most pictures come from the link. A few are addresses the shop gave when the gift was added, which must be the shop's own.
+    pictureOf(gift) { return this.pictureUrl(gift.url) || (gift.picture && shopOf(gift.picture)?.ask ? gift.picture : '') },
+    anonymous: picture => !!shopOf(picture)?.anonymous,
+    withPictures: shops.filter(s => s.pictureHost).map(s => s.name),
     canAsk(link) { try { return !!read(link).shop.ask } catch { return false } },
     // What the shop itself says about the product, or null.
     async askShop(link) {

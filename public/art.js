@@ -45,7 +45,7 @@ const bows = {
   wedding: `<g fill="none" stroke-width="5"><path d="M0 0C-8-18-30-16-26-4-22 5-8 2 0 0-6 12-10 18-16 30" stroke="var(--ribbon)"/><path d="M0 0C8-18 30-16 26-4 22 5 8 2 0 0 6 12 10 18 16 30" stroke="var(--ribbon-2)"/></g>`,
   anniversary: `<circle r="15" fill="var(--ribbon)"/><g fill="none" stroke="var(--ribbon-2)" stroke-width="1.8"><circle r="11"/><circle r="7.2"/><circle r="3.4"/></g>`,
 }
-document.getElementById('sprite').innerHTML = Object.entries(papers).map(([t, list]) =>
+export const sprite = Object.entries(papers).map(([t, list]) =>
   list.map((art, i) => `<symbol id="${t}-${i}" viewBox="0 0 120 120">${art}</symbol>`).join('')).join('')
 
 /* ---------- A wrapped parcel. tie: 0 loose, 1 one band, 2 tied with a bow ---------- */

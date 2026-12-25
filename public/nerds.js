@@ -1,5 +1,5 @@
 // The page for people who want to know how this works. Technical words are fine here, and only here.
-export const CODE = 'https://github.com/noraa-consulting/gift-list'
+const CODE = 'https://github.com/noraa-consulting/gift-list'
 
 export const nerds = html => html`<article class="wrap start nerds">
   <section><h2>What this is, and why</h2>
@@ -29,7 +29,7 @@ export const nerds = html => html`<article class="wrap start nerds">
   <section><h2>If we disappear</h2>
     <p>The same page is on GitHub Pages, and your browser keeps its own copy. When our server can’t be reached for 15 seconds, open pages connect to several public Nostr relays run by other people. Someone with only a link asks there, and whoever holds pieces of that list answers.</p>
     <ul>
-      <li><b>What relays see:</b> IP addresses, timing, and a hash standing in for the list’s id. Notes are encrypted with a key made from that id, and sent as an ephemeral kind that relays shouldn’t store. Someone who already knows the id could recognise it.</li>
+      <li><b>What relays see:</b> IP addresses, timing, and a hash standing in for the list’s id. Pieces are encrypted with a key made from that id, backups with a key from the link itself, and both are sent as an ephemeral kind that relays shouldn’t store. Someone who already knows the id could recognise it.</li>
       <li><b>Who was first:</b> with no host, changes go by their own timestamps, then by id. Everyone who has seen the same changes gets the same answer, but a dishonest clock could jump the queue.</li>
       <li><b>When we’re back:</b> the next visitor’s browser hands everything over.</li>
       <li><b>Running a relay:</b> any one that works is enough. Code for a small one, which runs as a Cloudflare Worker, is in the repository.</li>

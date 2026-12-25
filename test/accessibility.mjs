@@ -15,7 +15,7 @@ cpSync('node_modules/axe-core/axe.min.js', join(dir, 'public/vendor/axe-test-onl
 const settings = readFileSync('wrangler.jsonc', 'utf8'), roomy = settings.replace('"limit": 100', '"limit": 5000') // the check saves a lot at once
 if (roomy === settings) throw new Error('The saving limit in wrangler.jsonc has changed. Update this script.')
 writeFileSync(join(dir, 'wrangler.jsonc'), roomy)
-const headers = readFileSync('public/_headers', 'utf8'), looser = headers.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'") // Sa11y needs this
+const headers = readFileSync('public/_headers', 'utf8'), looser = headers.replace("script-src 'self'", "script-src 'self' 'unsafe-eval'").replace(/; require-trusted-types-for[^\n]*/, '') // Sa11y needs this. The other tests use the real rules
 if (looser === headers) throw new Error('script-src in _headers has changed. Update this script.')
 writeFileSync(join(dir, 'public/_headers'), looser)
 

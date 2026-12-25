@@ -2,8 +2,9 @@
 // The list's owner names the witnesses in the list's signed title, so everyone counts the same ones and nobody can bring their own.
 // This isn't full consensus. Relays don't talk to each other or agree on one history: everyone who has seen the same choices
 // and receipts simply works out the same answer. A choice that turns up late can still change it.
+import { NOTE as KIND, SEEN as RECEIPT } from '../../public/rules.js'
 import { finalizeEvent, generateSecretKey, verifyEvent } from '../../public/vendor/sign.js'
-export const KIND = 27580, RECEIPT = 27581
+export { RECEIPT }
 
 // Asks each relay for a receipt. The relay sees only the choice's id, which says nothing about the gift or the list.
 export async function witnessed(urls, choice, wait = 4000) {

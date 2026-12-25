@@ -9,7 +9,8 @@ import { join } from 'node:path'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { hosting, memoryShelf } from '../public/pieces.js'
-import { uncover, hostCover, isCover } from '../public/cover.js'
+import { hostCover, uncover } from '../public/cover.js'
+import { isCover } from '../public/record.js'
 import { openBox, readLink } from '../public/secret.js'
 
 const ours = 'http://localhost:8950', theirs = 'http://localhost:8951', evil = 'http://127.0.0.1:8952', dir = mkdtempSync(join(tmpdir(), 'gift-list-lookalike-'))
