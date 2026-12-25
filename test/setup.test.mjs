@@ -10,11 +10,12 @@ const read = f => readFileSync(f, 'utf8'), pages = readdirSync('public').filter(
 
 test('every page may contact exactly the relays it’s told to use, and shops only where a list can be made', () => {
   for (const f of pages) {
-    const page = read(`public/${f}`), rules = [...page.matchAll(/http-equiv="Content-Security-Policy" content="connect-src ([^";]+)"/g)]
+    const page = read(`public/${f}`), rules = [...page.matchAll(/http-equiv="Content-Security-Policy" content="img-src ([^";]+); connect-src ([^";]+)"/g)]
     assert.equal(rules.length, 1, f)
     assert.ok(rules[0].index < page.search(/<link rel="(?!icon|apple|canonical)|<script/), `${f}: the rule only holds for what comes after it`)
-    const allowed = rules[0][1].split(' '), shops = page.includes('src="app.js"') ? hosts('askHost') : []
-    assert.deepEqual(allowed.sort(), ["'self'", ...RELAYS, ...shops].sort(), f)
+    const allowed = rules[0][2].split(' '), shops = key => (page.includes('src="app.js"') ? hosts(key) : [])
+    assert.deepEqual(allowed.sort(), ["'self'", ...RELAYS, ...shops('askHost')].sort(), f)
+    assert.deepEqual(rules[0][1].split(' ').sort(), ["'self'", 'data:', ...shops('pictureHost')].sort(), f)
   }
 })
 test('no security rule is too long for Cloudflare, which would leave it out', () => { for (const line of read('public/_headers').split('\n')) assert.ok(line.length < 1900, line.slice(0, 60)) })

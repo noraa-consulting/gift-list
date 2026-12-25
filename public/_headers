@@ -1,8 +1,8 @@
 # Origin-Trial lets AI assistants in Chrome use the tools in agent.js. It only works at this address, and runs out on 24 May 2027.
-# Every page then narrows connect-src to exactly the relays and shops it may contact, in a rule of its own. That list is too long for here:
+# Every page then narrows img-src and connect-src to exactly the relays and shops it may contact, in a rule of its own. Those lists are too long for here:
 # Cloudflare drops lines over 2,000 characters.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://cdn.shopify.com https://gdimg.gmarket.co.kr https://images.stockx.com https://img.bricklink.com https://item-shopping.c.yimg.jp https://ke.jumia.is https://m.media-amazon.com https://ma.jumia.is https://media.falabella.com https://multimedia.bbycastatic.ca https://ng.jumia.is https://pictures.abebooks.com https://pisces.bbystatic.com https://rvb-img.reverb.com https://static.mercdn.net https://u-mercari-images.mercdn.net https://www.kroger.com; connect-src 'self' https: wss:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types gift-list
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; connect-src 'self' https: wss:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types gift-list
   Cross-Origin-Opener-Policy: same-origin
   Origin-Trial: AgIfT2qM9P84OhXTEGt61Fd88gsJK4GYXsUQx4XzDxgeCGByt3ONPeoHNXbtSrmMjb6C0lAz8qSS3NLMeRkdtQ0AAABmeyJvcmlnaW4iOiJodHRwczovL2dpZnQtbGlzdC5ub3JhYS1jb25zdWx0aW5nLndvcmtlcnMuZGV2OjQ0MyIsImZlYXR1cmUiOiJXZWJNQ1AiLCJleHBpcnkiOjE4MTEyMDMyMDB9
   Referrer-Policy: no-referrer

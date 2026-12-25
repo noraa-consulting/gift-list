@@ -11,7 +11,7 @@ const rules = readFileSync('public/_headers', 'utf8').match(/Content-Security-Po
   .map(r => (r.startsWith('connect-src') ? `${r} ${HOME} ${HOME.replace('http', 'ws')}` : r)).join('; ')
 for (const f of readdirSync('public').filter(f => f.endsWith('.html'))) {
   const page = readFileSync(`public/${f}`, 'utf8'), ready = page.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${rules}">\n<meta name="referrer" content="no-referrer">\n<meta name="robots" content="noindex">`)
-  const own = ready.replace("content=\"connect-src 'self'", `$& ${HOME} ${HOME.replace('http', 'ws')}`)
+  const own = ready.replace(/content="img-src [^"]*connect-src 'self'/, `$& ${HOME} ${HOME.replace('http', 'ws')}`)
   if (ready === page || own === ready) throw new Error(`${f} has changed. Update this script.`)
   writeFileSync(`${out}/${f}`, own)
 }
