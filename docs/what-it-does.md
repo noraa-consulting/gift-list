@@ -23,7 +23,7 @@ A gift list anyone can make and share with one link. No accounts, no ads, no aff
 - M3 Copy the link for friends and family, or show it as a QR code to print or save
 - M4 Copy your own link, email it to yourself, or print it as a QR code
 - M5 See the lists you've made or opened, on the start page
-- M6 Open a list by pasting its link, or from a saved file
+- M6 Open a list by pasting its link, scanning its QR code with a camera, or from a saved file
 
 **Changing a list (list maker)**
 - C1 Add a gift: optional shop link, name, price, how many, and "something similar is fine" or "this exact one"

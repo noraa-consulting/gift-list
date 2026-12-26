@@ -104,7 +104,7 @@ export default {
     await t.check('someone else sees who and until when', says(other, 'Kite', /Lena is holding this until \w+day/))
     await t.check('and can’t pick it', await row(other, 'Kite').getByRole('button').count() === 0)
     await t.check('but it still counts as needed', () => reads(other, '4 of 4 gifts still needed'))
-    await getIt(lena, 'Cups').click(); await inDialog(lena, 'One more').click(); await inDialog(lena, 'Hold it for 3 days').click(); await stop('Cups').waitFor(); await news(other)
+    await getIt(lena, 'Cups').click(); await inDialog(lena, 'One more').click(); await inDialog(lena, 'Hold it for 3 days').click(); await stop('Cups').waitFor(); await news(other); await row(other, 'Cups').getByText(/Lena is holding/).waitFor()
     await getIt(other, 'Cups').click(); await inDialog(other, 'One more').click()
     await t.check('others can only take the Cups she isn’t holding', await inDialog(other, 'One more').isDisabled()); await inDialog(other, 'Cancel').click()
     await stop('Cups').click(); await getIt(lena, 'Cups').waitFor(); await t.check('until she stops holding them', async () => (await list.gift('Cups')).free === 4)
