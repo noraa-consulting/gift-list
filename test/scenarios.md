@@ -65,6 +65,11 @@ Rules for all of them:
 - Steps: Copy the maker's own link and open it in a new browser. Add a gift there.
 - Expect: It opens ready to edit. The address bar changes to the friends link. The gift appears on the first device too. After a reload, the second device can still edit.
 
+**M4-3** · M3, M4, P1 · F · must · one browser
+- Start: The maker's page, with the browser's own printing replaced by a counter.
+- Steps: Show the QR code for friends and family, print a full page, and save both pictures: the one in the list's look and the plain one. Do the same with the maker's own link. Then print the page with nothing open.
+- Expect: Each code holds exactly the link it's named for, and the printed address is the same. Only its page prints, never the list. The plain picture is only black and white. The own link's page has the second address too, and says not to share it. Nothing is sent anywhere.
+
 **M4-2** · M4 · F · should · one browser
 - Start: Family list.
 - Steps: Read where "Email it to myself" leads, without opening a mail program.
@@ -443,8 +448,8 @@ Rules for all of them:
 |---|---|---|
 | M1 | browser, lookalike (name only) | M1-1, M1-2, U-2, U-3, U-8, W-1, W-3, W-4, W-9 |
 | M2 | a11y (every look) | M2-1, M2-2, U-2, U-7 |
-| M3 | replay (the link itself) | M3-1, M3-2 |
-| M4 | replay (the link itself) | M3-2, M4-1, M4-2, W-9 |
+| M3 | replay (the link itself), qr | M3-1, M3-2, M4-3 |
+| M4 | replay (the link itself), qr | M3-2, M4-1, M4-2, M4-3, W-9 |
 | M5 | browser (unsent mark only) | M5-1, C7-1, W-4, W-9 |
 | M6 | nohost (saved file) | M6-1 |
 | C1 | browser (name only), server | C1-1, C1-2, M4-1, R5-1, U-2, U-3, U-5, U-6, U-8, U-9, W-1, W-3, W-5, W-6, W-8, W-11 |

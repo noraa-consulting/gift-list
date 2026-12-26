@@ -314,9 +314,12 @@ const filePart = html`<section class="part" id="file"><div><h2>Keep a copy of th
 function saveFile(id, link, title) {
   const { copy, waiting, found } = keptHere(id)
   const file = new Blob([JSON.stringify({ type: 'gift-list', version: 1, link, ordered: copy.get(), loose: [...found.get(), ...waiting.get()] })], { type: 'application/json' })
+  download(file, title, 'giftlist')
+}
+function download(file, title, ending) {
   const a = document.createElement('a')
   a.href = URL.createObjectURL(file)
-  a.download = `${(title || 'Gift list').replace(/[^\p{L}\p{N} ]/gu, '').trim().slice(0, 60) || 'Gift list'}.giftlist`
+  a.download = `${(title || 'Gift list').replace(/[^\p{L}\p{N} -]/gu, '').trim().slice(0, 90) || 'Gift list'}.${ending}`
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
 }
@@ -584,13 +587,13 @@ async function listPage(info, turn) {
 
   const banner = html`<p class="banner" id="banner" role="status" hidden></p><p class="banner" id="doubt" role="alert" hidden>Something about this list doesn’t add up. Check with the person who made it before you buy anything.</p>`
   if (owner) {
-    put(app, html`${banner}<div class="maker-head"><div><h1 class="h" id="title" dir="auto"></h1><div class="ways"><button class="more" id="change-open" type="button" aria-expanded="false" aria-controls="change">Change the name, date or look</button><a class="more" href="#">Make another list</a></div></div><div class="share"><p>Anyone you send the link to can see your list.</p><button class="btn" id="copy-list" type="button">Copy link for friends and family</button>${linkBox('list-box', 'Link for friends and family')}</div></div>
+    put(app, html`${banner}<div class="maker-head"><div><h1 class="h" id="title" dir="auto"></h1><div class="ways"><button class="more" id="change-open" type="button" aria-expanded="false" aria-controls="change">Change the name, date or look</button><a class="more" href="#">Make another list</a></div></div><div class="share"><p>Anyone you send the link to can see your list.</p><div class="act"><button class="btn" id="copy-list" type="button">Copy link for friends and family</button><button class="btn quiet" id="qr-list" type="button">Show QR code</button></div>${linkBox('list-box', 'Link for friends and family')}</div></div>
       <div class="wrap">
         <section id="change" hidden><h2 class="form-title">Change the name, date or look</h2>${detailsForm(view.details, 'Save changes', true)}</section>
         <details class="panel ${memory.get(`saved:${id}`) ? '' : 'alertish'}" id="own-link" ${memory.get(`saved:${id}`) ? '' : new Safe('open')}><summary>Your own link: keep it safe</summary>
           <p>You’ll need this to change your list on another phone or computer, or if this browser forgets it. We can’t send it to you again. Don’t share it: anyone who has it can change your list.</p>
           ${!memory.lasts(`own:${id}`) && html`<p><strong>This browser won’t remember this list.</strong> Save your own link now, before you close or reload this page. Without it, you can’t change your list again.</p>`}
-          <div class="act"><button class="btn" id="copy-own" type="button">Copy my own link</button><a class="btn quiet" id="mail-own">Email it to myself</a></div>${linkBox('own-box', 'Your own link')}</details>
+          <div class="act"><button class="btn" id="copy-own" type="button">Copy my own link</button><a class="btn quiet" id="mail-own">Email it to myself</a><button class="btn quiet" id="qr-own" type="button">Print it as a QR code</button></div>${linkBox('own-box', 'Your own link')}</details>
       </div>
       <div class="wrap maker-main"><div><form class="form" id="gift-form"></form></div>
       <div class="maker-list"><label class="reveal"><input type="checkbox" role="switch" id="spoil"><span>Show who’s getting what (this spoils the surprise)</span></label>${arrangeBar(true)}<ul id="gifts"></ul></div></div>
@@ -602,6 +605,8 @@ async function listPage(info, turn) {
     $('#copy-own').onclick = async () => { if (await copyLink(ownUrl, 'Copied. Save it somewhere only you can see.', $('#own-box'))) savedOwn() }
     $('#mail-own').href = `mailto:?subject=${encodeURIComponent('My own gift list link (don’t share)')}&body=${encodeURIComponent(`Use this link to change my gift list:\n\n${ownUrl}\n\nDon’t forward this. Anyone who has it can change the list.\n\nIf that address ever stops working, this one opens it too:\n${COPY}${editLink(info.ownerKey)}`)}`
     $('#mail-own').onclick = savedOwn
+    $('#qr-list').onclick = () => showCode({ link: shareAt(themeOf(view.details)) + link, what: 'For friends and family', about: 'Anyone who scans this can see your list and say what they’re getting. You could put it on an invitation.', onPaper: 'Scan this to see the list, and say what you’re getting so no one else buys the same thing.' })
+    $('#qr-own').onclick = () => showCode({ link: ownUrl, what: 'Your own link. Don’t share it.', about: 'Scan this to change your list from another phone or computer. Keep it somewhere safe and don’t share it: anyone who scans it can change your list.', spare: COPY + editLink(info.ownerKey), kept: savedOwn })
     $('#spoil').checked = false
     $('#spoil').onchange = draw
     $('#delete').onclick = () => askToClose()
@@ -813,6 +818,26 @@ async function listPage(info, turn) {
   function ask({ title, text, yes, run, no }) {
     put(dialog, html`<form method="dialog"><h2 id="dialog-title">${title}</h2><p>${text}</p><div class="act"><button class="btn quiet" value="no">Cancel</button><button class="btn" value="yes">${yes}</button></div></form>`)
     openDialog(run, no)
+  }
+  // A link as a QR code in the list's own look, to print or save. While this is open, only its page prints (see style.css).
+  // `spare` is the second address.
+  async function showCode({ link, what, about, onPaper = about, spare, kept }) {
+    let code
+    try { code = await import('./qr.js') } catch (err) { console.warn(err); return say('Couldn’t show that. Check your internet connection and try again.', true) }
+    if (turn !== current || dialog.open) return
+    const d = view.details, theme = themeOf(d), title = d.title || 'Gift list'
+    put(dialog, html`<form method="dialog"><div class="paper-head">${header(spare ? { ...d, when: '', note: '' } : d)}</div>
+      <div class="card"><div class="card-top"><span class="card-gift">${drawing(wrapped(theme, 'present 46', 2))}</span><div><h2 id="dialog-title" dir="auto">${title}</h2><p>${what}</p></div></div><div class="code">${drawing(code.qrDrawing(link, code.codeColour(theme.style)))}</div></div>
+      <p class="about-code">${about}</p><div class="on-paper"><p>${onPaper}</p><p>Without a camera, type this address:</p><p class="address">${link}</p>${spare && html`<p>If that address ever stops working, use this one:</p><p class="address">${spare}</p>`}</div>
+      <div class="act"><button class="btn" type="button" data-print>Print a full page</button><button class="btn quiet" type="button" data-save="styled">Save as a picture</button><button class="btn quiet" type="button" data-save="plain">Save in black and white</button><button class="btn quiet" value="no">Close</button></div></form>`)
+    dialog.classList.add('for-print')
+    dialog.querySelector('[data-print]').onclick = () => { kept?.(); print() }
+    for (const b of dialog.querySelectorAll('[data-save]')) b.onclick = async () => {
+      const plain = b.dataset.save === 'plain', look = !plain && { style: theme.style, lines: [title, what], font: getComputedStyle($('#dialog-title')).fontFamily }
+      try { download(await code.qrPicture(link, look), `${title} - ${spare ? 'own link' : 'for friends and family'}${plain ? ' - plain' : ''}`, 'png'); kept?.(); say('Saved. Look in your downloads.') } catch (err) { console.warn(err); say('Couldn’t save the picture. You can print it instead.', true) }
+    }
+    const close = () => dialog.classList.remove('for-print')
+    openDialog(close, close)
   }
   function openDialog(run, no) {
     dialog.setAttribute('aria-labelledby', 'dialog-title')
