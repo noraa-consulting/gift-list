@@ -1,6 +1,7 @@
 // How a list looks. Everything about a theme is data in themes/, so adding one needs no code: see docs/themes.md.
 // A list stores its occasion (`look`) and its theme's name (`theme`). A device that doesn't know the theme shows the occasion's standard one.
-import { drawn, parcel } from './art.js'
+import { drawn } from './art.js'
+import { wrap } from './wrap.js'
 
 // Used for the start page, and if the themes can't be read.
 const plain = { id: 'general', name: 'Wrapped presents', occasion: 'general', layout: 'row', art: 'general', style: {} }
@@ -28,10 +29,10 @@ export function wear(t) {
   for (const name of [...document.body.style]) document.body.style.removeProperty(name)
   for (const [name, value] of Object.entries(t.style)) document.body.style.setProperty(`--${name}`, value)
 }
-export const headerArt = (t, years) => has(t) ? `<img class="art" src="${own(t, t.art.header)}" alt="">` : drawn[t.art].header(years)
+export const headerArt = (t, years) => has(t) ? `<img class="art" src="${own(t, t.art.header)}" alt="">` : drawn[t.art].header(years, (seed, tie) => wrapped(t, seed, tie))
 export const icon = t => has(t) ? `<img src="${own(t, t.art.icon)}" width="56" height="56" alt="">` : drawn[t.art].icon
 export const artLast = t => t.layout === 'side' || !!drawn[t.art]?.artLast
-export const papers = t => has(t) ? t.art.papers.length : 4
-export const wrapped = (t, paper, shape, tie) => has(t)
-  ? parcel({ paper: `<image href="${own(t, t.art.papers[paper])}" width="120" height="120" preserveAspectRatio="xMidYMid slice"/>`, bow: t.art.bow && `<image href="${own(t, t.art.bow)}" x="-32" y="-26" width="64" height="52"/>`, cross: t.art.cross }, shape, tie)
-  : parcel(t.art, shape, tie, paper)
+// A gift's drawing. The same seed always gives the same one. A theme's own papers and bow are used if it has them.
+export const wrapped = (t, seed, tie) => has(t)
+  ? wrap(t, seed, tie, t.art.papers.map(f => own(t, f)), t.art.bow && `<image href="${own(t, t.art.bow)}" x="-32" y="-26" width="64" height="52"/>`)
+  : wrap(t, seed, tie)

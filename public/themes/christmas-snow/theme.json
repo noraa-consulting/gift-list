@@ -32,6 +32,12 @@
     "btn-r": "10px",
     "head-btn": "#ffffff",
     "head-btn-ink": "#16264d",
+    "p1": "#2c4a8a",
+    "p2": "#b23a48",
+    "p3": "#dfe9ff",
+    "p4": "#1f4a4f",
+    "p5": "#f4f8ff",
+    "p6": "#f0c75e",
     "ribbon": "#f4f8ff",
     "band": "8"
   }
