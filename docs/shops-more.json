@@ -142,6 +142,7 @@
 {"id": "auchan", "name": "Auchan", "site": "auchan.fr", "rank": 7329},
 {"id": "gopro", "name": "GoPro", "site": "gopro.com", "rank": 7380},
 {"id": "cafepress", "name": "CafePress", "site": "cafepress.com", "rank": 7384},
+{"id": "roborock", "name": "Roborock", "site": "us.roborock.com", "rank": 7411},
 {"id": "bigbadtoystore", "name": "BigBadToyStore", "site": "bigbadtoystore.com", "rank": 7434},
 {"id": "anker", "name": "Anker", "site": "anker.com", "rank": 7445},
 {"id": "therange", "name": "The Range", "site": "therange.co.uk", "rank": 7474},
@@ -314,6 +315,7 @@
 {"id": "myer", "name": "Myer", "site": "myer.com.au", "rank": 16647},
 {"id": "wickes", "name": "Wickes", "site": "wickes.co.uk", "rank": 16660},
 {"id": "fravega", "name": "Frávega", "site": "fravega.com", "rank": 16803},
+{"id": "pokemoncenter", "name": "Pokémon Center", "site": "pokemoncenter.com", "rank": 16831},
 {"id": "castorama", "name": "Castorama", "site": "castorama.fr, castorama.pl", "rank": 16885},
 {"id": "newlook", "name": "New Look", "site": "newlook.com", "rank": 16887},
 {"id": "intermarche", "name": "Intermarché", "site": "intermarche.com", "rank": 16904},
@@ -461,7 +463,14 @@
 {"id": "nyandcompany", "name": "New York & Company", "site": "nyandcompany.com", "rank": 165227, "extra": true},
 {"id": "marinelayer", "name": "Marine Layer", "site": "marinelayer.com", "rank": 172040, "extra": true},
 {"id": "outdoorvoices", "name": "Outdoor Voices", "site": "outdoorvoices.com", "rank": 212614, "extra": true},
+{"id": "selkie", "name": "Selkie", "site": "selkiecollection.com", "rank": 225007, "extra": true},
 {"id": "burrow", "name": "Burrow", "site": "burrow.com", "rank": 268108, "extra": true},
 {"id": "southerntide", "name": "Southern Tide", "site": "southerntide.com", "rank": 272610, "extra": true},
-{"id": "tomtoc", "name": "tomtoc", "site": "tomtoc.com", "rank": 297942, "extra": true}
+{"id": "tomtoc", "name": "tomtoc", "site": "tomtoc.com", "rank": 297942, "extra": true},
+{"id": "jelliebend", "name": "Jelliebend", "site": "jelliebend.com", "rank": 559994, "extra": true},
+{"id": "moonsleep", "name": "MoonSleep", "site": "moonsleep.co", "rank": 606678, "extra": true},
+{"id": "supacore", "name": "Supacore", "site": "supacore.com", "rank": 720322, "extra": true},
+{"id": "trailcampro", "name": "TrailCam Pro", "site": "trailcampro.com", "rank": 1308606, "extra": true},
+{"id": "liionwholesale", "name": "Li-ion Wholesale", "site": "liionwholesale.com", "rank": 1766177, "extra": true},
+{"id": "m5shark", "name": "M5Shark", "site": "m5shark.com", "rank": 3400980, "extra": true}
 ]

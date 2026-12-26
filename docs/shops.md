@@ -267,6 +267,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Auchan | auchan.fr | 7,329 | yes | – | – |
 | GoPro | gopro.com | 7,380 | yes | – | – |
 | CafePress | cafepress.com | 7,384 | yes | – | – |
+| Roborock | us.roborock.com | 7,411 | yes | yes | yes |
 | BigBadToyStore | bigbadtoystore.com | 7,434 | yes | – | – |
 | Anker | anker.com | 7,445 | yes | – | – |
 | The Range | therange.co.uk | 7,474 | yes | – | – |
@@ -439,6 +440,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Myer | myer.com.au | 16,647 | yes | – | – |
 | Wickes | wickes.co.uk | 16,660 | yes | – | – |
 | Frávega | fravega.com | 16,803 | yes | – | – |
+| Pokémon Center | pokemoncenter.com | 16,831 | yes | – | – |
 | Castorama | castorama.fr, castorama.pl | 16,885 | yes | yes | yes |
 | New Look | newlook.com | 16,887 | yes | – | – |
 | Intermarché | intermarche.com | 16,904 | yes | – | – |
@@ -522,9 +524,9 @@ These are in the order of how popular each website is, not how much it sells, be
 
 Fitbit, Fujifilm and Raspberry Pi were left out because they send buyers to other shops, Veepee because only members can see its products, and Torrid because it turned us away and we found no product link to test with.
 
-# Less busy shops that give everything
+# Less busy shops that were easy to add
 
-These aren't among the busiest, but they let a web page ask for the name, picture and price, so they were easy to add.
+These aren't among the busiest, but they let a web page ask about a product.
 
 | Shop | Website | Place | Name | Picture | Price |
 |---|---|---|---|---|---|
@@ -595,6 +597,13 @@ These aren't among the busiest, but they let a web page ask for the name, pictur
 | New York & Company | nyandcompany.com | 165,227 | yes | yes | yes |
 | Marine Layer | marinelayer.com | 172,040 | yes | yes | yes |
 | Outdoor Voices | outdoorvoices.com | 212,614 | yes | yes | yes |
+| Selkie | selkiecollection.com | 225,007 | yes | yes | yes |
 | Burrow | burrow.com | 268,108 | yes | yes | yes |
 | Southern Tide | southerntide.com | 272,610 | yes | yes | yes |
 | tomtoc | tomtoc.com | 297,942 | yes | yes | yes |
+| Jelliebend | jelliebend.com | 559,994 | yes | yes | yes |
+| MoonSleep | moonsleep.co | 606,678 | yes | yes | yes |
+| Supacore | supacore.com | 720,322 | yes | yes | yes |
+| TrailCam Pro | trailcampro.com | 1,308,606 | yes | yes | yes |
+| Li-ion Wholesale | liionwholesale.com | 1,766,177 | yes | yes | yes |
+| M5Shark | m5shark.com | 3,400,980 | yes | yes | yes |
