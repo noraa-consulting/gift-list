@@ -1,5 +1,4 @@
 import { SORTS, arrange, pickOne, pricesOf, within } from './arrange.js'
-import { sprite } from './art.js'
 import { outage } from './away.js'
 import { MOST_CHOICES, SaveError, byId, createList, openList, without } from './store.js'
 import { linkReader, tidyLink } from './linkname.js'
@@ -7,7 +6,7 @@ import { pictureLoads } from './picture.js'
 import { hosting, memoryShelf, openShelf } from './pieces.js'
 import { editLink, listLink, openBox, readLink, toBytes, toText } from './secret.js'
 import { shops } from './shops.js'
-import { artLast, choices, headerArt, icon, occasionOf, occasions, papers, themeOf, wear, wrapped } from './themes.js'
+import { artLast, choices, headerArt, icon, occasionOf, occasions, themeOf, wear, wrapped } from './themes.js'
 import { generateSecretKey } from './vendor/sign.js'
 import { COPY, HOST, LOOK_EVERY, PATIENCE, RELAYS, onCopy, server } from './where.js'
 
@@ -27,9 +26,8 @@ const html = (parts, ...values) => new Safe(parts.reduce((out, p, i) => out + sh
 // The only way anything gets onto the page. Browsers that know this rule (see _headers) refuse every other way, even if a mistake slips in.
 const only = { createHTML: s => s, createScriptURL: s => { if (s !== 'sw.js') throw new Error('not our script'); return s } }, trusted = globalThis.trustedTypes?.createPolicy('gift-list', only) ?? only
 const put = (place, content) => { place.innerHTML = trusted.createHTML(show(content)) }
-const drawing = svg => new Safe(svg) // only for art.js and the icons below
+const drawing = svg => new Safe(svg) // only for art.js, wrap.js and the icons below
 const app = document.getElementById('app')
-put(document.getElementById('sprite'), drawing(sprite))
 const $ = selector => app.querySelector(selector)
 
 const tick = drawing('<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.6l3.3 3.3L13 4.8"/></svg>')
@@ -144,8 +142,7 @@ const choiceLine = i => html`<p class="choice">${i.exact ? iconExact : iconSimil
 const names = claims => html`${new Intl.ListFormat('en').formatToParts(claims.map((_, n) => String(n))).map(p => { const c = p.type === 'element' && claims[p.value]; return c ? html`<bdi>${c.name || 'Someone'}</bdi>${c.quantity > 1 && ` (${c.quantity})`}` : p.value })}`
 const chosen = c => c?.choice && html`<bdi>${c.choice.name}</bdi>`
 const getting = (claims, i) => claims.length ? html`${names(claims)} ${claims.length > 1 ? 'are' : 'is'} getting ${i.choices.length && claims.length === 1 && claims[0].choice ? chosen(claims[0]) : i.choices.length ? 'one' : 'this'}.` : ''
-const pick = (id, n) => (parseInt(id.replace(/\W/g, '').slice(0, 6), 36) || 0) % n // same paper for a gift every time
-const wrapping = (theme, i, tie) => drawing(wrapped(theme, pick(i.id, papers(theme)), pick([...i.id].reverse().join(''), 3), tie))
+const wrapping = (theme, i, tie) => drawing(wrapped(theme, i.id, tie)) // its id never changes, so neither does its drawing
 const wants = i => i.want ? html`<span class="want ${i.want > 0 ? 'most' : ''}">${i.want > 0 ? 'Really wanted' : 'Nice to have'}</span>` : ''
 const facts = i => i.choices.length ? html`<p class="facts"><b>Just one of these</b>${wants(i)}</p>` : html`<p class="facts">${i.price && html`<b>${i.price}${i.quantity > 1 ? ' each' : ''}</b>`}<span>Wants ${i.quantity}</span>${wants(i)}</p>`
 

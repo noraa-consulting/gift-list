@@ -58,6 +58,7 @@ export default {
     t.same('the one they picked isn’t suggested', [await suggested(), await inDialog(friend, 'Show me another').count()], ['Ball', 0])
     await inDialog(friend, 'I’m getting this').click(); await inDialog(friend, 'I’ll get it').click()
     await t.check('it can be picked from the box', async () => (await list.view()).every(i => i.claims.length === 1))
+    await t.check('and it says so', async () => (await status(friend).innerText()).startsWith('Saved.')) // or that message could cover the next one
     await button(friend, 'I’m not sure what to get').click(); await t.check('with nothing left, it says so', async () => (await status(friend).innerText()).includes('nothing left to pick'))
     await maker.getByLabel('Highest price').fill('10'); await fill(maker, { name: 'Drum', price: '$99' }); await submit(maker)
     await t.check('a gift added outside the range is not hidden', async () => (await order(maker)).includes('Drum') && await maker.getByLabel('Highest price').inputValue() === '')
