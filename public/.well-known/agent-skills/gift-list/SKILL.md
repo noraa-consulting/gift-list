@@ -62,6 +62,7 @@ Without WebMCP, use the page: fill in "What's the list for?", pick a look, press
 |---|---|
 | `read_gift_list` | The gifts, how many are still needed, and what this person is already getting |
 | `say_getting_gift` | Records that they're getting one. It buys nothing |
+| `hold_gift` | Holds one for 3 days, for when they mean to buy it but haven't yet |
 | `say_not_getting_gift` | Takes that back |
 
 Without WebMCP, open the link and use the "I'm getting this" button next to the gift.

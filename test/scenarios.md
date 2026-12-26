@@ -244,6 +244,21 @@ Rules for all of them:
 - Steps: The maker changes it to "Bicycle" at a very different price. The friend comes back later.
 - Expect: The friend is told the gift they picked has changed, and is asked to check it. Once they have, they aren't asked again.
 
+**F6-1** · F6, F2 · F · must · several browsers
+- Start: Second friend, and the maker's page.
+- Steps: One friend holds Kite as "Lena", then says she's got it. She holds 2 of the Cups, then stops holding them.
+- Expect: Lena sees until when. The other friend sees who's holding Kite and until when, and can't pick it, but it still counts as needed. Once she's got it, it's picked. The Cups she held can't be taken by others until she lets go. With "Show who's getting what" off, the maker's page never changes.
+
+**F6-2** · F6 · F · must · several browsers
+- Start: Second friend, with a hold on Kite that's about to end.
+- Steps: Wait until it ends, without doing anything.
+- Expect: The other friend can pick it, without reloading. The first is told their hold has ended. Once the other friend picks it, neither is told it's free.
+
+**F6-3** · F6, F4, C4 · R · must · several browsers
+- Start: Two friends hold Lamp at the same moment. Another friend, on a page from before holds, picks a gift that's on hold. The maker takes off a gift that's on hold.
+- Steps: Everyone looks again.
+- Expect: One hold counts, and the other friend is told someone got there first. Whoever is getting a gift comes before whoever holds it, and the holder is told not to buy it. The holder of the gift that's gone is told too.
+
 ## When things go wrong
 
 **R1-1** · R1 · R · should · one browser
@@ -442,6 +457,7 @@ Rules for all of them:
 | F3 | server, replay | F3-1, U-1, U-3, W-2, W-7, W-10 |
 | F4 | server, replay, browser (picked offline) | F4-1, F4-2, U-3 |
 | F5 | none | F5-1 |
+| F6 | replay, agent, a11y (how it looks) | F6-1, F6-2, F6-3 |
 | R1 | browser, server | R1-1, R4-2, W-5, W-8, W-11 |
 | R2 | browser, server | none needed |
 | R3 | browser, server | none needed |

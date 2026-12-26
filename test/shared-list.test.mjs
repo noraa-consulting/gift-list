@@ -49,4 +49,15 @@ for (const name of readdirSync(dir)) {
     assert.ok(readSeal(seal, seal.pubkey)); assert.ok(old.record.readSegment({ seal, entries: covered }, seal.pubkey), STOP)
     assert.deepEqual(covered.map((await old.secret.openBox(await old.secret.readLink(link))).uncover), events(), STOP)
   }))
+  // A hold is new since then. An older page has to show something true, and must never show the gift as taken once the hold has ended.
+  test(`a page from ${name} shows a gift on hold as still available, and a pick made there counts`, () => hosting(now.rules, [], async () => {
+    const newKey = now['vendor/sign'].generateSecretKey, info = await now.secret.readLink(now.secret.editLink(newKey())), link = now.secret.listLink(info), mine = await now.store.openList(info), ann = newKey(), ben = newKey()
+    await mine.saveDetails({ title: 'Today' }); await mine.saveItem({ id: 'kite', name: 'Kite', quantity: 1 })
+    await (await open(now, link, ann)).hold({ itemId: 'kite', name: 'Ann' })
+    const there = await (await open(old, link, ben)).load(), here = await (await open(now, link, ben)).load()
+    assert.deepEqual([there.items[0].remaining, there.items[0].claims], [1, []], STOP); assert.deepEqual([here.items[0].remaining, here.items[0].free, here.items[0].holds[0].name], [1, 0, 'Ann'])
+    await (await open(old, link, ben)).claim({ itemId: 'kite', name: 'Ben' })
+    const [kite] = (await (await open(now, link, ann)).load()).items
+    assert.deepEqual([kite.claims[0].name, kite.claims[0].secured, kite.holds[0].mine, kite.holds[0].secured], ['Ben', 1, true, 0])
+  }))
 }

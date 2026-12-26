@@ -149,6 +149,9 @@ const facts = i => i.choices.length ? html`<p class="facts"><b>Just one of these
 const withoutCookies = picture => anonymous(picture) && new Safe('crossorigin="anonymous"')
 // What matters to someone who's about to buy a gift. It's kept on their device when they pick it, to notice changes later.
 // For a gift that is one of several things, it's about the one they picked.
+const until = h => new Intl.DateTimeFormat('en', { weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(h.until * 1000)
+// Others who mean to buy it, but haven't yet
+const holding = (holds, i) => holds.map(h => html`<bdi>${h.name || 'Someone'}</bdi> is holding ${i.quantity > 1 ? h.secured : 'this'} until ${until(h)}. `)
 const picked = i => { const c = i.claims.find(c => c.mine)?.choice ?? i; return { name: c.name, url: c.url, price: c.price, exact: i.exact, choice: c.id === i.id ? 'gone' : c.id } }
 function whatChanged(was, i) {
   if (!was) return ''
@@ -163,17 +166,18 @@ const giftArt = (theme, i, tie, photo) => photo ? html`<img class="photo" src="$
 
 function giftRow(theme, i, { owner = false, spoil = false, kept = [], picks = {}, photo }) {
   const mine = i.claims.find(c => c.mine), others = i.claims.filter(c => !c.mine)
-  const taken = i.quantity - i.remaining, seeClaims = !owner || spoil
+  const taken = i.quantity - i.remaining, seeClaims = !owner || spoil, myHold = i.holds.find(h => h.mine), held = i.holds.filter(h => !h.mine)
   const beaten = mine && !i.removed && mine.secured < mine.quantity && !kept.includes(mine.id)
-  const tie = !seeClaims || beaten ? 0 : mine || !i.remaining ? 2 : taken ? 1 : 0
+  const tie = !seeClaims || beaten ? 0 : mine || !i.remaining ? 2 : taken || i.holds.some(h => h.secured) ? 1 : 0
   const changed = mine && !beaten && !i.removed && whatChanged(picks[i.id], i)
   const still = i.quantity > 1 && i.remaining ? html`<strong>${i.remaining} of ${i.quantity} still needed.</strong>` : ''
   let state = ''
   if (i.removed) state = html`<strong>This was taken off the list</strong> after you said you’d get it. Check with them before you buy it.`
+  else if (myHold) state = myHold.secured ? html`<strong>You’re holding ${i.choices.length ? chosen(myHold) || 'one' : i.quantity > 1 ? myHold.secured : 'this'} until ${until(myHold)}.</strong> After that, anyone can get it. ${getting(others, i)} ${holding(held, i)}` : html`<strong>Someone else got to this first,</strong> so please don’t buy it. ${getting(others, i)} ${holding(held, i)}`
   else if (beaten) state = getting(others, i)
   else if (mine) state = html`<strong>You’re getting ${i.choices.length ? chosen(mine) || 'one' : mine.quantity > 1 ? mine.quantity : 'this'}.</strong> ${others.length ? html`So ${others.length > 1 ? 'are' : 'is'} ${names(others)}.` : ''} ${still}`
   else if (!i.remaining) state = html`<strong>${getting(others, i)}</strong>`
-  else state = others.length || still ? html`${getting(others, i)} ${still}` : owner ? 'No one is getting this yet.' : ''
+  else state = others.length || held.length || still || i.ended ? html`${i.ended && i.free > 0 && html`<strong>Your hold has ended,</strong> so anyone can get this now. `}${getting(others, i)} ${holding(held, i)}${still}` : owner ? 'No one is getting this yet.' : ''
   const linked = p => isWebLink(p.url) ? html`<a href="${p.url}" target="_blank" rel="noopener noreferrer">${p.name}</a>` : p.name
   const name = i.choices.length ? i.title : linked(i)
   const choices = i.choices.length > 0 && html`<ul class="choices">${i.choices.map(c => html`<li>${photo(c) && html`<img src="${photo(c)}" ${withoutCookies(photo(c))} alt="">`}<span dir="auto">${linked(c)}</span>${c.price && html`<b>${c.price}</b>`}</li>`)}</ul>`
@@ -183,9 +187,10 @@ function giftRow(theme, i, { owner = false, spoil = false, kept = [], picks = {}
   else if (beaten) act = html`<div class="beaten"><p>${iconAlert}<span>${mine.secured ? `Only ${mine.secured} more ${mine.secured > 1 ? 'were' : 'was'} needed, and you picked ${mine.quantity}.` : 'Someone else got to this first.'} Are you still getting it?</span></p><div class="act"><button class="btn" data-act="drop" data-id="${i.id}" aria-label="No, I’m not getting ${i.title}">No, I’m not</button><button class="btn quiet" data-act="keep" data-id="${mine.id}" data-gift="${i.id}" aria-label="Yes, I still am getting ${i.title}">Yes, I still am</button></div></div>`
   else if (changed) act = html`<div class="beaten"><p>${iconAlert}<span>This was changed after you picked it.${changed} Please check it before you buy it.</span></p><div class="act"><button class="btn" data-act="checked" data-id="${i.id}" aria-label="OK, I’m still getting it: ${i.title}">OK, I’m still getting it</button><button class="btn quiet" data-act="drop" data-id="${i.id}" aria-label="I’m not getting this: ${i.title}">I’m not getting this</button></div></div>`
   else if (mine) act = html`<div class="act"><button class="btn quiet" data-act="drop" data-id="${i.id}" aria-label="${i.removed ? 'OK, I won’t get it' : 'I’m not getting this'}: ${i.title}">${i.removed ? 'OK, I won’t get it' : 'I’m not getting this'}</button></div>`
-  else if (i.remaining) act = html`<div class="act"><button class="btn" data-act="get" data-id="${i.id}" aria-label="I’m getting this: ${i.title}">I’m getting this</button></div>`
+  else if (myHold) act = html`<div class="act">${myHold.secured > 0 && !i.removed && html`<button class="btn" data-act="bought" data-id="${i.id}" aria-label="I’ve got it: ${i.title}">I’ve got it</button>`}<button class="btn quiet" data-act="drop" data-id="${i.id}" aria-label="${i.removed || !myHold.secured ? 'OK, I won’t get it' : 'Stop holding this'}: ${i.title}">${i.removed || !myHold.secured ? 'OK, I won’t get it' : 'Stop holding this'}</button></div>`
+  else if (i.free) act = html`<div class="act"><button class="btn" data-act="get" data-id="${i.id}" aria-label="I’m getting this: ${i.title}">I’m getting this</button></div>`
 
-  return html`<li data-gift="${i.id}" class="item ${mine && !beaten ? 'is-mine' : ''}"><div class="stage">${giftArt(theme, i, tie, i.choices.length ? '' : photo(i))}${tie > 1 && html`<span class="badge">${tick}</span>`}</div>
+  return html`<li data-gift="${i.id}" class="item ${(mine && !beaten) || myHold?.secured ? 'is-mine' : ''}"><div class="stage">${giftArt(theme, i, tie, i.choices.length ? '' : photo(i))}${tie > 1 && html`<span class="badge">${tick}</span>`}</div>
     <div class="info"><h3 class="name" dir="auto">${name}</h3>${facts(i)}${choices}${choiceLine(i)}${seeClaims && html`${i.quantity > 1 && !beaten && !i.removed && html`<div class="pips" aria-hidden="true">${Array.from({ length: i.quantity }, (_, n) => html`<span class="pip ${n < taken ? 'on' : ''}">${n < taken ? tick : ''}</span>`)}</div>`}${state && html`<p class="state">${state}</p>`}`}${i.waiting && html`<p class="unsent">${owner || i.removed ? 'Not sent yet.' : mine ? 'Not sent yet, so someone else could still pick it first.' : 'Not sent yet, so others still see that you’re getting it.'}</p>`}</div>${act}</li>`
 }
 
@@ -370,7 +375,7 @@ setInterval(async () => {
   try { ok = (await fetch(`${server}/api/numbers`, { signal: AbortSignal.timeout(8000) })).status < 500 } catch { /* gone */ }
   gone.seen(ok)
 }, LOOK_EVERY)
-const lost = i => i.claims.some(c => c.mine && c.secured < c.quantity)
+const lost = i => i.claims.some(c => c.mine && c.secured < c.quantity) || i.holds.some(h => h.mine && !h.secured)
 let openId = null, sending = false, again = false, retry
 // The open list sends its own changes. This sends the ones for every other list on this device.
 async function sendOthers() {
@@ -385,7 +390,7 @@ async function sendOthers() {
         const me = memory.get(`me:${id}`)
         const list = await openList(await readLink(l.link), { guestKey: me && toBytes(me), others: visitors((await helping).pieces), ...keptHere(id) })
         const was = new Set(mine.map(e => e.id)), now = await list.load()
-        if (now.state === 'deleted' || now.replaced || now.refused || now.items.some(i => lost(i) && i.claims.some(c => c.mine && was.has(c.id)))) remember(id, { check: true })
+        if (now.state === 'deleted' || now.replaced || now.refused || now.items.some(i => lost(i) && [...i.claims, ...i.holds].some(c => c.mine && was.has(c.id)))) remember(id, { check: true })
       } catch (err) { console.warn(err) }
     }
   } finally { sending = false }
@@ -458,7 +463,7 @@ async function listPage(info, turn) {
       redraw($('#header'), header(d))
       const open = view.items.filter(i => i.remaining && !i.removed).length, all = view.items.filter(i => !i.removed).length
       $('#count').textContent = !all ? 'Nothing on this list yet' : open ? all === 1 ? '1 gift still needed' : `${open} of ${all} gifts still needed` : 'Every gift has been picked'
-      $('#hint').hidden = !open
+      $('#hint').hidden = !view.items.some(i => i.free && !i.removed)
     }
     drawGifts()
   }
@@ -493,7 +498,7 @@ async function listPage(info, turn) {
     const changed = !owner && view.items.find(i => { const w = was.items.find(w => w.id === i.id); return w && !i.removed && i.claims.some(c => c.mine) && whatChanged(before[i.id], i) && JSON.stringify(picked(w)) !== JSON.stringify(picked(i)) })
     bad = !!(view.refused || beaten || view.replaced)
     if (view.refused) say('This list is full, so some of your changes couldn’t be saved.', true)
-    else if (beaten) say(beaten.claims.find(c => c.mine).secured ? `Fewer of ${quote(beaten.title)} were needed than you picked. Please check it.` : `Someone else got to ${quote(beaten.title)} before your choice was sent.`, true)
+    else if (beaten) say(beaten.claims.find(c => c.mine)?.secured ? `Fewer of ${quote(beaten.title)} were needed than you picked. Please check it.` : `Someone else got to ${quote(beaten.title)} before your choice was sent.`, true)
     else if (changed) { bad = true; say(`${quote(changed.title)} was changed after you picked it. Check it before you buy it.`, true) }
     else if (view.replaced) say('One of your changes wasn’t used, because a newer one was made on another phone or computer.', true)
     else if (was.waiting && !view.waiting) say('Your changes have been sent.')
@@ -554,7 +559,7 @@ async function listPage(info, turn) {
       showChange(false)
     }, view.details)
   } else {
-    put(app, html`${banner}<div id="header"></div><div class="wrap"><div class="intro"><h2 class="count" id="count"></h2><p class="hint" id="hint">Tap “I’m getting this” so no one else buys the same thing.</p></div>
+    put(app, html`${banner}<div id="header"></div><div class="wrap"><div class="intro"><h2 class="count" id="count"></h2><p class="hint" id="hint">Tap “I’m getting this” so no one else buys the same thing. Not bought it yet? You can hold it for 3 days.</p></div>
       ${arrangeBar(false)}<ul class="gifts" id="gifts"></ul><p class="own-hint">Is this your list? Open it with your own link instead, so the surprise isn’t spoiled.</p>
       <section class="part"><div><h2>Want a list of your own?</h2><p>It’s free, and nobody needs to sign up.</p></div><a class="btn quiet" href="#">Make your own list</a></section>${filePart}</div>${foot()}${status}<dialog class="dialog"></dialog>`)
   }
@@ -751,7 +756,7 @@ async function listPage(info, turn) {
   function openDialog(run, no) {
     dialog.setAttribute('aria-labelledby', 'dialog-title')
     dialog.returnValue = ''
-    dialog.onclose = () => { if (dialog.returnValue === 'yes') run(); else no?.() }
+    dialog.onclose = () => { const said = dialog.returnValue; if (said === 'yes' || said === 'hold') run(said); else no?.() }
     dialog.showModal()
   }
   // `run` gets a promise of whether it worked. The start page opens a moment later, so whoever asked hears back first.
@@ -776,7 +781,7 @@ async function listPage(info, turn) {
     if (another) another.onclick = () => { i = pickOne(open(), i.id) ?? i; show() }
     openDialog(() => {
       const now = find(i.id) // it may have been taken or changed while the box was open
-      if (now?.remaining && !now.removed) askToGet(now)
+      if (now?.free && !now.removed) askToGet(now)
       else say('Someone else got to this first.', true)
     })
   }
@@ -784,20 +789,22 @@ async function listPage(info, turn) {
     let many = 1
     put(dialog, html`<form method="dialog"><div class="dialog-top"><div class="stage">${giftArt(themeOf(view.details), i, 1, i.choices.length ? '' : photo(i))}</div><div><h2 id="dialog-title" dir="auto">${i.choices.length ? 'Which one are you getting?' : i.name}</h2>${facts(i)}${choiceLine(i)}</div></div>
       ${i.choices.length > 0 && html`<fieldset class="pick"><legend>Pick one</legend>${i.choices.map(c => html`<label><input type="radio" name="choice" value="${c.id}" required><span dir="auto">${c.name}</span>${c.price && html`<b>${c.price}</b>`}</label>`)}</fieldset>`}
-      ${i.remaining > 1 && html`<div class="field"><span>How many are you getting?</span><div class="stepper"><button type="button" aria-label="One fewer">−</button><output aria-label="How many" tabindex="-1">1</output><button type="button" aria-label="One more">+</button></div></div>`}
+      ${i.free > 1 && html`<div class="field"><span>How many are you getting?</span><div class="stepper"><button type="button" aria-label="One fewer">−</button><output aria-label="How many" tabindex="-1">1</output><button type="button" aria-label="One more">+</button></div></div>`}
       <label class="field">Your name (optional)<input name="who" dir="auto" maxlength="60" autocomplete="given-name" value="${memory.get('name', '')}"><small>Shown to others who have the link, so they know who’s getting it.</small></label>
       ${!memory.lasts(`me:${id}`) && html`<p><strong>This browser won’t remember what you pick.</strong> If you close or reload this page, you won’t be able to change your mind here.</p>`}
-      <div class="act"><button class="btn" value="yes">I’ll get it</button><button class="btn quiet" value="no" formnovalidate>Cancel</button></div></form>`)
+      <p>Not bought it yet? Hold it for 3 days, so no one else gets it while you shop. After that, anyone can get it again.</p>
+      <div class="act"><button class="btn" value="yes">I’ll get it</button><button class="btn quiet" value="hold">Hold it for 3 days</button><button class="btn quiet" value="no" formnovalidate>Cancel</button></div></form>`)
     const step = dialog.querySelector('.stepper')
     if (step) {
       const [less, out, more] = step.children
-      const set = n => { many = n; out.value = n; const on = document.activeElement; less.disabled = n <= 1; more.disabled = n >= i.remaining; if (on.matches(':disabled')) out.focus() } // a button that's switched off would lose the keyboard
+      const set = n => { many = n; out.value = n; const on = document.activeElement; less.disabled = n <= 1; more.disabled = n >= i.free; if (on.matches(':disabled')) out.focus() } // a button that's switched off would lose the keyboard
       less.onclick = () => set(many - 1); more.onclick = () => set(many + 1); set(1)
     }
-    openDialog(() => {
+    openDialog(said => {
       const name = dialog.querySelector('[name=who]').value.trim()
       memory.set('name', name)
-      claim(i, many, name, dialog.querySelector('[name=choice]:checked')?.value)
+      const save = said === 'hold' ? hold : claim
+      save(i, many, name, dialog.querySelector('[name=choice]:checked')?.value)
     })
   }
   const claim = (i, quantity, name, choice) => act(`get ${i.id} ${quantity} ${name}`, async () => {
@@ -807,6 +814,10 @@ async function listPage(info, turn) {
     const mine = find(i.id)?.claims.find(c => c.mine)
     if (!mine?.secured) return 'Someone else got to this first.'
     return mine.secured === mine.quantity ? 'Saved. You’re getting this.' : `Only ${mine.secured} more ${mine.secured > 1 ? 'were' : 'was'} needed, and you picked ${mine.quantity}.`
+  })
+  const hold = (i, quantity, name, choice) => act(`hold ${i.id} ${quantity} ${name}`, () => list.hold({ itemId: i.id, quantity, name, choice }), () => {
+    const mine = find(i.id)?.holds.find(h => h.mine)
+    return mine?.secured ? `Saved. ${mine.secured < mine.quantity ? `Only ${mine.secured} more ${mine.secured > 1 ? 'were' : 'was'} left to hold. ` : ''}You’re holding this until ${until(mine)}.` : 'Someone else got to this first.'
   })
   const drop = i => act(`drop ${i.id}`, async () => { await list.withdraw(i.id); notePick(i, false) }, i.removed ? 'Done.' : 'Done. Someone else can get it now.')
   const askToRemove = (i, then = {}) => ask({ title: 'Take this off your list?', text: `${quote(i.title)} will disappear from your list. If someone has already said they’ll get it, they’ll be told.`, yes: 'Take it off', run: () => { const done = act(`remove ${i.id}`, async () => { await list.removeItem(i); if (editing === i.id) giftForm() }, 'Taken off your list.'); then.run?.(done) }, no: then.no })
@@ -819,6 +830,7 @@ async function listPage(info, turn) {
     else if (b.dataset.act === 'keep') { memory.set('kept', [...memory.get('kept', []), b.dataset.id].slice(-200)); draw() }
     else if (!i) return
     else if (b.dataset.act === 'get') askToGet(i)
+    else if (b.dataset.act === 'bought') { const h = i.holds.find(h => h.mine); if (h) claim(i, h.secured, h.name, i.choices.length ? h.choice?.id : undefined) }
     else if (b.dataset.act === 'drop') drop(i)
     else if (b.dataset.act === 'edit') giftForm(i)
     else if (b.dataset.act === 'remove') askToRemove(i)
@@ -844,7 +856,7 @@ async function listPage(info, turn) {
     saveDetails: change => same(() => act(`details ${JSON.stringify(change)}`, async () => { await refresh(); await list.saveDetails({ ...view.details, ...change }) }, 'Saved.')),
     removeGift: i => same(() => personDecides(then => askToRemove(i, then), `Kept ${quote(i.title)}.`)),
     closeList: () => same(() => personDecides(askToClose, 'The person decided to keep the list open.')),
-    claim: (i, many, name, choice) => same(() => claim(i, many, name, choice)), withdraw: i => same(() => drop(i)),
+    claim: (i, many, name, choice) => same(() => claim(i, many, name, choice)), hold: (i, many, name, choice) => same(() => hold(i, many, name, choice)), withdraw: i => same(() => drop(i)),
   })
   before = looksLike()
   draw()

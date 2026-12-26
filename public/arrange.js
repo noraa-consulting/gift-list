@@ -42,13 +42,13 @@ export const SORTS = [
 export const within = (i, from, to) => (from === null && to === null) || pricesOf(i).some(n => (from === null || n >= from) && (to === null || n <= to))
 
 export function arrange(items, { sort = 'wanted', from = null, to = null } = {}) {
-  const compare = SORTS.find(s => s[0] === sort)?.[2], shown = items.filter(i => within(i, from, to) || i.claims.some(c => c.mine)) // what they picked always shows, with anything it has to tell them
+  const compare = SORTS.find(s => s[0] === sort)?.[2], shown = items.filter(i => within(i, from, to) || [...i.claims, ...i.holds].some(c => c.mine)) // what they picked or hold always shows, with anything it has to tell them
   return compare ? shown.sort(compare) : shown
 }
 
 // One that this person could still get, and not the one picked last time if there's another. `random` is for tests.
 export function pickOne(items, last = null, random = Math.random) {
-  const open = items.filter(i => i.remaining && !i.removed && !i.claims.some(c => c.mine))
+  const open = items.filter(i => i.free && !i.removed && ![...i.claims, ...i.holds].some(c => c.mine))
   const others = open.filter(i => i.id !== last), from = others.length ? others : open
   return from[Math.floor(random() * from.length)] ?? null
 }

@@ -3,7 +3,7 @@
 //   openList(link, { guestKey, server, copy, waiting, found, receipts, others }) -> list
 //   list.load() -> { state: 'ok' | 'offline' | 'missing' | 'deleted', details, items, waiting, ... }
 //   list.saveDetails / saveItem / removeItem / deleteList   (owner)
-//   list.claim / withdraw                                    (friends and family)
+//   list.claim / hold / withdraw                                    (friends and family)
 import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent } from './vendor/sign.js'
 import { CLAIM, ITEM, LIST, MAX_BATCH, MAX_CHANGES, accessOf, isDelete, isNewer, keyOf, listIdFor, newestOf, wellFormed } from './rules.js'
 import { sha } from './record.js'
@@ -231,7 +231,10 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
 
     // `choice` says which one, for a gift that is one of several things.
     claim: async ({ itemId, quantity = 1, name = '', choice }) => publish(CLAIM, await box.hideId(itemId), { itemId, quantity, name, ...(choice && { choice }) }, asGuest()),
-    // Signed with the same key as the claim, so nobody else can undo it.
+    // Meaning to buy it, but not yet: kept for them until `until`. The quantity is 0 because nobody is getting it so far. That's also
+    // how pages from before holds read it, so there the gift is simply still available, and never looks taken after the hold has ended.
+    hold: async ({ itemId, quantity = 1, name = '', choice, until = Math.floor(Date.now() / 1000) + HOLD }) => publish(CLAIM, await box.hideId(itemId), { itemId, quantity: 0, name, hold: quantity, until, ...(choice && { choice }) }, asGuest()),
+    // Signed with the same key as the claim or hold, so nobody else can undo it.
     withdraw: async itemId => publish(CLAIM, await box.hideId(itemId), { itemId, quantity: 0 }, asGuest()),
   }
 }
@@ -239,6 +242,7 @@ export async function openList(info, { guestKey, server = '', copy = { get: () =
 const enc = new TextEncoder()
 const MOST = 4300 // bytes of one gift that still fit in an entry once scrambled (MAX_CONTENT in rules.js)
 export const MOST_CHOICES = 6
+export const HOLD = 3 * 24 * 60 * 60 // seconds a gift is kept for someone who hasn't bought it yet
 const validQuantity = n => Number.isInteger(n) && n >= 1 && n <= 99
 const text = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : ''
 
@@ -255,9 +259,10 @@ function choicesOf(c) {
 
 // Turns the server's ordered entries into what people see. First come, first served.
 // `unsent` has the ids of entries that are only on this device so far.
-export function replay(entries, me = null, unsent = new Set()) {
+export function replay(entries, me = null, unsent = new Set(), now = Date.now() / 1000) {
   const of = kind => entries.filter(x => x.e.kind === kind)
   const claims = of(CLAIM).filter(x => validQuantity(x.content.quantity)) // 0 = changed their mind
+  const held = of(CLAIM).filter(x => x.content.quantity === 0 && validQuantity(x.content.hold) && Number.isFinite(x.content.until)).map(x => ({ ...x, until: Math.min(x.content.until, x.e.created_at + HOLD) })) // nobody can hold one for longer
   const d = of(LIST).at(-1)?.content ?? {}
   const details = { title: text(d.title, 80), when: text(d.when, 80), note: text(d.note, 300), look: text(d.look, 20), theme: text(d.theme, 40), years: Number.isInteger(d.years) ? d.years : null }
 
@@ -273,13 +278,22 @@ export function replay(entries, me = null, unsent = new Set()) {
       remaining -= secured
       return { id: ce.id, name: text(content.name, 60), quantity: content.quantity, secured, mine: ce.pubkey === me, choice: all.find(o => o.id === (content.choice ?? 'first')) ?? null } // secured < quantity: someone got there first
     })
+    // Whoever is getting it comes before anyone who only means to. `remaining` counts what nobody is getting yet, `free` what this person could still take.
+    let left = remaining, free = remaining
+    const forThis = held.filter(x => x.content.itemId === id)
+    const holds = forThis.filter(x => x.until > now).map(({ e: he, content, until }) => {
+      const secured = Math.min(content.hold, left), mine = he.pubkey === me
+      left -= secured
+      if (!mine) free -= secured
+      return { id: he.id, name: text(content.name, 60), quantity: content.hold, secured, mine, until, choice: all.find(o => o.id === (content.choice ?? 'first')) ?? null }
+    }).filter(h => h.secured || h.mine)
     return {
       id, ...product(c), first: all[0].id, choices, title: choices.length ? either.format(choices.map(o => o.name)) : text(c.name, 200), quantity, exact: c.exact === true, want: [1, -1].includes(c.want) ? c.want : 0,
-      removed: c.removed === true, added: Number.isFinite(c.added) ? c.added : e.created_at, remaining, claims: itemClaims, waiting: unsure.has(id),
+      removed: c.removed === true, added: Number.isFinite(c.added) ? c.added : e.created_at, remaining, claims: itemClaims, holds, free, ended: forThis.some(x => x.e.pubkey === me && x.until <= now), waiting: unsure.has(id),
     }
   })
-    // A gift taken off the list stays visible to anyone who already said they'd get it.
-    .filter(i => !i.removed || i.claims.some(c => c.mine))
+    // A gift taken off the list stays visible to anyone who already said they'd get it, or is holding it.
+    .filter(i => !i.removed || [...i.claims, ...i.holds].some(c => c.mine))
     // Most wanted first (`want` is 1, 0 or -1), then newest first.
     .sort((a, b) => b.want - a.want || b.added - a.added || (a.id < b.id ? -1 : 1))
   return { details, items }

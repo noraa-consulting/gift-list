@@ -1,5 +1,5 @@
-// Using a list: F1 to F5
-import { button, changeIt, dialog, dropIt, fill, getIt, heard, inDialog, news, paste, pick, reads, row, saveGift, savesFrom, status, submit, text } from './helpers.mjs'
+// Using a list: F1 to F6
+import { button, changeIt, dialog, dropIt, fill, getIt, heard, inDialog, news, paste, pause, pick, reads, row, saveGift, savesFrom, status, submit, text } from './helpers.mjs'
 
 const theirName = p => dialog(p).getByLabel('Your name (optional)')
 const confirm = p => inDialog(p, 'I’ll get it').click()
@@ -93,5 +93,50 @@ export default {
     if (!await t.check('the friend is told the gift they picked has changed, and asked to check it', async () => /chang.*check|check.*chang/is.test(await text(row(friend, 'Bicycle'))), { within: 1500 })) return // nothing to answer yet
     await row(friend, 'Bicycle').getByRole('button', { name: /still|ok|checked|yes/i }).first().click(); await friend.reload(); await row(friend, 'Bicycle').waitFor()
     await t.check('once they have, they aren’t asked again', !/chang/i.test(await text(row(friend, 'Bicycle'))))
+  },
+
+  async 'F6-1'(t) {
+    const { list, maker, friend: lena } = await t.family(), other = await t.visit(list.friends), stop = gift => button(lena, `Stop holding this: ${gift}`)
+    await getIt(other, 'Kite').waitFor() // open, so it hears the news
+    const page = () => maker.locator('#gifts').evaluate(e => e.innerHTML), before = await page()
+    await getIt(lena, 'Kite').click(); await theirName(lena).fill('Lena'); await inDialog(lena, 'Hold it for 3 days').click(); await stop('Kite').waitFor(); await news(other)
+    await t.check('Lena sees until when', says(lena, 'Kite', /You’re holding this until \w+day/))
+    await t.check('someone else sees who and until when', says(other, 'Kite', /Lena is holding this until \w+day/))
+    await t.check('and can’t pick it', await row(other, 'Kite').getByRole('button').count() === 0)
+    await t.check('but it still counts as needed', () => reads(other, '4 of 4 gifts still needed'))
+    await getIt(lena, 'Cups').click(); await inDialog(lena, 'One more').click(); await inDialog(lena, 'Hold it for 3 days').click(); await stop('Cups').waitFor(); await news(other)
+    await getIt(other, 'Cups').click(); await inDialog(other, 'One more').click()
+    await t.check('others can only take the Cups she isn’t holding', await inDialog(other, 'One more').isDisabled()); await inDialog(other, 'Cancel').click()
+    await stop('Cups').click(); await getIt(lena, 'Cups').waitFor(); await t.check('until she stops holding them', async () => (await list.gift('Cups')).free === 4)
+    await news(maker); t.same('the maker’s page never changes', await page(), before)
+    await button(lena, 'I’ve got it: Kite').click(); await dropIt(lena, 'Kite').waitFor(); await news(other)
+    await t.check('once she’s got it, it’s picked', says(other, 'Kite', /Lena is getting this/))
+    await maker.getByRole('switch', { name: 'Show who’s getting what' }).check(); await news(maker); await t.check('the maker can choose to see it', says(maker, 'Kite', /Lena is getting this/))
+  },
+
+  async 'F6-2'(t) {
+    const { list, friend } = await t.family({ maker: false }), other = await t.visit(list.friends), kite = await list.gift('Kite')
+    await getIt(other, 'Kite').waitFor() // open, so it hears the news
+    // The friend's own hold, but one that ends in a few seconds
+    await friend.evaluate(async itemId => { const { openList } = await import('/store.js'), { readLink, toBytes } = await import('/secret.js'), info = await readLink(location.hash.slice(1)); const me = JSON.parse(localStorage.getItem(`gift:me:${info.listId}`) ?? 'null'); const l = await openList(info, { guestKey: toBytes(me) }); await l.load(); await l.hold({ itemId, name: 'Lena', until: Math.floor(Date.now() / 1000) + 5 }) }, kite.id)
+    await news(other); await t.check('it’s on hold', says(other, 'Kite', /Lena is holding this/))
+    await pause(5500); await Promise.all([news(other), news(friend)])
+    await t.check('then someone else can pick it, without reloading', () => getIt(other, 'Kite').isVisible())
+    await t.check('and the first is told their hold has ended', says(friend, 'Kite', /Your hold has ended/))
+    await pick(other, 'Kite', { who: 'Sam' }); await news(friend)
+    await t.check('once it’s picked, nobody is told it’s free', async () => { const now = await text(row(friend, 'Kite')); return /Sam is getting this/.test(now) && !/hold has ended/.test(now) })
+  },
+
+  async 'F6-3'(t) {
+    const { list, friend } = await t.family({ maker: false }), other = await t.visit(list.friends), hold = async (p, gift) => { await getIt(p, gift).click(); await inDialog(p, 'Hold it for 3 days').click() }
+    await getIt(other, 'Kite').waitFor() // open, so it hears the news
+    await getIt(friend, 'Lamp').click(); await getIt(other, 'Lamp').click()
+    await inDialog(friend, 'Hold it for 3 days').click(); await button(friend, 'Stop holding this: Lamp').waitFor(); await inDialog(other, 'Hold it for 3 days').click()
+    await t.check('only one hold counts, and the other friend is told', says(other, 'Lamp', /Someone else got to this first/))
+    await button(other, 'OK, I won’t get it: Lamp').click(); await t.check('and can let it go', async () => (await list.gift('Lamp')).holds.length === 1)
+    await hold(friend, 'Kite'); await button(friend, 'Stop holding this: Kite').waitFor(); await list.pick('Kite', 'Ben'); await news(friend)
+    await t.check('whoever is getting it comes first, and the holder is told', says(friend, 'Kite', /Someone else got to this first.*don’t buy it.*Ben is getting this/))
+    await hold(friend, 'Teapot'); await button(friend, 'Stop holding this: Teapot').waitFor(); await list.owner.removeItem(await list.gift('Teapot')); await news(friend)
+    await t.check('and told when a gift they hold is taken off the list', says(friend, 'Teapot', /This was taken off the list/))
   },
 }

@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CLAIM, ITEM, LIST } from '../public/rules.js'
 import { readFileSync, readdirSync } from 'node:fs'
-import { replay } from '../public/store.js'
+import { HOLD, replay } from '../public/store.js'
 import { editLink, listLink, openBox, readLink } from '../public/secret.js'
 import { generateSecretKey } from '../public/vendor/sign.js'
 
@@ -83,4 +83,26 @@ test('content only opens with the right link and in its own place, and hides its
   await assert.rejects(b.unlock(locked, place))
   await assert.rejects(a.unlock(locked, { ...place, d: 'two' }))
   assert.equal(locked.length, (await a.lock({ name: 'A much longer gift name than that' }, place)).length)
+})
+
+const hold = (who, quantity = 1, until = n + 100) => entry(CLAIM, who, 'hidden', { itemId: 'mug', quantity: 0, name: who, hold: quantity, until })
+const holds = (entries, me, now = n) => { const [i] = replay(entries, me, new Set(), now).items; return { remaining: i.remaining, free: i.free, ended: i.ended, holds: i.holds.map(h => [h.name, h.secured]) } }
+
+test('a hold keeps a gift for someone, but it still counts as needed, and it ends by itself', () => {
+  const entries = [item({ quantity: 3 }), hold('ann', 2)], after = n + 200
+  assert.deepEqual(holds(entries, 'ben'), { remaining: 3, free: 1, ended: false, holds: [['ann', 2]] })
+  assert.deepEqual(holds(entries, 'ann'), { remaining: 3, free: 3, ended: false, holds: [['ann', 2]] })
+  assert.deepEqual(holds(entries, 'ben', after), { remaining: 3, free: 3, ended: false, holds: [] })
+  assert.deepEqual(holds(entries, 'ann', after), { remaining: 3, free: 3, ended: true, holds: [] })
+})
+test('the first hold wins, and whoever is getting it comes before both', () => {
+  const entries = [item(), hold('ann'), hold('ben')]
+  assert.deepEqual(holds(entries, 'ben').holds, [['ann', 1], ['ben', 0]]); assert.deepEqual(holds(entries, 'cat').holds, [['ann', 1]])
+  assert.deepEqual(holds([...entries, claim('cat')], 'ann'), { remaining: 0, free: 0, ended: false, holds: [['ann', 0]] })
+})
+test('a hold becomes a pick, or goes, and can’t be made to last longer or hold nonsense', () => {
+  const kite = item()
+  assert.deepEqual(holds([kite, claim('ann')]).holds, []); assert.deepEqual(holds([kite, claim('ann', 0)]).holds, [])
+  const long = hold('ann', 1, 1e12); assert.equal(replay([kite, long], null, new Set(), n).items[0].holds[0].until, long.e.created_at + HOLD)
+  for (const bad of [hold('a', -1), hold('b', 1.5), hold('c', 1e9), hold('d', 1, 'soon'), hold('e', 1, null)]) assert.deepEqual(holds([kite, bad]).holds, [])
 })

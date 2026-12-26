@@ -88,27 +88,35 @@ export const makerTools = page => [{
   run: async a => { if (a.title === '') throw new Error('"title" can’t be empty.'); return page.saveDetails(toDetails(a)) },
 }]
 
+const whichGift = { gift_id: giftId, how_many: count('How many. 1 if left out.'), choice_id: text('Which one, for a gift with only_one_of_these. Ask the person.', 64), their_name: text('Shown to others with the link. Ask the person first, or leave it out.', 60) }
+// The same checks whether they're getting it or holding it. What they already hold is theirs to take.
+function taking(page, a) {
+  const i = found(page, a.gift_id), many = a.how_many ?? 1
+  if (i.claims.some(c => c.mine)) throw new Error('This person has already picked this gift. To change how many, use say_not_getting_gift first.')
+  if (i.removed || many > i.free) throw new Error(i.removed || !i.remaining ? 'Nobody needs to get this any more.' : !i.free ? 'Someone else is holding this for now.' : `Only ${i.free} still ${i.free < i.remaining ? 'available' : 'needed'}.`)
+  if (i.choices.length ? !i.choices.some(c => c.id === a.choice_id) : a.choice_id) throw new Error(i.choices.length ? '"choice_id" has to be one of the gift’s only_one_of_these.' : 'This gift has no choices, so leave out "choice_id".')
+  return [i, many, a.their_name ?? '', a.choice_id]
+}
 export const friendTools = page => [{
   name: 'read_gift_list', annotations: reading,
-  description: 'Reads the gift list someone shared: its title, date, note and gifts, with how many of each are still needed and how many this person is already getting.',
+  description: 'Reads the gift list someone shared: its title, date, note and gifts, with how many of each are still needed, how many this person is already getting, and any on hold for a few days by someone who means to buy them.',
   inputSchema: input({}),
-  run: async () => listOf(page.view(), i => { const mine = i.claims.find(c => c.mine); return { ...shown(i), still_needed: i.removed ? 0 : i.remaining, this_person_is_getting: mine?.secured ?? 0, ...(i.removed && { taken_off_the_list: true }) } }),
+  run: async () => listOf(page.view(), i => { const mine = i.claims.find(c => c.mine); return { ...shown(i), still_needed: i.removed ? 0 : i.remaining, this_person_is_getting: mine?.secured ?? 0, ...(!i.removed && i.holds.length && { on_hold: i.holds.filter(h => h.secured).map(h => ({ how_many: h.secured, until: new Date(h.until * 1000).toISOString(), by_this_person: h.mine })) }), ...(i.removed && { taken_off_the_list: true }) } }),
 }, {
   name: 'say_getting_gift', annotations: changing,
   description: 'Records that this person is getting a gift, so nobody else buys it too. It doesn’t buy anything. Only use it once they’ve decided. Whoever made the list isn’t shown this unless they choose to look.',
-  inputSchema: input({ gift_id: giftId, how_many: count('How many they are getting. 1 if left out.'), choice_id: text('Which one, for a gift with only_one_of_these. Ask the person.', 64), their_name: text('Shown to others with the link. Ask the person first, or leave it out.', 60) }, ['gift_id']),
-  run: async a => {
-    const i = found(page, a.gift_id), many = a.how_many ?? 1
-    if (i.claims.some(c => c.mine)) throw new Error('This person has already picked this gift. To change how many, use say_not_getting_gift first.')
-    if (i.removed || many > i.remaining) throw new Error(i.removed || !i.remaining ? 'Nobody needs to get this any more.' : `Only ${i.remaining} still needed.`)
-    if (i.choices.length ? !i.choices.some(c => c.id === a.choice_id) : a.choice_id) throw new Error(i.choices.length ? '"choice_id" has to be one of the gift’s only_one_of_these.' : 'This gift has no choices, so leave out "choice_id".')
-    return page.claim(i, many, a.their_name ?? '', a.choice_id)
-  },
+  inputSchema: input(whichGift, ['gift_id']),
+  run: async a => page.claim(...taking(page, a)),
+}, {
+  name: 'hold_gift', annotations: changing,
+  description: 'Holds a gift for this person for 3 days, for when they mean to buy it but haven’t yet. Others see that it’s on hold. After 3 days, anyone can get it again. Once they’ve bought it, use say_getting_gift.',
+  inputSchema: input(whichGift, ['gift_id']),
+  run: async a => { if (found(page, a.gift_id).holds.some(h => h.mine && h.secured)) throw new Error('This person is already holding this gift.'); return page.hold(...taking(page, a)) },
 }, {
   name: 'say_not_getting_gift', annotations: changing,
-  description: 'Takes back that this person is getting a gift, so someone else can. It doesn’t cancel an order.',
+  description: 'Takes back that this person is getting or holding a gift, so someone else can. It doesn’t cancel an order.',
   inputSchema: input({ gift_id: giftId }, ['gift_id']),
-  run: async a => { const i = found(page, a.gift_id); if (!i.claims.some(c => c.mine)) throw new Error('This person hasn’t picked this gift.'); return page.withdraw(i) },
+  run: async a => { const i = found(page, a.gift_id); if (![...i.claims, ...i.holds].some(c => c.mine)) throw new Error('This person hasn’t picked this gift.'); return page.withdraw(i) },
 }]
 
 // Chrome moved this from navigator to document. Tools go away when `signal` says the page has changed.

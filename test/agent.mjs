@@ -39,12 +39,18 @@ await suite(async check => {
   check('gifts are added, and show on the page', first.gifts.length === 2 && mugs.wanted === 4 && await maker.locator('#gifts li h3').count() === 2)
 
   await friend.goto(made.link_for_friends_and_family); await has(friend, 'say_getting_gift')
-  check('a friend can’t be helped to change the list', await names(friend) === 'read_gift_list,say_getting_gift,say_not_getting_gift')
+  check('a friend can’t be helped to change the list', await names(friend) === 'hold_gift,read_gift_list,say_getting_gift,say_not_getting_gift')
   const said = await use(friend, 'say_getting_gift', { gift_id: mugs.gift_id, how_many: 3, their_name: 'Sam' }), after = (await use(friend, 'read_gift_list')).gifts.find(g => g.name === 'Mugs')
   check('a friend’s choice is recorded, and shown on the page', /You’re getting this/.test(said.result) && after.still_needed === 1 && after.this_person_is_getting === 3 && /You’re getting 3/.test(await friend.textContent('#gifts')))
   check('picking the same gift twice is refused', /already picked/.test((await use(friend, 'say_getting_gift', { gift_id: mugs.gift_id })).not_done))
   const other = await person(); await other.goto(made.link_for_friends_and_family); await has(other, 'say_getting_gift')
   check('and nobody can pick more than are needed', /Only 1 still needed/.test((await use(other, 'say_getting_gift', { gift_id: mugs.gift_id, how_many: 2 })).not_done))
+
+  const heldNow = async p => (await use(p, 'read_gift_list')).gifts.find(g => g.name === 'Mugs')
+  check('a gift can be held, and still counts as needed', /You’re holding/.test((await use(other, 'hold_gift', { gift_id: mugs.gift_id })).result) && (await heldNow(other)).still_needed === 1 && (await heldNow(other)).on_hold[0].by_this_person === true)
+  const third = await person(); await third.goto(made.link_for_friends_and_family); await has(third, 'say_getting_gift')
+  check('nobody else can take it meanwhile', /holding this/.test((await use(third, 'say_getting_gift', { gift_id: mugs.gift_id })).not_done))
+  await use(other, 'say_not_getting_gift', { gift_id: mugs.gift_id }); check('until it’s let go', !(await heldNow(other)).on_hold)
 
   const own = new URL(await maker.getAttribute('#mail-own', 'href')).searchParams.get('body').match(/#edit-\S+/)[0], laptop = await person(); await laptop.goto(`${site}/${own}`); await has(laptop, 'change_gift')
   check('the maker’s own link lets an assistant change the list on another device', /Saved/.test((await use(laptop, 'change_gift', { gift_id: kite.gift_id, price: '$25' })).result) && !(await names(laptop)).includes('say_getting_gift'))

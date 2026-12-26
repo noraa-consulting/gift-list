@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { SORTS, amountOf, arrange, pickOne } from '../public/arrange.js'
 
-const gift = (title, price, more = {}) => ({ id: title, title, price, quantity: 1, added: 0, choices: [], remaining: 1, removed: false, claims: [], ...more })
+const gift = (title, price, more = {}) => ({ id: title, title, price, quantity: 1, added: 0, choices: [], remaining: 1, removed: false, claims: [], holds: [], free: more.remaining ?? 1, ...more })
 const names = list => list.map(i => i.title)
 
 test('reads the number in a price, however it is written', () => {
