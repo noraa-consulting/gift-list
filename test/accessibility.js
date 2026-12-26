@@ -61,6 +61,7 @@ export async function audit() {
     location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); if (look === 'general') { q('[name=look][value=christmas]').click(); await until(() => !q('[data-themes]').hidden); q('#helping').hidden = false; await run('start page') }
     location.hash = l.link; await until(() => q('#count')?.textContent)
     await until(() => q('.beaten') && q('.is-mine') && q('[data-act=checked]')); await run(look + ' friends')
+    if (look === 'general') { location.hash = 'shopping'; await until(() => q('[data-act=bought]')); await run('shopping'); location.hash = l.link; await until(() => q('.beaten') && q('.is-mine') && q('[data-act=checked]')) }
     const pairs = [['line-strong', 'bg', 3], ['line-strong', 'field', 3], ['accent', 'bg', 3], ['head-ink', 'head-bg', 3], ['accent', 'accent-soft', 4.5], ['accent', 'alert-soft', 4.5], ['on-accent', 'accent', 4.5], ['alert', 'alert-soft', 4.5], ['alert', 'bg', 3], ['ink', 'bg', 4.5], ['ink', 'accent-soft', 4.5], ['ink', 'alert-soft', 4.5], ['soft', 'bg', 4.5], ['soft', 'field', 4.5], ['soft', 'accent-soft', 4.5], ['head-ink', 'head-bg', 4.5], ['head-soft', 'head-bg', 4.5]]
     for (const [a, b, min] of pairs) { const r = ratio(a, b); if (r < min) bad.push(`${look}: ${a} on ${b} is ${r}, needs ${min}`); contrast[look] = Math.min(contrast[look] ?? 99, r) }
     q('[data-act=get][aria-label*=glasses]').click(); await run(look + ' dialog')

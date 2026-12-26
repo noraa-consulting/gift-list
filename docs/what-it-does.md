@@ -44,6 +44,7 @@ A gift list anyone can make and share with one link. No accounts, no ads, no aff
 - F4 If someone else got there first, be told, and choose what to do
 - F5 If a gift you picked is changed, be asked to check it
 - F6 Hold a gift for 3 days if you mean to buy it but haven't yet. Others see who's holding it and until when. Then say you've got it, let it go, or do nothing and it's free again
+- F7 A shopping list: everything you're holding in one place, from every list you've opened on this device, and say what you've got
 
 **When things go wrong**
 - R1 No internet: open lists you've seen, make changes, and start a new list. Changes are marked as not sent, and go by themselves later
