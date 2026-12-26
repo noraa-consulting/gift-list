@@ -1,6 +1,7 @@
 // An AI assistant in the browser, helping someone who makes a list and then someone who buys from it. `--real` uses the browser's own WebMCP
 // instead of a stand-in, and says so if it has none.
 import assert from 'node:assert/strict'
+import { friendTools, shopperTools } from '../public/agent.js'
 import { copyProject, noRelays, openBrowser, start, suite } from './site.mjs'
 const port = 8919, site = `http://localhost:${port}`, real = process.argv.includes('--real')
 // The parts of Chrome's document.modelContext that the page and this test use.
@@ -51,6 +52,28 @@ await suite(async check => {
   const third = await person(); await third.goto(made.link_for_friends_and_family); await has(third, 'say_getting_gift')
   check('nobody else can take it meanwhile', /holding this/.test((await use(third, 'say_getting_gift', { gift_id: mugs.gift_id })).not_done))
   await use(other, 'say_not_getting_gift', { gift_id: mugs.gift_id }); check('until it’s let go', !(await heldNow(other)).on_hold)
+
+  await use(other, 'hold_gift', { gift_id: mugs.gift_id, their_name: 'Alex' }); check('holding it twice is refused', /already holding/.test((await use(other, 'hold_gift', { gift_id: mugs.gift_id })).not_done))
+  await other.goto(`${site}/#shopping`); await has(other, 'read_shopping_list')
+  check('the shopping list has its own tools', await names(other) === 'read_shopping_list,say_bought_gift,stop_holding_gift')
+  const shop = async () => (await use(other, 'read_shopping_list')).lists, [held] = await shop(), ids = { list_id: held.list_id, gift_id: held.gifts[0].gift_id }
+  check('it says what’s held, on whose list and until when', held.title === 'Robin’s Christmas' && held.gifts.length === 1 && held.gifts[0].name === 'Mugs' && held.gifts[0].holding === 1 && Date.parse(held.gifts[0].until) > Date.now() && !JSON.stringify(held).includes('#list-'))
+  check('a gift that isn’t on it is refused', /isn’t on the shopping list/.test((await use(other, 'say_bought_gift', { ...ids, gift_id: kite.gift_id })).not_done))
+  check('something held can be marked as bought, once', /You’re getting this/.test((await use(other, 'say_bought_gift', ids)).result) && (await shop())[0].gifts[0].bought === 1 && /already marked/.test((await use(other, 'say_bought_gift', ids)).not_done))
+  check('or let go', /Someone else can get it/.test((await use(other, 'stop_holding_gift', ids)).result) && (await shop()).length === 0)
+  await third.reload(); await has(third, 'hold_gift'); await use(third, 'hold_gift', { gift_id: kite.gift_id, their_name: 'Kim' })
+  await use(third, 'say_getting_gift', { gift_id: kite.gift_id }); await other.goto(made.link_for_friends_and_family); await has(other, 'read_gift_list')
+  check('buying what they hold keeps the name they gave', /Kim is getting this/.test(await other.textContent('#gifts')))
+  const over = { id: 'g', name: 'Hat', quantity: 2, choices: [], claims: [], holds: [], free: 2, remaining: 2, ended: { name: '', quantity: 1 } }, view = { details: {}, items: [over] }
+  check('and an assistant is told when their hold has ended', (await friendTools({ view: () => view })[0].run()).gifts[0].their_hold_has_ended === true && (await shopperTools({ lists: () => [{ list_id: 'l', items: [over] }], missed: () => ['Eve’s list'] })[0].run()).lists[0].gifts[0].still_available === 2)
+  await use(third, 'say_not_getting_gift', { gift_id: kite.gift_id })
+
+  const shows = await use(maker, 'show_qr_code'); check('an assistant can put the QR code for friends and family on the page', /on the page/.test(shows.result) && /For friends and family/.test(await maker.textContent('dialog[open]')) && !(await maker.textContent('dialog[open]')).includes('#edit-'))
+  check('but not over something the person has open', /something else/.test((await use(maker, 'show_qr_code')).not_done)); await maker.getByRole('button', { name: 'Close', exact: true }).last().click()
+  for (const [look, plain] of [['in_the_lists_look', false], ['black_and_white', true]]) {
+    const [file, out] = await Promise.all([maker.waitForEvent('download'), use(maker, 'show_qr_code', { save_picture: look })])
+    check(`and save it as a picture: ${look}`, /Saved/.test(out.result) && file.suggestedFilename() === `Robins Christmas - for friends and family${plain ? ' - plain' : ''}.png`); await maker.keyboard.press('Escape')
+  }
 
   const own = new URL(await maker.getAttribute('#mail-own', 'href')).searchParams.get('body').match(/#edit-\S+/)[0], laptop = await person(); await laptop.goto(`${site}/${own}`); await has(laptop, 'change_gift')
   check('the maker’s own link lets an assistant change the list on another device', /Saved/.test((await use(laptop, 'change_gift', { gift_id: kite.gift_id, price: '$25' })).result) && !(await names(laptop)).includes('say_getting_gift'))

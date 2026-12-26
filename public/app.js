@@ -455,23 +455,32 @@ async function shoppingPage(turn) {
     const now = JSON.stringify(lists.map(s => s.view))
     if (now !== before) { before = now; draw(); loadPhotos(lists.flatMap(shown)) }
   }
+  const act = (s, i, what, work, done) => doing(`${s.id} ${what} ${i.id}`, async () => { await work(); await look(s); draw() }, () => s.view.waiting ? 'Saved on this device. We’ll send it when you’re online.' : done())
+  const gotIt = (s, i) => {
+    const h = i.holds.find(h => h.mine) ?? i.ended
+    if (!h) return
+    bought.add(i.id)
+    return act(s, i, 'bought', () => s.list.claim({ itemId: i.id, quantity: h.secured ?? Math.min(h.quantity, i.free), name: h.name, choice: i.choices.length ? h.choice?.id : undefined }), () => s.view.items.find(x => x.id === i.id)?.claims.find(c => c.mine)?.secured ? 'Saved. You’re getting this.' : 'Someone else got to this first.')
+  }
+  const letGo = (s, i) => act(s, i, 'drop', () => s.list.withdraw(i.id), () => 'Done. Someone else can get it now.')
   $('#holding').onclick = e => {
     const b = e.target.closest('[data-act]'), s = b && lists.find(s => s.id === b.closest('[data-list]').dataset.list)
     if (!s) return
     if (b.dataset.act === 'keep') { memory.set('kept', [...memory.get('kept', []), b.dataset.id].slice(-200)); return draw() }
-    const find = () => s.view.items.find(i => i.id === b.dataset.id), i = find()
+    const i = s.view.items.find(i => i.id === b.dataset.id)
     if (!i) return
-    const act = (work, done) => doing(`${s.id} ${b.dataset.act} ${i.id}`, async () => { await work(); await look(s); draw() }, () => s.view.waiting ? 'Saved on this device. We’ll send it when you’re online.' : done())
-    if (b.dataset.act === 'bought') {
-      const h = i.holds.find(h => h.mine) ?? i.ended
-      if (!h) return
-      bought.add(i.id)
-      act(() => s.list.claim({ itemId: i.id, quantity: h.secured ?? Math.min(h.quantity, i.free), name: h.name, choice: i.choices.length ? h.choice?.id : undefined }), () => find()?.claims.find(c => c.mine)?.secured ? 'Saved. You’re getting this.' : 'Someone else got to this first.')
-    } else if (b.dataset.act === 'drop') act(() => s.list.withdraw(i.id), () => 'Done. Someone else can get it now.')
+    if (b.dataset.act === 'bought') gotIt(s, i)
+    else if (b.dataset.act === 'drop') letGo(s, i)
   }
   await refresh()
   if (turn !== current) return
   draw()
+  const same = async work => { if (turn !== current) throw new Error('The shopping list isn’t open any more.'); return forAssistant(work) }
+  offerTools('shopperTools', {
+    lists: () => lists.map(s => ({ list_id: s.id, title: s.view?.details.title || 'Gift list', date: s.view?.details.when, offline: s.view?.state === 'offline', items: shown(s) })).filter(s => s.items.length),
+    missed: () => lists.filter(s => !s.view).map(s => s.l.title || 'Gift list'),
+    bought: (id, i) => same(() => gotIt(lists.find(s => s.id === id), i)), drop: (id, i) => same(() => letGo(lists.find(s => s.id === id), i)),
+  })
   const check = () => { if (turn !== current) return stop(); if (!document.hidden && !busy.size) refresh() }
   const timer = setInterval(check, 60_000) // every list is asked, so less often than a single one
   const stop = () => { clearInterval(timer); for (const e of ['online', 'news']) removeEventListener(e, check); document.removeEventListener('visibilitychange', check) }
@@ -585,6 +594,7 @@ async function listPage(info, turn) {
     : view.busy ? 'Saved on this device. Too many changes were made at once, so we’ll send it in a minute.'
     : view.waiting ? 'Saved on this device. We’ll send it when you’re online.' : typeof done === 'function' ? done() : done)
 
+  let friendsCode // shows the QR code for friends and family
   const banner = html`<p class="banner" id="banner" role="status" hidden></p><p class="banner" id="doubt" role="alert" hidden>Something about this list doesn’t add up. Check with the person who made it before you buy anything.</p>`
   if (owner) {
     put(app, html`${banner}<div class="maker-head"><div><h1 class="h" id="title" dir="auto"></h1><div class="ways"><button class="more" id="change-open" type="button" aria-expanded="false" aria-controls="change">Change the name, date or look</button><a class="more" href="#">Make another list</a></div></div><div class="share"><p>Anyone you send the link to can see your list.</p><div class="act"><button class="btn" id="copy-list" type="button">Copy link for friends and family</button><button class="btn quiet" id="qr-list" type="button">Show QR code</button></div>${linkBox('list-box', 'Link for friends and family')}</div></div>
@@ -605,7 +615,8 @@ async function listPage(info, turn) {
     $('#copy-own').onclick = async () => { if (await copyLink(ownUrl, 'Copied. Save it somewhere only you can see.', $('#own-box'))) savedOwn() }
     $('#mail-own').href = `mailto:?subject=${encodeURIComponent('My own gift list link (don’t share)')}&body=${encodeURIComponent(`Use this link to change my gift list:\n\n${ownUrl}\n\nDon’t forward this. Anyone who has it can change the list.\n\nIf that address ever stops working, this one opens it too:\n${COPY}${editLink(info.ownerKey)}`)}`
     $('#mail-own').onclick = savedOwn
-    $('#qr-list').onclick = () => showCode({ link: shareAt(themeOf(view.details)) + link, what: 'For friends and family', about: 'Anyone who scans this can see your list and say what they’re getting. You could put it on an invitation.', onPaper: 'Scan this to see the list, and say what you’re getting so no one else buys the same thing.' })
+    $('#qr-list').onclick = () => friendsCode()
+    friendsCode = () => showCode({ link: shareAt(themeOf(view.details)) + link, what: 'For friends and family', about: 'Anyone who scans this can see your list and say what they’re getting. You could put it on an invitation.', onPaper: 'Scan this to see the list, and say what you’re getting so no one else buys the same thing.' })
     $('#qr-own').onclick = () => showCode({ link: ownUrl, what: 'Your own link. Don’t share it.', about: 'Scan this to change your list from another phone or computer. Keep it somewhere safe and don’t share it: anyone who scans it can change your list.', spare: COPY + editLink(info.ownerKey), kept: savedOwn })
     $('#spoil').checked = false
     $('#spoil').onchange = draw
@@ -820,7 +831,7 @@ async function listPage(info, turn) {
     openDialog(run, no)
   }
   // A link as a QR code in the list's own look, to print or save. While this is open, only its page prints (see style.css).
-  // `spare` is the second address.
+  // `spare` is the second address. Gives back a way to save it, `save(plain)`, if it could be shown.
   async function showCode({ link, what, about, onPaper = about, spare, kept }) {
     let code
     try { code = await import('./qr.js') } catch (err) { console.warn(err); return say('Couldn’t show that. Check your internet connection and try again.', true) }
@@ -832,12 +843,14 @@ async function listPage(info, turn) {
       <div class="act"><button class="btn" type="button" data-print>Print a full page</button><button class="btn quiet" type="button" data-save="styled">Save as a picture</button><button class="btn quiet" type="button" data-save="plain">Save in black and white</button><button class="btn quiet" value="no">Close</button></div></form>`)
     dialog.classList.add('for-print')
     dialog.querySelector('[data-print]').onclick = () => { kept?.(); print() }
-    for (const b of dialog.querySelectorAll('[data-save]')) b.onclick = async () => {
-      const plain = b.dataset.save === 'plain', look = !plain && { style: theme.style, lines: [title, what], font: getComputedStyle($('#dialog-title')).fontFamily }
-      try { download(await code.qrPicture(link, look), `${title} - ${spare ? 'own link' : 'for friends and family'}${plain ? ' - plain' : ''}`, 'png'); kept?.(); say('Saved. Look in your downloads.') } catch (err) { console.warn(err); say('Couldn’t save the picture. You can print it instead.', true) }
+    const save = async plain => {
+      const look = !plain && { style: theme.style, lines: [title, what], font: getComputedStyle($('#dialog-title')).fontFamily }
+      try { download(await code.qrPicture(link, look), `${title} - ${spare ? 'own link' : 'for friends and family'}${plain ? ' - plain' : ''}`, 'png'); kept?.(); say('Saved. Look in your downloads.'); return true } catch (err) { console.warn(err); say('Couldn’t save the picture. You can print it instead.', true); return false }
     }
+    for (const b of dialog.querySelectorAll('[data-save]')) b.onclick = () => save(b.dataset.save === 'plain')
     const close = () => dialog.classList.remove('for-print')
     openDialog(close, close)
+    return save
   }
   function openDialog(run, no) {
     dialog.setAttribute('aria-labelledby', 'dialog-title')
@@ -941,6 +954,14 @@ async function listPage(info, turn) {
     }, i ? 'Saved.' : 'Added.')),
     saveDetails: change => same(() => act(`details ${JSON.stringify(change)}`, async () => { await refresh(); await list.saveDetails({ ...view.details, ...change }) }, 'Saved.')),
     removeGift: i => same(() => personDecides(then => askToRemove(i, then), `Kept ${quote(i.title)}.`)),
+    // Only ever the code for friends and family. The one for their own link is theirs to open.
+    showCode: picture => same(async () => {
+      if (dialog.open) throw new Error('The page is showing the person something else. Try again when they’ve closed it.')
+      const save = await friendsCode()
+      if (!save) return false
+      if (!picture) say('The QR code is on the page.')
+      return !picture || save(picture === 'black_and_white')
+    }),
     closeList: () => same(() => personDecides(askToClose, 'The person decided to keep the list open.')),
     claim: (i, many, name, choice) => same(() => claim(i, many, name, choice)), hold: (i, many, name, choice) => same(() => hold(i, many, name, choice)), withdraw: i => same(() => drop(i)),
   })
