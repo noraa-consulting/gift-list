@@ -152,10 +152,11 @@ export default {
 
   async 'M6-2'(t) {
     const list = await makeList({ title: 'Family list', gifts: [{ name: 'Kite' }] }), says = p => p.locator('#scan-says'), scan = p => button(p, 'Scan a QR code').click()
-    // The browser's own pretend camera, so the site's real rules decide whether it may start
+    // The browser's own pretend camera, so the site's own rules (_headers) decide whether it may start. Nobody is asked, because the browser used
+    // for pull requests has no way to ask
     const watch = () => { if (!navigator.mediaDevices) return; const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); window.cameras = []; navigator.mediaDevices.getUserMedia = async how => { const s = await real(how); window.cameras.push(...s.getTracks()); return s } }
     const first = await t.visit(site, { permissions: ['camera'], setup: watch }), on = p => p.evaluate(() => window.cameras.map(c => c.readyState))
-    await scan(first); await says(first).getByText('Looking for a code').waitFor(); t.same('the camera starts', await on(first), ['live'])
+    await scan(first); await says(first).getByText(/^(?!Starting)/).waitFor(); t.same('the camera starts', [await says(first).innerText(), await on(first)], ['Looking for a code…', ['live']])
     await inDialog(first, 'Cancel').click(); await t.check('and goes off when the box closes', async () => (await on(first)).join() === 'ended')
     // A camera that sees whatever is in window.code
     const sees = () => { if (!navigator.mediaDevices) return; window.cameras = []; navigator.mediaDevices.getUserMedia = async () => {
