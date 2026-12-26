@@ -415,14 +415,12 @@ a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
   .for-print,.for-print *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
   .for-print{position:static;width:auto;max-width:none;max-height:none;margin:0;background:#fff;color:#1c1c1c;overflow:visible}
   .for-print::backdrop,.for-print .act{display:none}
-  .dialog.for-print form{padding:0;justify-items:start}
-  .for-print .card{width:7.5cm;justify-self:start;break-inside:avoid}
   .about-code{display:none}
-  .for-print[data-print=page] form{justify-items:center;text-align:center;gap:22px}
-  .for-print[data-print=page] .paper-head{display:block;justify-self:stretch;text-align:left;--bg:#fff}
-  .for-print[data-print=page] .paper-head .head{border-radius:12px 12px 0 0}
-  .for-print[data-print=page] .card{width:9cm;justify-self:center;text-align:left}
-  .for-print[data-print=page] .on-paper{display:block;max-width:16cm;font-size:.875rem}
+  .dialog.for-print form{padding:0;justify-items:center;text-align:center;gap:22px}
+  .for-print .paper-head{display:block;justify-self:stretch;text-align:left;--bg:#fff}
+  .for-print .paper-head .head{border-radius:12px 12px 0 0}
+  .for-print .card{width:9cm;text-align:left;break-inside:avoid}
+  .for-print .on-paper{display:block;max-width:16cm;font-size:.875rem}
   .on-paper p:first-child{font-size:1rem;margin-bottom:14px}
   /* The headers again, sized for paper, so everything fits on one page and names aren't cut up */
   .paper-head .head-text.head-text{padding:26px 28px}

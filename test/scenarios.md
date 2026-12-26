@@ -67,8 +67,8 @@ Rules for all of them:
 
 **M4-3** · M3, M4, P1 · F · must · one browser
 - Start: The maker's page, with the browser's own printing replaced by a counter.
-- Steps: Show the QR code for friends and family, print a full page, print just the code, and save it as a picture. Do the same with the maker's own link. Then print the page with nothing open.
-- Expect: Each code holds exactly the link it's named for, and the printed address is the same. Only the code or its page prints, never the list. The own link's page has the second address too, and says not to share it. Nothing is sent anywhere.
+- Steps: Show the QR code for friends and family, print a full page, and save both pictures: the one in the list's look and the plain one. Do the same with the maker's own link. Then print the page with nothing open.
+- Expect: Each code holds exactly the link it's named for, and the printed address is the same. Only its page prints, never the list. The plain picture is only black and white. The own link's page has the second address too, and says not to share it. Nothing is sent anywhere.
 
 **M4-2** · M4 · F · should · one browser
 - Start: Family list.

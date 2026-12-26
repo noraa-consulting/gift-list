@@ -819,8 +819,8 @@ async function listPage(info, turn) {
     put(dialog, html`<form method="dialog"><h2 id="dialog-title">${title}</h2><p>${text}</p><div class="act"><button class="btn quiet" value="no">Cancel</button><button class="btn" value="yes">${yes}</button></div></form>`)
     openDialog(run, no)
   }
-  // A link as a QR code in the list's own look, to print or save. While this is open, nothing else prints: a full page, or only the
-  // card with the code (`data-print`, see style.css). `spare` is the second address.
+  // A link as a QR code in the list's own look, to print or save. While this is open, only its page prints (see style.css).
+  // `spare` is the second address.
   async function showCode({ link, what, about, onPaper = about, spare, kept }) {
     let code
     try { code = await import('./qr.js') } catch (err) { console.warn(err); return say('Couldn’t show that. Check your internet connection and try again.', true) }
@@ -829,14 +829,14 @@ async function listPage(info, turn) {
     put(dialog, html`<form method="dialog"><div class="paper-head">${header(spare ? { ...d, when: '', note: '' } : d)}</div>
       <div class="card"><div class="card-top"><span class="card-gift">${drawing(wrapped(theme, 'present 46', 2))}</span><div><h2 id="dialog-title" dir="auto">${title}</h2><p>${what}</p></div></div><div class="code">${drawing(code.qrDrawing(link, code.codeColour(theme.style)))}</div></div>
       <p class="about-code">${about}</p><div class="on-paper"><p>${onPaper}</p><p>Without a camera, type this address:</p><p class="address">${link}</p>${spare && html`<p>If that address ever stops working, use this one:</p><p class="address">${spare}</p>`}</div>
-      <div class="act"><button class="btn" type="button" data-print="page">Print a full page</button><button class="btn quiet" type="button" data-print="card">Print just the code</button><button class="btn quiet" type="button" data-save>Save as a picture</button><button class="btn quiet" value="no">Close</button></div></form>`)
+      <div class="act"><button class="btn" type="button" data-print>Print a full page</button><button class="btn quiet" type="button" data-save="styled">Save as a picture</button><button class="btn quiet" type="button" data-save="plain">Save in black and white</button><button class="btn quiet" value="no">Close</button></div></form>`)
     dialog.classList.add('for-print')
-    dialog.dataset.print = 'page' // also what the browser's own Print does
-    for (const b of dialog.querySelectorAll('button[data-print]')) b.onclick = () => { dialog.dataset.print = b.dataset.print; kept?.(); print() }
-    dialog.querySelector('[data-save]').onclick = async () => {
-      try { download(await code.qrPicture(link, { style: theme.style, lines: [title, what], font: getComputedStyle($('#dialog-title')).fontFamily }), `${title} - ${spare ? 'own link' : 'for friends and family'}`, 'png'); kept?.(); say('Saved. Look in your downloads.') } catch (err) { console.warn(err); say('Couldn’t save the picture. You can print it instead.', true) }
+    dialog.querySelector('[data-print]').onclick = () => { kept?.(); print() }
+    for (const b of dialog.querySelectorAll('[data-save]')) b.onclick = async () => {
+      const plain = b.dataset.save === 'plain', look = !plain && { style: theme.style, lines: [title, what], font: getComputedStyle($('#dialog-title')).fontFamily }
+      try { download(await code.qrPicture(link, look), `${title} - ${spare ? 'own link' : 'for friends and family'}${plain ? ' - plain' : ''}`, 'png'); kept?.(); say('Saved. Look in your downloads.') } catch (err) { console.warn(err); say('Couldn’t save the picture. You can print it instead.', true) }
     }
-    const close = () => { dialog.classList.remove('for-print'); delete dialog.dataset.print }
+    const close = () => dialog.classList.remove('for-print')
     openDialog(close, close)
   }
   function openDialog(run, no) {

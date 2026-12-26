@@ -1,4 +1,5 @@
 // Making a list: M1 to M6
+import { readFileSync } from 'node:fs'
 import { qrDrawing } from '../../public/qr.js'
 import { add, button, copied, fields, fill, getIt, heading, home, makeByHand, makeList, news, reads, row, saveDetails, savesFrom, second, site, status, toAdd, toMake } from './helpers.mjs'
 
@@ -90,14 +91,14 @@ export default {
       await button(maker, open).click(); await code.waitFor()
       await t.check(`the code holds exactly ${name}`, qrDrawing(link).includes(await code.getAttribute('d')))
       t.same('and the address printed is the same', await maker.locator('.address').allTextContents(), [link, spare].filter(Boolean))
-      for (const [way, page] of [['Print a full page', true], ['Print just the code', false]]) {
-        await button(maker, way).click(); await maker.emulateMedia({ media: 'print' })
-        t.same(`“${way}” prints that and never the list`, [await shown('.for-print .code'), await shown('.paper-head'), await shown('.on-paper'), await shown('#gifts'), await shown('.for-print .act')], [true, page, page, false, false])
-        await maker.emulateMedia({ media: null })
+      await button(maker, 'Print a full page').click(); await maker.emulateMedia({ media: 'print' })
+      t.same('its page prints, and never the list', [await shown('.for-print .code'), await shown('.paper-head'), await shown('.on-paper'), await shown('#gifts'), await shown('.for-print .act')], [true, true, true, false, false])
+      await maker.emulateMedia({ media: null }); t.same('it asked to print once', await maker.evaluate(() => { const n = window.printed; window.printed = 0; return n }), 1)
+      for (const [way, plain] of [['Save as a picture', false], ['Save in black and white', true]]) {
+        const [file] = await Promise.all([maker.waitForEvent('download'), button(maker, way).click()]), data = readFileSync(await file.path()).toString('base64')
+        const grey = await maker.evaluate(async d => { const i = new Image(); i.src = `data:image/png;base64,${d}`; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, c.width, c.height).data.every((v, n, all) => n % 4 === 3 || ((v === 0 || v === 255) && v === all[n - n % 4])) }, data)
+        await t.check(`“${way}” saves that kind of picture`, file.suggestedFilename().endsWith('.png') && file.suggestedFilename().includes('plain') === plain && grey === plain)
       }
-      t.same('it asked to print twice', await maker.evaluate(() => { const n = window.printed; window.printed = 0; return n }), 2)
-      const [file] = await Promise.all([maker.waitForEvent('download'), button(maker, 'Save as a picture').click()])
-      await t.check('it can be saved as a picture', file.suggestedFilename().endsWith('.png'))
       if (spare) await t.check('and says not to share it', () => reads(maker, 'Don’t share it.'))
       await maker.locator('dialog').getByRole('button', { name: 'Close', exact: true }).click()
     }

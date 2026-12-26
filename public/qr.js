@@ -89,21 +89,26 @@ export function qrDrawing(text, colour = '#000000') {
   const d = rows.map((r, y) => [...r.map(on => (on ? 1 : 0)).join('').matchAll(/1+/g)].map(m => `M${m.index + EDGE} ${y + EDGE}h${m[0].length}v1h-${m[0].length}z`).join('')).join('')
   return `<svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${size}" height="${size}" fill="#fff"/><path fill="${colour}" d="${d}"/></svg>`
 }
-// The same as a picture file: the code in the theme's colours, with whole pixels so it stays sharp, and what it's for underneath.
-export function qrPicture(text, { style, lines, font }) {
-  const rows = qr(text), n = rows.length + 2 * EDGE, dot = Math.ceil(1000 / n), side = n * dot, pad = 60, c = document.createElement('canvas'), g = c.getContext('2d')
-  c.width = side + 2 * pad; c.height = side + 2 * pad + 190
-  g.fillStyle = style['head-bg'] ?? '#dcebe8'; g.fillRect(0, 0, c.width, c.height)
-  g.strokeStyle = g.fillStyle = codeColour(style); g.lineWidth = 12; g.strokeRect(6, 6, c.width - 12, c.height - 12)
-  g.fillStyle = '#fff'; g.fillRect(pad, pad, side, side); g.fillStyle = codeColour(style)
+// The same as a picture file, with whole pixels so it stays sharp. With a `look`, it's in the theme's colours, with what it's for
+// underneath. Without one, it's only the code, in black on white.
+export function qrPicture(text, look) {
+  const rows = qr(text), n = rows.length + 2 * EDGE, dot = Math.ceil(1000 / n), side = n * dot, pad = look ? 60 : 0, c = document.createElement('canvas'), g = c.getContext('2d'), colour = look ? codeColour(look.style) : '#000000'
+  c.width = side + 2 * pad; c.height = side + 2 * pad + (look ? 190 : 0)
+  if (look) {
+    g.fillStyle = look.style['head-bg'] ?? '#dcebe8'; g.fillRect(0, 0, c.width, c.height)
+    g.strokeStyle = colour; g.lineWidth = 12; g.strokeRect(6, 6, c.width - 12, c.height - 12)
+  }
+  g.fillStyle = '#fff'; g.fillRect(pad, pad, side, side); g.fillStyle = colour
   rows.forEach((r, y) => r.forEach((on, x) => { if (on) g.fillRect(pad + (x + EDGE) * dot, pad + (y + EDGE) * dot, dot, dot) }))
-  g.fillStyle = style['head-ink'] ?? '#16262b'; g.textAlign = 'center'
-  lines.forEach((words, i) => { // long names get smaller, then lose their end
-    let size = i ? 40 : 72
-    const wide = () => { g.font = `${i ? 400 : 700} ${size}px ${font}`; return g.measureText(words).width > side }
-    while (wide() && size > 30) size -= 2
-    if (wide()) { const all = [...words]; while (all.length && wide()) { all.pop(); words = `${all.join('')}…` } }
-    g.fillText(words, c.width / 2, side + pad + (i ? 170 : 105))
-  })
+  if (look) {
+    g.fillStyle = look.style['head-ink'] ?? '#16262b'; g.textAlign = 'center'
+    look.lines.forEach((words, i) => { // long names get smaller, then lose their end
+      let size = i ? 40 : 72
+      const wide = () => { g.font = `${i ? 400 : 700} ${size}px ${look.font}`; return g.measureText(words).width > side }
+      while (wide() && size > 30) size -= 2
+      if (wide()) { const all = [...words]; while (all.length && wide()) { all.pop(); words = `${all.join('')}…` } }
+      g.fillText(words, c.width / 2, side + pad + (i ? 170 : 105))
+    })
+  }
   return new Promise((yes, no) => c.toBlob(b => (b ? yes(b) : no(new Error('no picture'))), 'image/png'))
 }
