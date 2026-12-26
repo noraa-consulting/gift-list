@@ -85,6 +85,11 @@ Rules for all of them:
 - Steps: Under "Already have a list?", paste in turn: a friends link with spaces around it, an own link, a link at the second address, a cut-off link, and plain words.
 - Expect: The first three open the right page here. The last two say the link doesn't open a gift list and part may be missing, and what was pasted stays in the box.
 
+**M6-2** · M6, P1 · F · must · several browsers
+- Start: Blank, on the start page, with a pretend camera.
+- Steps: Choose "Scan a QR code" and cancel. Scan again: first a code for another site, then a friends link. On another device, scan an own link. Try without permission, and without a camera.
+- Expect: The camera goes off as soon as the box closes. The other site's code is refused and goes nowhere. The friends link opens the list, and the own link opens it ready to edit. Without permission or a camera, the page says so in plain words and to paste the link instead. No picture is sent anywhere.
+
 ## Changing a list
 
 **C1-1** · C1, F1 · F · must · several browsers
@@ -451,7 +456,7 @@ Rules for all of them:
 | M3 | replay (the link itself), qr | M3-1, M3-2, M4-3 |
 | M4 | replay (the link itself), qr | M3-2, M4-1, M4-2, M4-3, W-9 |
 | M5 | browser (unsent mark only) | M5-1, C7-1, W-4, W-9 |
-| M6 | nohost (saved file) | M6-1 |
+| M6 | nohost (saved file) | M6-1, M6-2 |
 | C1 | browser (name only), server | C1-1, C1-2, M4-1, R5-1, U-2, U-3, U-5, U-6, U-8, U-9, W-1, W-3, W-5, W-6, W-8, W-11 |
 | C2 | linkname (the rules, not the form) | C2-1, C2-2, C2-3 |
 | C3 | linkname (the rules, not the page) | C2-2, C2-3, C3-1 |

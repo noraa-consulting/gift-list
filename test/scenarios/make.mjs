@@ -1,7 +1,7 @@
 // Making a list: M1 to M6
 import { readFileSync } from 'node:fs'
 import { qrDrawing } from '../../public/qr.js'
-import { add, button, copied, fields, fill, getIt, heading, home, makeByHand, makeList, news, reads, row, saveDetails, savesFrom, second, site, status, toAdd, toMake } from './helpers.mjs'
+import { add, button, copied, fields, fill, getIt, heading, home, inDialog, makeByHand, makeList, news, reads, row, saveDetails, savesFrom, second, site, status, toAdd, toMake } from './helpers.mjs'
 
 const editing = p => toAdd(p).isVisible()
 
@@ -147,6 +147,34 @@ export default {
       await t.check(`${name}: it says the link doesn’t open a gift list, and part may be missing`, async () => { const s = await status(p).innerText(); return /doesn’t open a gift list/.test(s) && /missing/.test(s) })
       t.same(`${name}: what was pasted stays in the box`, await box.inputValue(), link)
       await p.reload(); await toMake(p).waitFor()
+    }
+  },
+
+  async 'M6-2'(t) {
+    const list = await makeList({ title: 'Family list', gifts: [{ name: 'Kite' }] }), says = p => p.locator('#scan-says'), scan = p => button(p, 'Scan a QR code').click()
+    // The browser's own pretend camera, so the site's real rules decide whether it may start
+    const watch = () => { if (!navigator.mediaDevices) return; const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); window.cameras = []; navigator.mediaDevices.getUserMedia = async how => { const s = await real(how); window.cameras.push(...s.getTracks()); return s } }
+    const first = await t.visit(site, { permissions: ['camera'], setup: watch }), on = p => p.evaluate(() => window.cameras.map(c => c.readyState))
+    await scan(first); await says(first).getByText('Looking for a code').waitFor(); t.same('the camera starts', await on(first), ['live'])
+    await inDialog(first, 'Cancel').click(); await t.check('and goes off when the box closes', async () => (await on(first)).join() === 'ended')
+    // A camera that sees whatever is in window.code
+    const sees = () => { if (!navigator.mediaDevices) return; window.cameras = []; navigator.mediaDevices.getUserMedia = async () => {
+      const { qr } = await import('/qr.js'), c = Object.assign(document.createElement('canvas'), { width: 1280, height: 720 }), g = c.getContext('2d')
+      const paint = () => { g.fillStyle = '#887'; g.fillRect(0, 0, 1280, 720); if (window.code) { const rows = qr(window.code), dot = Math.floor(600 / (rows.length + 8)); g.save(); g.translate(640, 360); g.rotate(.15); g.translate(-dot * rows.length / 2, -dot * rows.length / 2); g.fillStyle = '#fff'; g.fillRect(-4 * dot, -4 * dot, (rows.length + 8) * dot, (rows.length + 8) * dot); g.fillStyle = '#0b6154'; rows.forEach((r, y) => r.forEach((v, x) => { if (v) g.fillRect(x * dot, y * dot, dot, dot) })); g.restore() } }
+      paint(); setInterval(paint, 100); const s = c.captureStream(10); window.cameras.push(...s.getTracks()); return s
+    } }
+    const show = (p, code) => p.evaluate(c => { window.code = c }, code)
+    const friend = await t.visit(site, { setup: sees }), sent = []; friend.on('request', r => { if (r.method() !== 'GET' && !r.url().includes('/api/')) sent.push(r.url()) })
+    await scan(friend); await show(friend, 'https://another-site.example/#list-nothing')
+    await says(friend).getByText('That code isn’t for a gift list').waitFor(); t.same('a code for another site is refused, and goes nowhere', friend.url(), `${site}/`)
+    await show(friend, `${second}christmas-snow${list.friends}`); await heading(friend, 'Family list').waitFor()
+    t.same('a friends link opens the list, on this site', friend.url(), `${site}/${list.friends}`); await t.check('as a friend', () => getIt(friend, 'Kite').isVisible())
+    await t.check('and the camera is off', async () => (await on(friend)).every(s => s === 'ended')); t.same('no picture was sent', sent, [])
+    const phone = await t.visit(site, { setup: sees }); await scan(phone); await show(phone, `${site}/${list.own}`)
+    await t.check('an own link opens ready to edit', () => editing(phone))
+    for (const [name, words] of [['NotAllowedError', /isn’t allowed to use the camera.*paste the link/], ['NotFoundError', /couldn’t find a camera.*Paste the link/]]) {
+      const p = await t.visit(site, { setup: `if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('', '${name}') }` }); await scan(p)
+      await says(p).getByText(/paste the link/i).waitFor(); await t.check(`it says so plainly: ${name}`, async () => words.test(await says(p).innerText()))
     }
   },
 }

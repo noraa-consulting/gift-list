@@ -17,7 +17,7 @@ export async function openSite() {
   copy.allowManySaves()
   secondAddress(copy, second)
   await start(8921, { key, cwd: copy.dir })
-  return openBrowser({ args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'] }) // even a mistake here can't reach the internet
+  return openBrowser({ args: ['--use-fake-device-for-media-stream', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'] }) // even a mistake here can't reach the internet
 }
 
 /* ---------- Made-up shops ---------- */

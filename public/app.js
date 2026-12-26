@@ -287,7 +287,9 @@ function startPage() {
     ${detailsForm({}, 'Make my list')}
     <section class="part" id="have"><div><h2>Already have a list?</h2><p>${onCopy ? 'This is the second address, for when the main one can’t be reached. Paste any gift list link to open it here.' : 'Paste its link to open it.'}</p></div>
       <form class="form" id="link-form"><label class="field wide">Your link<input name="link" required autocomplete="off" placeholder="https://"></label><button class="btn wide">Open the list</button></form>
-      <p>Or open a copy that was saved as a file.</p><div class="act">${openSaved}</div></section></div>${foot()}${status}`)
+      ${navigator.mediaDevices?.getUserMedia && html`<p>Is the link a QR code? Scan it with your camera.</p><div class="act"><button class="btn quiet" id="scan" type="button">Scan a QR code</button></div>`}
+      <p>Or open a copy that was saved as a file.</p><div class="act">${openSaved}</div></section></div>${foot()}${status}<dialog class="dialog"></dialog>`)
+  if ($('#scan')) $('#scan').onclick = scanCode
   $('#link-form').onsubmit = async e => {
     e.preventDefault()
     const text = e.target.elements.link.value.trim(), hash = text.slice(text.indexOf('#'))
@@ -306,6 +308,35 @@ function startPage() {
     setTimeout(() => { location.hash = link }) // after the assistant has its answer
     return shareAt(themeOf(details)) + link
   } })
+}
+
+// Only the part after the # is used, and only if it opens a gift list. So a code can never lead to another site.
+async function scanCode() {
+  const dialog = $('dialog')
+  put(dialog, html`<form method="dialog"><div><h2 id="dialog-title">Scan a QR code</h2><p>Point your camera at the code of a gift list. The pictures stay on this device.</p></div><video class="camera" playsinline muted aria-label="What your camera sees"></video>
+    <p id="scan-says" role="status">Starting the camera. Your browser may ask if that’s OK.</p><div class="act"><button class="btn quiet" value="no">Cancel</button></div></form>`)
+  const says = words => { const p = $('#scan-says'); if (p) p.textContent = words }, open = () => dialog.isConnected && dialog.open
+  let stop
+  dialog.setAttribute('aria-labelledby', 'dialog-title')
+  dialog.onclose = () => stop?.()
+  dialog.showModal()
+  try {
+    const { scan } = await import('./scan.js')
+    let checking = false
+    stop = await scan(dialog.querySelector('video'), text => {
+      const hash = text.includes('#') ? text.slice(text.indexOf('#')) : ''
+      if (checking || !open()) return false
+      checking = true
+      readLink(hash).then(() => { if (open()) { dialog.close(); location.hash = hash } }, () => { checking = false; says('That code isn’t for a gift list. Try another one.') })
+      return false // closing the box switches the camera off
+    }, open)
+    if (open()) says('Looking for a code…')
+    else stop()
+  } catch (err) {
+    console.warn(err)
+    says(err.name === 'NotAllowedError' ? 'This page isn’t allowed to use the camera. You can change that in your browser’s settings, or paste the link instead.'
+      : err.name === 'NotFoundError' ? 'We couldn’t find a camera on this device. Paste the link instead.' : 'The camera didn’t start. Another app may be using it. You can try again, or paste the link instead.')
+  }
 }
 
 /* ---------- A list as a file ---------- */
