@@ -64,6 +64,7 @@ export async function audit() {
     for (const [a, b, min] of pairs) { const r = ratio(a, b); if (r < min) bad.push(`${look}: ${a} on ${b} is ${r}, needs ${min}`); contrast[look] = Math.min(contrast[look] ?? 99, r) }
     q('[data-act=get][aria-label*=glasses]').click(); await run(look + ' dialog')
     q('dialog').close('no'); q('[data-act=get][aria-label*=bowl]').click(); await run(look + ' choices dialog'); q('dialog').close('no')
+    q('#surprise').click(); await run(look + ' suggestion'); q('dialog').close('no')
     const real = window.fetch
     window.fetch = async () => { throw new TypeError('offline') }
     try { q('[data-act=get][aria-label*=glasses]').click(); q('dialog button[value=yes]').click(); await until(() => q('.unsent')); await run(look + ' friends, not connected') } finally { window.fetch = real; localStorage.removeItem('gift:unsent:' + l.id) }

@@ -1,3 +1,4 @@
+import { SORTS, arrange, pickOne, pricesOf, within } from './arrange.js'
 import { sprite } from './art.js'
 import { outage } from './away.js'
 import { MOST_CHOICES, SaveError, byId, createList, openList, without } from './store.js'
@@ -201,6 +202,15 @@ function redraw(target, content) {
   if (!next.matches('button')) next.tabIndex = -1
   next.focus({ preventScroll: true })
 }
+
+// How to look through a list: its order and a price range. Someone getting a gift can also have one picked at random.
+const arrangeBar = owner => html`<section class="arrange" id="arrange" aria-label="Sort and filter" hidden>
+  <label class="field">Sort by<select id="sort">${SORTS.map(([value, label]) => html`<option value="${value}">${label}</option>`)}</select></label>
+  <label class="field price">Lowest price<input id="from" type="number" min="0" step="any" inputmode="decimal" autocomplete="off"></label>
+  <label class="field price">Highest price<input id="to" type="number" min="0" step="any" inputmode="decimal" autocomplete="off"></label>
+  ${!owner && html`<button class="btn quiet" id="surprise" type="button">I’m not sure what to get</button>`}
+  <p id="left-out" role="status"></p></section>`
+const wantedRange = () => { const read = id => { const v = $(id)?.value.trim(); return v ? Number(v) : null }; return { sort: $('#sort')?.value, from: read('#from'), to: read('#to') } }
 
 /* ---------- Title, date and look: used for new lists and for changes ---------- */
 const lookCard = (name, value, label, theme, on) => html`<label><input type="radio" name="${name}" value="${value}" ${on ? new Safe('checked') : ''}>${drawing(icon(theme))}<span>${label}</span><i class="chosen">${tick}</i></label>`
@@ -453,8 +463,19 @@ async function listPage(info, turn) {
       $('#count').textContent = !all ? 'Nothing on this list yet' : open ? all === 1 ? '1 gift still needed' : `${open} of ${all} gifts still needed` : 'Every gift has been picked'
       $('#hint').hidden = !open
     }
-    redraw($('#gifts'), view.items.length ? view.items.map(i => giftRow(theme, i, { owner, spoil: spoil(), kept: memory.get('kept', []), picks: noted, photo })) : owner ? html`<li class="empty">Nothing here yet. Add your first gift.</li>` : '')
+    drawGifts()
   }
+  // The gifts themselves, in the order and price range asked for. On its own, this is all that typing a price has to redo.
+  function drawGifts() {
+    const theme = themeOf(view.details), noted = owner ? {} : picks(), kept = memory.get('kept', [])
+    const how = wantedRange(), shown = arrange(view.items, how), hidden = view.items.length - shown.length
+    $('#arrange').hidden = view.items.length < 2 && how.from === null && how.to === null
+    const unpriced = hidden ? view.items.filter(i => !pricesOf(i).length).length : 0
+    const left = view.items.length && !shown.length ? 'No gifts in that price range.' : !hidden ? '' : `${hidden === 1 ? '1 gift is' : `${hidden} gifts are`} hidden by the price range${unpriced ? `, including ${unpriced} without a price` : ''}.`
+    if ($('#left-out').textContent !== left) $('#left-out').textContent = left
+    redraw($('#gifts'), shown.length ? shown.map(i => giftRow(theme, i, { owner, spoil: spoil(), kept, picks: noted, photo })) : !view.items.length && owner ? html`<li class="empty">Nothing here yet. Add your first gift.</li>` : '')
+  }
+  const unfilter = () => { if ($('#from').value || $('#to').value) { $('#from').value = $('#to').value = ''; drawGifts() } }
   const looksLike = () => JSON.stringify([view, gone.meeting]) // drawn again only when this changes
   async function refresh() {
     const n = ++loads, next = await list.load()
@@ -509,7 +530,7 @@ async function listPage(info, turn) {
           <div class="act"><button class="btn" id="copy-own" type="button">Copy my own link</button><a class="btn quiet" id="mail-own">Email it to myself</a></div>${linkBox('own-box', 'Your own link')}</details>
       </div>
       <div class="wrap maker-main"><div><form class="form" id="gift-form"></form></div>
-      <div class="maker-list"><label class="reveal"><input type="checkbox" role="switch" id="spoil"><span>Show who’s getting what (this spoils the surprise)</span></label><ul id="gifts"></ul></div></div>
+      <div class="maker-list"><label class="reveal"><input type="checkbox" role="switch" id="spoil"><span>Show who’s getting what (this spoils the surprise)</span></label>${arrangeBar(true)}<ul id="gifts"></ul></div></div>
       <div class="wrap">${filePart}
         <section class="part"><div><h2>Finished with it?</h2><p>Once a list is closed, nobody can open it again, including you. It can’t be undone. We erase what’s in it. Scrambled copies that other people’s devices already hold may stay there, but only someone with the link could read them.</p></div><div class="act"><button class="btn final" id="delete" type="button">Close this list</button></div></section></div>${foot()}${status}<dialog class="dialog"></dialog>`)
     const ownUrl = home() + editLink(info.ownerKey)
@@ -537,10 +558,16 @@ async function listPage(info, turn) {
     }, view.details)
   } else {
     put(app, html`${banner}<div id="header"></div><div class="wrap"><div class="intro"><h2 class="count" id="count"></h2><p class="hint" id="hint">Tap “I’m getting this” so no one else buys the same thing.</p></div>
-      <ul class="gifts" id="gifts"></ul><p class="own-hint">Is this your list? Open it with your own link instead, so the surprise isn’t spoiled.</p>
+      ${arrangeBar(false)}<ul class="gifts" id="gifts"></ul><p class="own-hint">Is this your list? Open it with your own link instead, so the surprise isn’t spoiled.</p>
       <section class="part"><div><h2>Want a list of your own?</h2><p>It’s free, and nobody needs to sign up.</p></div><a class="btn quiet" href="#">Make your own list</a></section>${filePart}</div>${foot()}${status}<dialog class="dialog"></dialog>`)
   }
 
+  $('#sort').onchange = $('#from').oninput = $('#to').oninput = drawGifts
+  if (!owner) $('#surprise').onclick = () => {
+    const { from, to } = wantedRange(), i = pickOne(view.items.filter(i => within(i, from, to)), lastPick)
+    if (!i) return say(from === null && to === null ? 'There’s nothing left to pick.' : 'There’s nothing left to pick in that price range.', true)
+    showPick(i)
+  }
   $('#save-file').onclick = () => { saveFile(id, link, view.details.title); say('Saved. Look in your downloads.') }
 
   let forms = 0, editing = null // which form is showing now, and the gift it changes
@@ -705,6 +732,8 @@ async function listPage(info, turn) {
       }
       const { added, ...same } = gift
       const saved = await act(`gift ${JSON.stringify(same)}`, save, i ? 'Saved.' : 'Added.')
+      // A price range that would hide what was just saved is cleared.
+      if (saved && turn === current && !$(`li[data-gift="${CSS.escape(gift.id)}"]`)) unfilter()
       // Empties the form, unless something else has been typed or opened there meanwhile.
       if (saved && here === forms && turn === current && last === f && !typed) { giftForm(); form.elements.url.focus({ preventScroll: !!i }) }
     }
@@ -717,6 +746,7 @@ async function listPage(info, turn) {
   }
 
   const dialog = $('dialog')
+  let lastPick = null
   function ask({ title, text, yes, run, no }) {
     put(dialog, html`<form method="dialog"><h2 id="dialog-title">${title}</h2><p>${text}</p><div class="act"><button class="btn quiet" value="no">Cancel</button><button class="btn" value="yes">${yes}</button></div></form>`)
     openDialog(run, no)
@@ -737,6 +767,22 @@ async function listPage(info, turn) {
     }, 'Your list is closed. Nobody can open it now.')
     then.run?.(done)
   }, no: then.no })
+  // One gift picked at random, on its own. "Show me another" swaps it without closing the box.
+  function showPick(first) {
+    let i = first
+    const open = () => { const { from, to } = wantedRange(); return view.items.filter(g => within(g, from, to)) }
+    put(dialog, html`<form method="dialog"><p>How about this one?</p><div id="suggested" role="status"></div>
+      <div class="act"><button class="btn" value="yes">I’m getting this</button>${pickOne(open(), first.id)?.id !== first.id && html`<button class="btn quiet" type="button" data-another>Show me another</button>`}<button class="btn quiet" value="no">Close</button></div></form>`)
+    const show = () => { lastPick = i.id; put($('#suggested'), html`<div class="dialog-top"><div class="stage">${giftArt(themeOf(view.details), i, 0, i.choices.length ? '' : photo(i))}</div><div><h2 id="dialog-title" dir="auto">${i.title}</h2>${facts(i)}${choiceLine(i)}</div></div>`) }
+    show()
+    const another = dialog.querySelector('[data-another]')
+    if (another) another.onclick = () => { i = pickOne(open(), i.id) ?? i; show() }
+    openDialog(() => {
+      const now = find(i.id) // it may have been taken or changed while the box was open
+      if (now?.remaining && !now.removed) askToGet(now)
+      else say('Someone else got to this first.', true)
+    })
+  }
   function askToGet(i) {
     let many = 1
     put(dialog, html`<form method="dialog"><div class="dialog-top"><div class="stage">${giftArt(themeOf(view.details), i, 1, i.choices.length ? '' : photo(i))}</div><div><h2 id="dialog-title" dir="auto">${i.choices.length ? 'Which one are you getting?' : i.name}</h2>${facts(i)}${choiceLine(i)}</div></div>
@@ -791,6 +837,7 @@ async function listPage(info, turn) {
   offerTools(owner ? 'makerTools' : 'friendTools', {
     view: () => view, get link() { return shareAt(themeOf(view.details)) + link },
     saveGift: (change, i) => same(() => act(`gift ${i?.id} ${JSON.stringify(change)}`, async () => {
+      unfilter() // so the maker sees what the assistant saves
       if (i) await refresh()
       const now = i && find(i.id)
       if (i && !now) throw new SaveError('taken off')

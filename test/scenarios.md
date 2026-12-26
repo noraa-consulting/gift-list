@@ -147,6 +147,26 @@ Rules for all of them:
 - Steps: Another device of the maker changes its price, and this page hasn't heard yet. Change its name here. Then change a gift that the other device has just taken off.
 - Expect: The new price and the new name are both kept. The gift that was taken off stays off.
 
+**C11-1** · C11 · F · should · one browser
+- Start: A list with four gifts, one without a price, open to its maker and a friend.
+- Steps: As the friend, sort by price, then by name. Give a lowest and highest price. Press "I’m not sure what to get". Then give a range with nothing in it. As the maker, sort and give a highest price.
+- Expect: The order changes. Only gifts in the range show, and it says how many are hidden. One is suggested but not picked. An empty range says so. The maker can sort and filter too, and has no random button.
+
+**C11-2** · C11 · F · should · several browsers
+- Start: A list with prices, quantities and one really wanted gift, open to its maker and a friend.
+- Steps: Each chooses every order in "Sort by" in turn, then goes back to "Most wanted first".
+- Expect: Every order shows the gifts as it says. A gift without a price is last whenever price decides.
+
+**C11-3** · C11 · R · should · several browsers
+- Start: A list with two gifts, open to its maker and a friend.
+- Steps: The friend picks the dearer one, then gives a highest price below it. They then pick the other one from the random pop-up. The maker sets a highest price and adds a dearer gift.
+- Expect: The picked gift stays in view. The random pop-up never offers what they picked, and says when nothing is left. The maker sees the gift they just added.
+
+**C11-4** · C11 · F · should · one browser
+- Start: A list with two gifts, open to a friend.
+- Steps: Press "I’m not sure what to get", then "Show me another", then the Escape key.
+- Expect: One gift shows in a pop-up box, then the other, without closing it. Closing picks nothing.
+
 **C5-1** · C5 · F · should · several browsers
 - Start: Family list.
 - Steps: Change the name, date, note and look.

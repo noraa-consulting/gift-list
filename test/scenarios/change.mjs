@@ -5,6 +5,64 @@ const value = (p, field) => p.getByLabel(fields[field]).inputValue()
 const photo = place => place.locator('img').evaluateAll(all => all.map(i => i.complete && i.naturalWidth > 0))
 
 export default {
+  async 'C11-1'(t) {
+    const gifts = [{ name: 'Kite', price: '$30' }, { name: 'Ball', price: '$5' }, { name: 'Drum', price: '' }, { name: 'Sled', price: '$60' }]
+    const { list, maker, friend } = await t.family({ gifts }), by = v => friend.getByLabel('Sort by').selectOption(v)
+    await by('cheap'); t.same('cheapest first, no price last', await order(friend), ['Ball', 'Kite', 'Sled', 'Drum'])
+    await by('az'); t.same('by name', await order(friend), ['Ball', 'Drum', 'Kite', 'Sled'])
+    await friend.getByLabel('Lowest price').fill('10'); await friend.getByLabel('Highest price').fill('40')
+    t.same('only what’s in the range', await order(friend), ['Kite'])
+    await t.check('and it says what’s hidden', () => reads(friend, '3 gifts are hidden by the price range, including 1 without a price.'))
+    await button(friend, 'I’m not sure what to get').click()
+    await t.check('one is suggested, on its own', async () => await dialog(friend).getByRole('heading', { name: 'Kite' }).isVisible() && !await inDialog(friend, 'Show me another').count())
+    await inDialog(friend, 'Close').click()
+    t.same('nothing was picked for them', (await list.view()).filter(i => i.claims.length).length, 0)
+    await friend.getByLabel('Lowest price').fill('500'); await t.check('an empty range says so', () => reads(friend, 'No gifts in that price range.'))
+    await maker.getByLabel('Sort by').selectOption('dear'); t.same('the maker can sort too', await order(maker), ['Sled', 'Kite', 'Ball', 'Drum'])
+    await maker.getByLabel('Highest price').fill('10'); t.same('and filter', await order(maker), ['Ball'])
+    t.same('the random button is only for buyers', await button(maker, 'I’m not sure what to get').count(), 0)
+  },
+
+  async 'C11-2'(t) {
+    const gifts = [{ name: 'Kite', price: '$30', quantity: 4 }, { name: 'Ball', price: '$5', quantity: 2 }, { name: 'Drum', price: '', want: 1 }, { name: 'Sled', price: '$60' }] // listed newest first
+    const { maker, friend } = await t.family({ gifts })
+    const orders = {
+      'Most wanted first': ['Drum', 'Kite', 'Ball', 'Sled'], 'Newest first': ['Kite', 'Ball', 'Drum', 'Sled'], 'Oldest first': ['Sled', 'Drum', 'Ball', 'Kite'],
+      'Price: low to high': ['Ball', 'Kite', 'Sled', 'Drum'], 'Price: high to low': ['Sled', 'Kite', 'Ball', 'Drum'],
+      'Price for all wanted: low to high': ['Ball', 'Sled', 'Kite', 'Drum'], 'Price for all wanted: high to low': ['Kite', 'Sled', 'Ball', 'Drum'],
+      'Name: A to Z': ['Ball', 'Drum', 'Kite', 'Sled'], 'Name: Z to A': ['Sled', 'Kite', 'Drum', 'Ball'],
+    }
+    for (const [who, p] of [['a friend', friend], ['the maker', maker]]) {
+      t.same(`${who} is offered every order`, await p.getByLabel('Sort by').locator('option').allTextContents(), Object.keys(orders))
+      for (const [label, want] of [...Object.entries(orders), ...Object.entries(orders).slice(0, 1)]) { await p.getByLabel('Sort by').selectOption({ label }); t.same(`${who}: ${label}`, await order(p), want) }
+    }
+  },
+
+  async 'C11-4'(t) {
+    const { friend } = await t.family({ gifts: [{ name: 'Kite' }, { name: 'Ball' }], maker: false }), suggested = () => dialog(friend).getByRole('heading').innerText()
+    await button(friend, 'I’m not sure what to get').click()
+    const first = await suggested(); await inDialog(friend, 'Show me another').click()
+    t.same('another one is shown, in the same box', [first, await suggested()].sort(), ['Ball', 'Kite'])
+    await t.check('and the keyboard stays on the button', async () => await friend.evaluate(() => document.activeElement.textContent) === 'Show me another')
+    await friend.keyboard.press('Escape'); await t.check('Escape closes it', async () => !await dialog(friend).count())
+    await t.check('and nothing was picked', async () => await getIt(friend, 'Kite').isVisible() && await getIt(friend, 'Ball').isVisible())
+  },
+
+  async 'C11-3'(t) {
+    const gifts = [{ name: 'Kite', price: '$30' }, { name: 'Ball', price: '$5' }]
+    const { list, maker, friend } = await t.family({ gifts })
+    await pick(friend, 'Kite')
+    await friend.getByLabel('Highest price').fill('10'); t.same('what they picked stays, whatever the range', await order(friend), ['Kite', 'Ball'])
+    await friend.getByLabel('Highest price').fill(''); await button(friend, 'I’m not sure what to get').click()
+    const suggested = () => dialog(friend).getByRole('heading').innerText()
+    t.same('the one they picked isn’t suggested', [await suggested(), await inDialog(friend, 'Show me another').count()], ['Ball', 0])
+    await inDialog(friend, 'I’m getting this').click(); await inDialog(friend, 'I’ll get it').click()
+    await t.check('it can be picked from the box', async () => (await list.view()).every(i => i.claims.length === 1))
+    await button(friend, 'I’m not sure what to get').click(); await t.check('with nothing left, it says so', async () => (await status(friend).innerText()).includes('nothing left to pick'))
+    await maker.getByLabel('Highest price').fill('10'); await fill(maker, { name: 'Drum', price: '$99' }); await submit(maker)
+    await t.check('a gift added outside the range is not hidden', async () => (await order(maker)).includes('Drum') && await maker.getByLabel('Highest price').inputValue() === '')
+  },
+
   async 'C1-1'(t) {
     const { maker, friend } = await t.family(), link = 'https://shop.example/products/blue-bike'
     await fill(maker, { url: link, name: 'Blue bike', price: '$120', many: 3, exact: true }); await submit(maker)
