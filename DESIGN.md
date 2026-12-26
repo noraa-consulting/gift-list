@@ -177,7 +177,7 @@ A theme is a folder in `public/themes/` with a `theme.json` and, if it likes, it
 Target: WCAG 2.2 level AA in every theme. Checked with axe on 62 screens, with one theme for each page layout, at 320, 740 and 1280 pixels wide, plus contrast of controls and focus rings, text spacing, target size, sideways scrolling and keyboard use. Things axe missed and other checks caught: weak control contrast on the anniversary header, lost focus after picking a gift, a stale page title, and faint hint text on dark. Endless candle flicker was also removed. **Not yet done:** testing with a real screen reader or with disabled users, which a claim of conformance should rest on.
 
 ## AI assistants
-An assistant can use the page on someone's behalf, in either role: making a list, or saying what they're getting.
+An assistant can use the page on someone's behalf, in either role: making a list, or saying what they're getting or holding. The shopping list page has tools of its own, to read what's held across lists and mark it as bought. For the maker, a tool shows or saves the QR code for friends and family, but never the one for their own link.
 
 - **In the browser (WebMCP).** `public/agent.js` offers tools that do what the buttons do, through the same code. Only loaded where the browser has the feature. Chrome is still trying it out, so ordinary Chrome needs a trial token before it's on; `npm run test:agent -- --real` runs the test against the browser's own version instead of our stand-in.
 - **The maker isn't told what's been picked,** the tools never hand over the own link, and taking a gift off or closing the list waits for the person's answer on the page. Before closing, the page says what that means.

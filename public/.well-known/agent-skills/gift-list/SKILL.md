@@ -39,6 +39,7 @@ With WebMCP, the page offers these tools:
 | `read_gift_list` | The gifts on it, with their ids |
 | `add_gift`, `change_gift`, `remove_gift` | One gift at a time. Removing one waits for the person to confirm on the page |
 | `change_list_details` | Title, occasion, date or note |
+| `show_qr_code` | Shows the friends and family link as a QR code, to print from the page. Can save it as a picture too |
 | `close_gift_list` | Closes the list for good. Waits for the person to confirm on the page |
 
 Without WebMCP, use the page: fill in "What's the list for?", pick a look, press "Make my list", then use the "Add a gift" form.
@@ -50,6 +51,8 @@ Without WebMCP, use the page: fill in "What's the list for?", pick a look, press
 5. Give them the link for friends and family. Let them send it themselves unless they ask you to.
 6. Remind them to keep "Your own link" safe. It's the only way to change the list on another device.
 
+**For an invitation or a card,** show the QR code of the friends and family link. Save it in the list's look, or in plain black and white if they're putting it in a design of their own. Printing is a button they press themselves. Their own link has a QR code too, under "Your own link". Never open that one for them: anyone who sees it can change the list.
+
 **Don't spoil the surprise.** Never look up or mention what's been picked. That includes switching on "Show who's getting what", and opening the friends' link in another browser.
 
 **If they ask what's been picked,** tell them they can see it by switching on "Show who's getting what" on their list, and that it spoils the surprise. Let them do that themselves.
@@ -60,21 +63,31 @@ Without WebMCP, use the page: fill in "What's the list for?", pick a look, press
 
 | Tool | What it does |
 |---|---|
-| `read_gift_list` | The gifts, how many are still needed, and what this person is already getting |
+| `read_gift_list` | The gifts, how many are still needed, what this person is already getting, and what's on hold |
 | `say_getting_gift` | Records that they're getting one. It buys nothing |
 | `hold_gift` | Holds one for 3 days, for when they mean to buy it but haven't yet |
-| `say_not_getting_gift` | Takes that back |
+| `say_not_getting_gift` | Takes back either one |
 
 Without WebMCP, open the link and use the "I'm getting this" button next to the gift.
 
 1. Open the link they were sent and read the list.
 2. Help them choose from what's still needed. "Exact" means only that product will do. Otherwise the link is just an example. The list starts with what's wanted most.
 3. Some gifts are one of several things. Ask which one they're getting, and say so when you record it. That takes the whole gift, so nobody else gets one of the others.
-4. Say they're getting it **once they've decided**, and before they order, so nobody else buys it meanwhile.
+4. Say they're getting it **once they've decided**, and before they order, so nobody else buys it meanwhile. If they mean to buy it but not right now, such as in a shop at the weekend, hold it instead. A hold ends by itself after 3 days, so tell them until when.
 5. Their name is optional and shown to everyone else with the link. Ask before giving it.
 6. If the answer is that someone else got to it first, tell them before they buy.
+7. If someone else is holding a gift, it isn't available for now. Suggest something else, or looking again after the hold ends.
+8. Once they've bought something they were holding, say they're getting it. Otherwise it goes back to being available.
 
-Don't tell the person whose list it is what anyone has picked.
+**Their shopping list** is at https://gift-list.noraa-consulting.workers.dev/#shopping. It shows everything they're holding, from every list they've opened on this device, and has its own tools:
+
+| Tool | What it does |
+|---|---|
+| `read_shopping_list` | What they're holding, whose list each is on, and when each hold ends |
+| `say_bought_gift` | Records that they've bought one |
+| `stop_holding_gift` | Lets one go, so someone else can get it |
+
+Don't tell the person whose list it is what anyone has picked or is holding.
 
 ## Good to know
 

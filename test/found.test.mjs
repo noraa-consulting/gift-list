@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { made, pictures } from '../scripts/previews.mjs'
 import { listings } from '../scripts/listings.mjs'
 import { key, message, pages } from '../scripts/search-engines.mjs'
-import { friendTools, makerTools, startTools } from '../public/agent.js'
+import { friendTools, makerTools, shopperTools, startTools } from '../public/agent.js'
 import { COPY, HOME } from '../public/where.js'
 const read = f => readFileSync(f, 'utf8')
 
@@ -38,12 +38,12 @@ test('how it works says who runs this, what can be seen, and what happens when t
 test('the search engine key file holds its own name', () => { assert.equal(read(`public/${key()}.txt`), key()); assert.deepEqual(message(pages()).urlList, pages()) })
 test('the lists of skills match the skills (if not, run: npm run listings)', () => { for (const [f, text] of Object.entries(listings())) assert.equal(read(f), text, f) })
 test('the skill names every tool the page has, and no others', () => {
-  const page = { occasions: ['general'] }, real = new Set([startTools, makerTools, friendTools].flatMap(f => f(page)).map(t => t.name))
+  const page = { occasions: ['general'] }, real = new Set([startTools, makerTools, friendTools, shopperTools].flatMap(f => f(page)).map(t => t.name))
   const told = new Set([...read('public/.well-known/agent-skills/gift-list/SKILL.md').matchAll(/`([a-z]+(?:_[a-z]+)+)`/g)].map(m => m[1]).filter(n => n !== 'not_done'))
   assert.deepEqual([...told].sort(), [...real].sort())
 })
 test('tools stay within what browsers suggest', () => {
-  for (const t of [startTools, makerTools, friendTools].flatMap(f => f({ occasions: ['general'] }))) {
+  for (const t of [startTools, makerTools, friendTools, shopperTools].flatMap(f => f({ occasions: ['general'] }))) {
     assert.ok(t.name.length <= 30 && t.description.length <= 500, t.name)
     for (const [k, v] of Object.entries(t.inputSchema.properties)) assert.ok(k.length <= 30 && v.description.length <= 150, `${t.name}.${k}`)
   }
