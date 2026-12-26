@@ -76,7 +76,7 @@ html{-webkit-text-size-adjust:100%}
 .form .wide{grid-column:1/-1}
 .field{display:grid;gap:5px;font-weight:600;font-size:.9375rem;min-width:0;align-content:start}
 .field small{font-weight:400;font-size:.875rem;color:var(--soft)}
-.field :is(input,textarea){font:inherit;width:100%;min-height:46px;padding:9px 12px;font-size:1rem;font-weight:400;color:var(--ink);background:var(--field);border:1.5px solid var(--line-strong);border-radius:min(var(--btn-r),10px)}
+.field :is(input,textarea,select){font:inherit;width:100%;min-height:46px;padding:9px 12px;font-size:1rem;font-weight:400;color:var(--ink);background:var(--field);border:1.5px solid var(--line-strong);border-radius:min(var(--btn-r),10px)}
 .pick legend{font-weight:600;font-size:.9375rem;margin-bottom:6px}
 .pick label{display:flex;align-items:center;gap:11px;min-height:48px;padding:8px 12px;border:1.5px solid var(--line-strong);cursor:pointer}
 .pick label:first-of-type{border-radius:min(var(--btn-r),10px) min(var(--btn-r),10px) 0 0}
@@ -243,6 +243,13 @@ html{-webkit-text-size-adjust:100%}
 a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
 .text{font:inherit;font-weight:600;min-height:44px;padding:8px 0;border:0;background:none;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .field textarea{min-height:84px;resize:vertical}
+.arrange{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:14px 0 4px}
+.arrange .field{flex:1 1 100%}
+.arrange .field.price{flex:1 1 7rem}
+.arrange .btn{flex:0 1 auto}
+.arrange p{flex-basis:100%;color:var(--soft)}
+.arrange p:empty{position:absolute} /* stays in the page, so what goes in it is read out, but takes no room */
+@container (min-width:45rem){.arrange{margin-bottom:28px}.arrange .field{flex:0 1 20rem}.arrange .field.price{flex:0 1 9rem}}
 /* Every box looks the same until it is chosen, so the choice is the only one that stands out */
 .looks{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(5.875rem,100%),1fr));gap:10px}
 .looks label{display:grid;justify-items:center;align-content:start;gap:6px;padding:12px 4px 10px;border:1.5px solid var(--line-strong);border-radius:10px;background:var(--bg);color:var(--ink);font-size:.9375rem;line-height:1.25;text-align:center;cursor:pointer;position:relative}
