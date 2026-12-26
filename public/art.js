@@ -1,65 +1,13 @@
 // All the artwork, drawn in code. Nothing in here ever contains text from a list.
-/* ---------- Wrapping papers: 120 x 120 art coloured only by --p1..--p6 ---------- */
+// The gifts are in wrap.js.
 const range = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('')
-const v = n => `var(--p${n})`
-const bg = c => `<rect width="120" height="120" fill="${v(c)}"/>`
-const grid = (sx, sy, f, off = 0) => range(Math.ceil(120 / sy) + 1, r => range(Math.ceil(120 / sx) + 1, c => f(c * sx + (r % 2 ? off : 0), r * sy)))
 const star8 = (x, y, r, a, b) => range(8, i => {
   const p = (ang, rad) => `${(x + Math.sin(ang) * rad).toFixed(1)} ${(y - Math.cos(ang) * rad).toFixed(1)}`
   const t = i * Math.PI / 4, h = Math.PI / 8
   return `<path d="M${x} ${y}L${p(t - h, r * .45)}L${p(t, r)}Z" fill="${a}"/><path d="M${x} ${y}L${p(t + h, r * .45)}L${p(t, r)}Z" fill="${b}"/>`
 })
-const papers = {
-  general: [
-    bg(1) + `<path d="M0 0H120L0 120Z" fill="${v(5)}" opacity=".16"/>`,
-    bg(2) + range(11, i => `<rect x="${i * 12 + 3}" width="2.5" height="120" fill="${v(5)}"/>`),
-    bg(3) + grid(15, 13, (x, y) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${v(5)}"/>`, 7.5),
-    bg(4) + range(6, i => `<path d="M${i * 40 - 80} 120L${i * 40 + 40} 0h20L${i * 40 - 60} 120Z" fill="${v(5)}" opacity=".3"/>`)],
-  birthday: [
-    bg(2) + range(9, i => `<path d="M${i * 30 - 120} 120L${i * 30} 0h15L${i * 30 - 105} 120Z" fill="${v(1)}"/>`),
-    bg(3) + grid(30, 24, (x, y) => `<circle cx="${x}" cy="${y}" r="8" fill="${v(4)}"/>`, 15),
-    bg(5) + grid(32, 16, (x, y) => `<rect x="${x}" y="${y}" width="16" height="16" fill="${v(6)}"/>`, 16),
-    bg(4) + grid(40, 22, (x, y) => `<path d="M${x - 12} ${y + 8}q6-12 12 0t12 0" fill="none" stroke="${v(1)}" stroke-width="5" stroke-linecap="round"/>`, 20)],
-  christmas: [
-    bg(1) + grid(28, 26, (x, y) => `<path d="M${x} ${y - 10}l7 9h-4l6 8h-18l6-8h-4Z" fill="${v(5)}"/>`, 14),
-    bg(2) + grid(34, 28, (x, y) => star8(x, y, 10, v(6), v(6)), 17),
-    bg(3) + range(6, i => `<rect x="${i * 24 + 4}" width="9" height="120" fill="${v(2)}" opacity=".62"/><rect y="${i * 24 + 4}" width="120" height="9" fill="${v(2)}" opacity=".62"/>`),
-    bg(4) + grid(20, 17, (x, y) => `<path d="M${x - 3} ${y}h6M${x} ${y - 3}v6" stroke="${v(5)}" stroke-width="2" stroke-linecap="round"/>`, 10)],
-  wedding: [
-    bg(1) + grid(24, 12, (x, y) => `<circle cx="${x}" cy="${y + 12}" r="12" fill="${v(1)}" stroke="${v(3)}" stroke-width="1.5"/><circle cx="${x}" cy="${y + 12}" r="6" fill="none" stroke="${v(3)}" stroke-width="1.2"/>`, 12),
-    bg(4) + range(16, i => `<rect x="${i * 8}" width="${i % 3 ? 1.2 : 3.5}" height="120" fill="${v(5)}"/>`),
-    bg(2) + grid(30, 22, (x, y) => `<g fill="none" stroke="${v(4)}" stroke-width="2"><circle cx="${x - 4}" cy="${y}" r="6.5"/><circle cx="${x + 4}" cy="${y}" r="6.5"/></g>`, 15),
-    bg(3) + range(15, i => `<path d="M${i * 20 - 120} 120L${i * 20} 0M${i * 20 - 120} 0L${i * 20} 120" stroke="${v(1)}" stroke-width="1.2"/>`) + grid(20, 20, (x, y) => `<circle cx="${x + 10}" cy="${y}" r="2.6" fill="${v(2)}"/>`)],
-  anniversary: [
-    bg(1) + range(13, i => `<circle cx="96" cy="100" r="${i * 9 + 4}" fill="none" stroke="${v(i % 4 === 3 ? 2 : 5)}" stroke-width="2.4"/>`),
-    bg(3) + range(17, i => `<path d="M0 ${i * 8 - 6}C30 ${i * 8 - 14} 44 ${i * 8 + 10} 70 ${i * 8}S104 ${i * 8 - 8} 120 ${i * 8 + 2}" fill="none" stroke="${v(5)}" stroke-width="${i % 3 ? 1.3 : 3}"/>`),
-    bg(4) + range(10, c => range(14, r => `<path d="M${c * 14} ${r * 10 + (c % 2 ? -14 : 0)}l14 ${c % 2 ? 14 : -14}" stroke="${v(c % 2 ? 5 : 2)}" stroke-width="3.4"/>`)),
-    bg(2) + grid(34, 29, (x, y) => [3, 8, 13].map(r => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${v(1)}" stroke-width="2"/>`).join(''), 17)],
-}
 const orange = (x, y, r) => `<g transform="translate(${x} ${y}) scale(${r / 30})"><circle r="30" fill="#d96f18"/><circle r="26.5" fill="#ffdca6"/>${range(9, i => `<path transform="rotate(${i * 40})" d="M0-6L6.4-21Q0-25-6.4-21Z" fill="#f59a35" stroke="#f59a35" stroke-width="2.5" stroke-linejoin="round"/>`)}</g>`
 const sprig = (len, col = 'var(--ribbon-2)') => `<g fill="none" stroke="${col}" stroke-linecap="round" stroke-width="2.6"><path d="M0 0V${len}"/>${range(Math.floor(len / 6), i => `<path d="M0 ${i * 6 + 2}l${-13 + i * .5} 9M0 ${i * 6 + 2}l${13 - i * .5} 9"/>`)}</g>`
-const bows = {
-  general: `<path d="M0 0C-5-17-29-20-27-6-26 5-9 3 0 0 9 3 26 5 27-6 29-20 5-17 0 0Z" fill="var(--ribbon)"/><rect x="-5" y="-5" width="10" height="9" rx="2" fill="var(--ribbon)" stroke="var(--stage)" stroke-width="1.5"/>`,
-  birthday: `<g fill="none" stroke="var(--ribbon)" stroke-width="4" stroke-linecap="round"><path d="M0 0C-6-18-28-18-27-6c1 9 14 7 11-1"/><path d="M0 0C6-18 28-18 27-6c-1 9-14 7-11-1"/><path d="M0 0C-9-10-10-24 0-23s8 13 0 23"/></g>`,
-  christmas: `<g transform="rotate(-62)">${sprig(27)}</g><g transform="rotate(62)">${sprig(27)}</g>${orange(0, 0, 13)}`,
-  wedding: `<g fill="none" stroke-width="5"><path d="M0 0C-8-18-30-16-26-4-22 5-8 2 0 0-6 12-10 18-16 30" stroke="var(--ribbon)"/><path d="M0 0C8-18 30-16 26-4 22 5 8 2 0 0 6 12 10 18 16 30" stroke="var(--ribbon-2)"/></g>`,
-  anniversary: `<circle r="15" fill="var(--ribbon)"/><g fill="none" stroke="var(--ribbon-2)" stroke-width="1.8"><circle r="11"/><circle r="7.2"/><circle r="3.4"/></g>`,
-}
-export const sprite = Object.entries(papers).map(([t, list]) =>
-  list.map((art, i) => `<symbol id="${t}-${i}" viewBox="0 0 120 120">${art}</symbol>`).join('')).join('')
-
-/* ---------- A wrapped parcel. tie: 0 loose, 1 one band, 2 tied with a bow ---------- */
-const shapes = [[20, 34, 80, 76], [6, 58, 108, 52], [33, 24, 54, 86]]
-// `art` is one of our own sets by name, or { paper, bow, cross } from a theme with its own pictures (see themes.js).
-export function parcel(art, shape, tie = 0, paper = 0) {
-  const { paper: wrap, bow, cross } = typeof art === 'object' ? { ...art, bow: art.bow || bows.general } : { paper: `<use href="#${art}-${paper}" width="120" height="120"/>`, bow: bows[art], cross: art === 'christmas' || art === 'anniversary' }
-  const [x, y, w, h] = shapes[shape], cx = x + w / 2, cy = y + h * .45
-  return `<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="${x - 3}" y="107" width="${w + 6}" height="6" rx="3" fill="#000" opacity=".16"/>
-    <svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">${wrap}<rect x="${x + w - 9}" y="${y}" width="9" height="${h}" opacity=".16"/></svg>
-    ${tie ? `<rect x="${cx}" y="${y}" height="${h}" class="band-v"/>` : ''}
-    ${tie > 1 ? `<rect x="${x}" y="${cy}" width="${w}" class="band-h"/><g transform="translate(${cx} ${cross ? cy : y})">${bow}</g>` : ''}</svg>`
-}
-
 /* ---------- Header art ---------- */
 function candles(n) {
   const kinds = [
@@ -125,9 +73,9 @@ const icons = {
   wedding: icon('<g fill="none" stroke-width="4.200"><circle cx="25" cy="37" r="12" stroke="#c98a1b"/><circle cx="39" cy="37" r="12" stroke="#2f5486"/><path d="M32 27.250A12 12 0 0 1 36.800 34.900" stroke="#c98a1b"/></g><path d="M39 23l-5-6 2.500-3.500h5L44 17Z" fill="#6f9bd6"/>'),
   anniversary: icon('<path d="M32 51C20 42 13 35 13 26.500 13 20 18 16 23 16c4 0 7 2 9 5.500C34 18 37 16 41 16c5 0 10 4 10 10.500C51 35 44 42 32 51Z" fill="#a3243f"/><path d="M21 27c0-3 1.500-4.500 4-5" fill="none" stroke="#f2b48c" stroke-width="3" stroke-linecap="round"/>'),
 }
-// The sets of artwork drawn here, by name. Themes pick one, or bring their own pictures.
+// The sets of artwork drawn here, by name. Themes pick one, or bring their own pictures. `gift` draws a wrapped gift from a seed.
 export const drawn = {
-  general: { icon: icons.general, artLast: true, header: () => `<div class="art">${parcel('general', 2, 0, 3)}${parcel('general', 1, 2, 1)}${parcel('general', 0, 0, 0)}${parcel('general', 2, 2, 2)}</div>` },
+  general: { icon: icons.general, artLast: true, header: (years, gift) => `<div class="art">${[[7, 0], [45, 2], [28, 0], [57, 2]].map(([n, tie]) => gift(`present ${n}`, tie)).join('')}</div>` },
   birthday: { icon: icons.birthday, artLast: true, header: n => candles(clamp(n, 1, 12, 7)) },
   christmas: { icon: icons.christmas, header: garland },
   wedding: { icon: icons.wedding, header: knot },
