@@ -97,6 +97,7 @@ export default {
 
   async 'F6-1'(t) {
     const { list, maker, friend: lena } = await t.family(), other = await t.visit(list.friends), stop = gift => button(lena, `Stop holding this: ${gift}`)
+    await getIt(other, 'Kite').waitFor() // open, so it hears the news
     const page = () => maker.locator('#gifts').evaluate(e => e.innerHTML), before = await page()
     await getIt(lena, 'Kite').click(); await theirName(lena).fill('Lena'); await inDialog(lena, 'Hold it for 3 days').click(); await stop('Kite').waitFor(); await news(other)
     await t.check('Lena sees until when', says(lena, 'Kite', /You’re holding this until \w+day/))
@@ -115,6 +116,7 @@ export default {
 
   async 'F6-2'(t) {
     const { list, friend } = await t.family({ maker: false }), other = await t.visit(list.friends), kite = await list.gift('Kite')
+    await getIt(other, 'Kite').waitFor() // open, so it hears the news
     // The friend's own hold, but one that ends in a few seconds
     await friend.evaluate(async itemId => { const { openList } = await import('/store.js'), { readLink, toBytes } = await import('/secret.js'), info = await readLink(location.hash.slice(1)); const me = JSON.parse(localStorage.getItem(`gift:me:${info.listId}`) ?? 'null'); const l = await openList(info, { guestKey: toBytes(me) }); await l.load(); await l.hold({ itemId, name: 'Lena', until: Math.floor(Date.now() / 1000) + 5 }) }, kite.id)
     await news(other); await t.check('it’s on hold', says(other, 'Kite', /Lena is holding this/))
@@ -127,6 +129,7 @@ export default {
 
   async 'F6-3'(t) {
     const { list, friend } = await t.family({ maker: false }), other = await t.visit(list.friends), hold = async (p, gift) => { await getIt(p, gift).click(); await inDialog(p, 'Hold it for 3 days').click() }
+    await getIt(other, 'Kite').waitFor() // open, so it hears the news
     await getIt(friend, 'Lamp').click(); await getIt(other, 'Lamp').click()
     await inDialog(friend, 'Hold it for 3 days').click(); await button(friend, 'Stop holding this: Lamp').waitFor(); await inDialog(other, 'Hold it for 3 days').click()
     await t.check('only one hold counts, and the other friend is told', says(other, 'Lamp', /Someone else got to this first/))
