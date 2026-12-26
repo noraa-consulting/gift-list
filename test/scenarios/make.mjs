@@ -1,4 +1,5 @@
 // Making a list: M1 to M6
+import { qrDrawing } from '../../public/qr.js'
 import { add, button, copied, fields, fill, getIt, heading, home, makeByHand, makeList, news, reads, row, saveDetails, savesFrom, second, site, status, toAdd, toMake } from './helpers.mjs'
 
 const editing = p => toAdd(p).isVisible()
@@ -78,6 +79,30 @@ export default {
     await t.check('a gift added there shows on the first device', () => row(maker, 'Globe').isVisible())
     await other.reload()
     await t.check('after a reload, the other device can still edit', () => editing(other))
+  },
+
+  async 'M4-3'(t) {
+    const { list, maker } = await t.family({ friend: false, maker: { setup: () => { window.printed = 0; window.print = () => { window.printed++ } } } }), asked = [], shown = what => maker.locator(what).evaluate(e => e.checkVisibility())
+    const code = maker.locator('.for-print .code path')
+    maker.on('request', r => { if (!/\/(api|qr\.js)/.test(new URL(r.url()).pathname) && !r.url().startsWith('blob:')) asked.push(r.url()) })
+    await maker.locator('#own-link').evaluate(e => { e.open = true })
+    for (const [name, open, link, spare] of [['the friends link', 'Show QR code', `${site}/${list.friends}`, null], ['the own link', 'Print it as a QR code', `${site}/${list.own}`, `${second}${list.own}`]]) {
+      await button(maker, open).click(); await code.waitFor()
+      await t.check(`the code holds exactly ${name}`, qrDrawing(link).includes(await code.getAttribute('d')))
+      t.same('and the address printed is the same', await maker.locator('.address').allTextContents(), [link, spare].filter(Boolean))
+      for (const [way, page] of [['Print a full page', true], ['Print just the code', false]]) {
+        await button(maker, way).click(); await maker.emulateMedia({ media: 'print' })
+        t.same(`“${way}” prints that and never the list`, [await shown('.for-print .code'), await shown('.paper-head'), await shown('.on-paper'), await shown('#gifts'), await shown('.for-print .act')], [true, page, page, false, false])
+        await maker.emulateMedia({ media: null })
+      }
+      t.same('it asked to print twice', await maker.evaluate(() => { const n = window.printed; window.printed = 0; return n }), 2)
+      const [file] = await Promise.all([maker.waitForEvent('download'), button(maker, 'Save as a picture').click()])
+      await t.check('it can be saved as a picture', file.suggestedFilename().endsWith('.png'))
+      if (spare) await t.check('and says not to share it', () => reads(maker, 'Don’t share it.'))
+      await maker.locator('dialog').getByRole('button', { name: 'Close', exact: true }).click()
+    }
+    await maker.emulateMedia({ media: 'print' }); await t.check('with nothing open, the page prints as before', await shown('#gifts')); await maker.emulateMedia({ media: null })
+    t.same('nothing was sent anywhere', asked, [])
   },
 
   async 'M4-2'(t) {

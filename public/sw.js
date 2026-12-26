@@ -3,7 +3,7 @@
 // It never touches lists (/api) or anything from another site, such as shop pictures.
 // If this ever has to be switched off, publish an sw.js that deletes this cache and unregisters itself. Don't just remove the file.
 const NAME = 'gift-list-site', WAIT = 5000
-const FILES = ['/agent.js', '/', '/app.js', '/arrange.js', '/art.js', '/away.js', '/cover.js', '/how-it-works', '/linkname.js', '/meet.js', '/nerds', '/nerds.js', '/papers.js', '/picture.js', '/pieces.js', '/record.js', '/rules.js', '/secret.js',
+const FILES = ['/agent.js', '/', '/app.js', '/arrange.js', '/art.js', '/away.js', '/cover.js', '/how-it-works', '/linkname.js', '/meet.js', '/nerds', '/nerds.js', '/papers.js', '/picture.js', '/pieces.js', '/qr.js', '/record.js', '/rules.js', '/secret.js',
   '/shops.js', '/store.js', '/style.css', '/themes.js', '/themes/index.json', '/vendor/sign.js', '/where.js', '/wrap.js'] // a test checks that nothing is missing
 const BASE = new URL(self.registration.scope).pathname.slice(0, -1) // the copy on GitHub lives in a folder
 const nameOf = url => { const { origin, pathname } = new URL(url); return origin === location.origin && pathname.startsWith(`${BASE}/`) ? pathname.slice(BASE.length) : null }

@@ -73,6 +73,7 @@ export async function audit() {
     localStorage.setItem('gift:own:' + l.id, JSON.stringify(l.own)); localStorage.removeItem('gift:saved:' + l.id)
     location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); location.hash = l.link; await until(() => q('#gift-form h2') && q('#gifts li h3'))
     q('#spoil').click(); q('#change-open').click(); document.querySelectorAll('details').forEach(d => { d.open = true }); document.querySelectorAll('.link-box').forEach(b => { b.hidden = false }); await run(look + ' own list')
+    if (look === 'general') for (const which of ['list', 'own']) { q('#qr-' + which).click(); await until(() => q('.for-print[open]')); await run('QR code, ' + which); q('dialog').close('no') }
     q('[data-act=edit][aria-label*=bowl]').click(); await until(() => document.querySelectorAll('.choice-form').length === 2); q('[data-more]').click(); await run(look + ' choices form'); q('[data-cancel]').click()
     q('[data-act=remove]').click(); await run(look + ' confirm'); q('dialog').close('no')
   }

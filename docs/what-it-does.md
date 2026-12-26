@@ -20,8 +20,8 @@ A gift list anyone can make and share with one link. No accounts, no ads, no aff
 **Making a list**
 - M1 Name it, with an optional date and short note
 - M2 Pick a look: any occasion, birthday, Christmas, wedding, anniversary (some ask for an age or number of years)
-- M3 Copy the link for friends and family
-- M4 Copy your own link, or email it to yourself
+- M3 Copy the link for friends and family, or show it as a QR code to print or save
+- M4 Copy your own link, email it to yourself, or print it as a QR code
 - M5 See the lists you've made or opened, on the start page
 - M6 Open a list by pasting its link, or from a saved file
 
