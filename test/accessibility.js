@@ -58,7 +58,7 @@ export async function audit() {
   localStorage.removeItem('gift:kept')
   for (const [look, l] of Object.entries(lists)) {
     localStorage.removeItem('gift:own:' + l.id)
-    location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); if (look === 'general') { q('[name=look][value=christmas]').click(); await until(() => !q('[data-themes]').hidden); q('#helping').hidden = false; await run('start page') }
+    location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); if (look === 'general') { q('[name=look][value=christmas]').click(); await until(() => !q('[data-themes]').hidden); q('#helping').hidden = false; await run('start page'); const cam = navigator.mediaDevices.getUserMedia; navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError') }; try { q('#scan').click(); await until(() => /allowed/.test(q('#scan-says')?.textContent)); await run('scan') } finally { navigator.mediaDevices.getUserMedia = cam; q('dialog').close('no') } }
     location.hash = l.link; await until(() => q('#count')?.textContent)
     await until(() => q('.beaten') && q('.is-mine') && q('[data-act=checked]')); await run(look + ' friends')
     if (look === 'general') { location.hash = 'shopping'; await until(() => q('[data-act=bought]')); await run('shopping'); location.hash = l.link; await until(() => q('.beaten') && q('.is-mine') && q('[data-act=checked]')) }

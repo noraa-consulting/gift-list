@@ -401,6 +401,9 @@ a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
 .choice-picture{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;font-size:.9375rem}.choice-picture img{width:48px;height:48px;object-fit:contain;background:#fff;border:1px solid var(--line)}
 .choice-picture input{width:24px;height:24px;margin:0;accent-color:var(--accent)}
 
+.camera{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:min(var(--btn-r),12px)}
+.camera.mirror{transform:scaleX(-1)}
+
 /* A link as a QR code, in the list's own look. The code itself is always on white, so it scans. */
 .card{background:var(--head-bg);color:var(--head-ink);border:3px solid var(--accent);border-radius:min(var(--btn-r),14px);padding:14px;display:grid;gap:12px;justify-self:center;width:min(100%,20rem)}
 .card-top{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center}

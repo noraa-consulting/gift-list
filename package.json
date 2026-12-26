@@ -4,14 +4,14 @@
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
-    "vendor": "esbuild src/vendor-entry.js --bundle --format=esm --minify --outfile=public/vendor/sign.js",
+    "vendor": "esbuild src/vendor-entry.js --bundle --format=esm --minify --outfile=public/vendor/sign.js && esbuild src/vendor-scan.js --bundle --format=esm --minify --outfile=public/vendor/scan.js",
     "start": "node -e \"require('fs').existsSync('.dev.vars')||require('fs').writeFileSync('.dev.vars','HOST_KEY='+require('crypto').randomBytes(32).toString('hex'))\" && wrangler dev --port 8787",
     "themes": "node scripts/themes.mjs",
     "shops": "node scripts/shops.mjs",
     "previews": "node scripts/previews.mjs",
     "listings": "node scripts/listings.mjs",
     "test": "node --test test/themes.test.mjs test/wrap.test.mjs test/replay.test.mjs test/linkname.test.mjs test/shops.test.mjs test/setup.test.mjs test/shared-list.test.mjs test/found.test.mjs test/arrange.test.mjs test/qr.test.mjs experiments/no-host/witness.test.mjs experiments/shared-record/simulate.test.mjs",
-    "test:vendor": "esbuild src/vendor-entry.js --bundle --format=esm --minify --outfile=.wrangler/sign.js && cmp .wrangler/sign.js public/vendor/sign.js",
+    "test:vendor": "esbuild src/vendor-entry.js --bundle --format=esm --minify --outfile=.wrangler/sign.js && cmp .wrangler/sign.js public/vendor/sign.js && esbuild src/vendor-scan.js --bundle --format=esm --minify --outfile=.wrangler/scan.js && cmp .wrangler/scan.js public/vendor/scan.js",
     "test:server": "node test/server.mjs",
     "test:a11y": "node test/accessibility.mjs",
     "test:browser": "node test/browser.mjs",
@@ -33,6 +33,7 @@
     "lighthouse": "^13.9.1",
     "nostr-tools": "^2.26.1",
     "playwright-core": "^1.66.1",
+    "qr": "^0.7.2",
     "wrangler": "^4.177.0"
   }
 }
