@@ -267,6 +267,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Auchan | auchan.fr | 7,329 | yes | – | – |
 | GoPro | gopro.com | 7,380 | yes | – | – |
 | CafePress | cafepress.com | 7,384 | yes | – | – |
+| Roborock | us.roborock.com | 7,411 | yes | yes | yes |
 | BigBadToyStore | bigbadtoystore.com | 7,434 | yes | – | – |
 | Anker | anker.com | 7,445 | yes | – | – |
 | The Range | therange.co.uk | 7,474 | yes | – | – |
@@ -439,6 +440,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Myer | myer.com.au | 16,647 | yes | – | – |
 | Wickes | wickes.co.uk | 16,660 | yes | – | – |
 | Frávega | fravega.com | 16,803 | yes | – | – |
+| Pokémon Center | pokemoncenter.com | 16,831 | yes | – | – |
 | Castorama | castorama.fr, castorama.pl | 16,885 | yes | yes | yes |
 | New Look | newlook.com | 16,887 | yes | – | – |
 | Intermarché | intermarche.com | 16,904 | yes | – | – |

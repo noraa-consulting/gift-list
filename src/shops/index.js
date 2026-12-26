@@ -586,6 +586,8 @@ import tomtoc from './tomtoc.js'
 import indigoca from './indigoca.js'
 import withings from './withings.js'
 import dickies from './dickies.js'
+import pokemoncenter from './pokemoncenter.js'
+import roborock from './roborock.js'
 
 export const shops = [
   pinduoduo, douyin, taobao, tmall, kuaishou, amazon, shopee, jd, wildberries, tiktokshop,
@@ -632,5 +634,5 @@ export const shops = [
   brooklinen, baublebar, bonobos, hyperx, ninewest, therabody, spigen, gorjana, papersource, thirdlove, lodgecastiron, pier1, kyliecosmetics,
   goodamerican, parachutehome, bluemercury, brookstone, melissaanddoug, taylorstitch, gouletpens, bowflex, touchofmodern, hyperice, titanfitness,
   instantpot, morphe, liquiddeath, primary, herschel, cuyana, nyandcompany, marinelayer, outdoorvoices, burrow, southerntide, tomtoc,
-  indigoca, withings, dickies,
+  indigoca, withings, dickies, pokemoncenter, roborock,
 ]
