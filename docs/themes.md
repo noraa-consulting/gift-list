@@ -13,6 +13,8 @@ A theme is a folder of pictures and one settings file. You don't need to write a
 
 SVG is best because it stays sharp. PNG, JPG and WebP work too. Keep each picture under 150 KB.
 
+Every gift is wrapped differently. In a theme with its own papers, about half the gifts use those, each cut and turned a little differently. The site makes up the rest from `p1` to `p6`. If the theme has a `bow.svg`, only papers its ribbon stands out on are used.
+
 Leave words out of the pictures: people who can't see them would miss those words.
 
 ## Make it
@@ -45,6 +47,7 @@ The colours that matter most:
 | `line`, `line-strong` | Thin lines, and the edges of boxes you type in |
 | `alert`, `alert-soft` | Warnings, and the background behind them |
 | `ribbon`, `band` | The ribbon's colour and width |
+| `p1` to `p6` | The colours of the wrapping papers the site makes up. Pick six from your own pictures, some light and some dark |
 
 Colours look like `#1b2260`. `stage-r` and `btn-r` set how round the corners are.
 

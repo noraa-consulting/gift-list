@@ -32,6 +32,12 @@
     "font": "\"Avenir Next\",\"Nunito\",\"Segoe UI\",Cantarell,Roboto,system-ui,sans-serif",
     "display": "\"Arial Rounded MT Bold\",ui-rounded,\"SF Pro Rounded\",\"Nunito\",\"Fira Sans\",\"Trebuchet MS\",sans-serif",
     "display-w": "800",
+    "p1": "#f2647b",
+    "p2": "#8a63d2",
+    "p3": "#ffc545",
+    "p4": "#4fb3a5",
+    "p5": "#ffffff",
+    "p6": "#ff8f4d",
     "ribbon": "#33234d",
     "band": "7"
   }

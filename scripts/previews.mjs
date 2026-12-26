@@ -36,7 +36,7 @@ const scene = t => `<!doctype html><meta charset="utf-8"><link rel="stylesheet" 
   h1{position:absolute;left:80px;top:var(--up,0px);height:630px;width:520px;display:flex;align-items:center;margin:0;color:var(--words)!important;font:var(--display-w,700) 90px/1.08 var(--display,var(--font));letter-spacing:var(--display-ls,0)}
   #presents>svg{position:absolute;overflow:visible}
   .art{position:absolute!important;left:0;width:1200px;height:250px;max-width:none;object-fit:cover}
-</style><body><svg id="sprite" width="0" height="0"></svg><div id="art"></div><div id="presents"></div><h1></h1></body>`
+</style><body><div id="art"></div><div id="presents"></div><h1></h1></body>`
 
 // The words have to be easy to read against everything really behind them (WCAG 2.2 AA asks 3 for words this big; we ask 4.5).
 async function worst(tab, words) {
@@ -63,15 +63,15 @@ export async function draw({ keep = true } = {}) {
     for (const t of all().themes) {
       const pale = contrast(t.style['head-bg'], '#ffffff') < 1.4 // too close to the white of a chat, so use the theme's strongest colour
       await tab.goto('http://localhost/')
-      await tab.evaluate(async ({ t, title, back, words, big }) => {
-        const { sprite } = await import('/art.js'), { headerArt, wear, wrapped } = await import('/themes.js'), $ = s => document.querySelector(s)
-        $('#sprite').innerHTML = sprite; wear(t); document.body.style.setProperty('--back', back); document.body.style.setProperty('--words', words); $('h1').textContent = title.replace('gift list', 'gift\u00a0list')
+      await tab.evaluate(async ({ t, title, back, words }) => {
+        const { headerArt, wear, wrapped } = await import('/themes.js'), $ = s => document.querySelector(s)
+        wear(t); document.body.style.setProperty('--back', back); document.body.style.setProperty('--words', words); $('h1').textContent = title.replace('gift list', 'gift\u00a0list')
         if (['banner', 'hanging'].includes(t.layout)) { $('#art').innerHTML = headerArt(t); $('.art').style[t.layout === 'hanging' ? 'top' : 'bottom'] = 0; $('h1').style.setProperty('--up', t.layout === 'hanging' ? '60px' : '-100px') }
-        const place = (i, shape, x, y, size) => { const e = document.createElement('div'); e.innerHTML = wrapped(t, i, shape, 2); const s = e.firstChild; Object.assign(s.style, { left: `${x}px`, top: `${y}px`, width: `${size}px`, height: `${size}px` }); $('#presents').append(s) }
+        const place = (seed, x, y, size) => { const e = document.createElement('div'); e.innerHTML = wrapped(t, seed, 2); const s = e.firstChild; Object.assign(s.style, { left: `${x}px`, top: `${y}px`, width: `${size}px`, height: `${size}px` }); $('#presents').append(s) }
         const [x, y] = [620, t.layout === 'hanging' ? 185 : 150]
-        place(2, 2, x + 175, y - 70, 480); place(big, 0, x - 60, y + 20, 430); place(1, 1, x + 215, y + 170, 290)
+        place('present 28', x + 175, y - 70, 480); place('present 46', x - 60, y + 20, 430); place('present 8', x + 215, y + 170, 290)
         await Promise.all([...document.images].map(i => i.decode())); await document.fonts.ready
-      }, { t, title: titleOf(t), big: pale ? 3 : 0, back: t.style[pale ? 'accent' : 'head-bg'], words: t.style[pale ? 'on-accent' : 'head-ink'] })
+      }, { t, title: titleOf(t), back: t.style[pale ? 'accent' : 'head-bg'], words: t.style[pale ? 'on-accent' : 'head-ink'] })
       await tab.waitForTimeout(150)
       const least = await worst(tab, t.style[pale ? 'on-accent' : 'head-ink'])
       results.push([t.id, least])

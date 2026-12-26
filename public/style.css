@@ -232,11 +232,8 @@ html{-webkit-text-size-adjust:100%}
 /* ------------------------------------------------------------------
    App only: page frame, start page, links and messages
 ------------------------------------------------------------------- */
-#sprite{position:absolute}
 /* Colour fills the window. --gut is the side space that keeps the content centred in it. */
 #app{--gut:16px;min-height:100vh;background:var(--bg)}
-.band-v{width:calc(var(--band)*1px);transform:translateX(calc(var(--band)*-.5px));fill:var(--ribbon-v,var(--ribbon))}
-.band-h{height:calc(var(--band)*1px);transform:translateY(calc(var(--band)*-.5px));fill:var(--ribbon)}
 .gl :where(h1){margin:0}
 .gl h1:focus{outline:none}
 .btn:disabled{opacity:.6;cursor:default}
