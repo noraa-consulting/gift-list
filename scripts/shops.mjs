@@ -51,9 +51,9 @@ ${await list(more.filter(s => !s.extra))}
 
 Fitbit, Fujifilm and Raspberry Pi were left out because they send buyers to other shops, Veepee because only members can see its products, and Torrid because it turned us away and we found no product link to test with.
 
-# Less busy shops that give everything
+# Less busy shops that were easy to add
 
-These aren't among the busiest, but they let a web page ask for the name, picture and price, so they were easy to add.
+These aren't among the busiest, but they let a web page ask about a product.
 
 | Shop | Website | Place | Name | Picture | Price |
 |---|---|---|---|---|---|

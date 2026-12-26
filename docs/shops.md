@@ -524,9 +524,9 @@ These are in the order of how popular each website is, not how much it sells, be
 
 Fitbit, Fujifilm and Raspberry Pi were left out because they send buyers to other shops, Veepee because only members can see its products, and Torrid because it turned us away and we found no product link to test with.
 
-# Less busy shops that give everything
+# Less busy shops that were easy to add
 
-These aren't among the busiest, but they let a web page ask for the name, picture and price, so they were easy to add.
+These aren't among the busiest, but they let a web page ask about a product.
 
 | Shop | Website | Place | Name | Picture | Price |
 |---|---|---|---|---|---|
@@ -597,6 +597,13 @@ These aren't among the busiest, but they let a web page ask for the name, pictur
 | New York & Company | nyandcompany.com | 165,227 | yes | yes | yes |
 | Marine Layer | marinelayer.com | 172,040 | yes | yes | yes |
 | Outdoor Voices | outdoorvoices.com | 212,614 | yes | yes | yes |
+| Selkie | selkiecollection.com | 225,007 | yes | yes | yes |
 | Burrow | burrow.com | 268,108 | yes | yes | yes |
 | Southern Tide | southerntide.com | 272,610 | yes | yes | yes |
 | tomtoc | tomtoc.com | 297,942 | yes | yes | yes |
+| Jelliebend | jelliebend.com | 559,994 | yes | yes | yes |
+| MoonSleep | moonsleep.co | 606,678 | yes | yes | yes |
+| Supacore | supacore.com | 720,322 | yes | yes | yes |
+| TrailCam Pro | trailcampro.com | 1,308,606 | yes | yes | yes |
+| Li-ion Wholesale | liionwholesale.com | 1,766,177 | yes | yes | yes |
+| M5Shark | m5shark.com | 3,400,980 | yes | yes | yes |

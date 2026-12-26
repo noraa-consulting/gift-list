@@ -463,7 +463,14 @@
 {"id": "nyandcompany", "name": "New York & Company", "site": "nyandcompany.com", "rank": 165227, "extra": true},
 {"id": "marinelayer", "name": "Marine Layer", "site": "marinelayer.com", "rank": 172040, "extra": true},
 {"id": "outdoorvoices", "name": "Outdoor Voices", "site": "outdoorvoices.com", "rank": 212614, "extra": true},
+{"id": "selkie", "name": "Selkie", "site": "selkiecollection.com", "rank": 225007, "extra": true},
 {"id": "burrow", "name": "Burrow", "site": "burrow.com", "rank": 268108, "extra": true},
 {"id": "southerntide", "name": "Southern Tide", "site": "southerntide.com", "rank": 272610, "extra": true},
-{"id": "tomtoc", "name": "tomtoc", "site": "tomtoc.com", "rank": 297942, "extra": true}
+{"id": "tomtoc", "name": "tomtoc", "site": "tomtoc.com", "rank": 297942, "extra": true},
+{"id": "jelliebend", "name": "Jelliebend", "site": "jelliebend.com", "rank": 559994, "extra": true},
+{"id": "moonsleep", "name": "MoonSleep", "site": "moonsleep.co", "rank": 606678, "extra": true},
+{"id": "supacore", "name": "Supacore", "site": "supacore.com", "rank": 720322, "extra": true},
+{"id": "trailcampro", "name": "TrailCam Pro", "site": "trailcampro.com", "rank": 1308606, "extra": true},
+{"id": "liionwholesale", "name": "Li-ion Wholesale", "site": "liionwholesale.com", "rank": 1766177, "extra": true},
+{"id": "m5shark", "name": "M5Shark", "site": "m5shark.com", "rank": 3400980, "extra": true}
 ]
