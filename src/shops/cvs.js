@@ -4,7 +4,8 @@ import { wordsIn } from '../../public/linkname.js'
 const pictureHost = 'https://www.cvs.com'
 
 // Links look like /shop/e-l-f-16hr-camo-concealer-prodid-2370023
-// CVS lets other sites read its pages, but not every time. When it doesn't, the name comes from the link.
+// CVS often refuses to let other sites read its pages. It answered on 25 December 2026, then refused every time later that day.
+// We still ask, in case it answers. When it doesn't, the name comes from the link.
 export default {
   name: 'CVS',
   owns: host => /(^|\.)cvs\.com$/.test(host),

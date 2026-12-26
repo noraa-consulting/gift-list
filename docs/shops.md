@@ -120,6 +120,8 @@ The same shop can also have very different sales in different sources. Shops tha
 
 These are in the order of how popular each website is, not how much it sells, because most shops don't publish that. The number is the site's place in [Tranco](https://tranco-list.eu), a public list of the world's most popular websites made for research: the middle one of its daily places in the 30 days to 24 December 2026. We looked up nearly 1,000 well-known shops, so a busy one we didn't think of could be missing. For a company with several addresses, it's the best one's place. The number is for the whole website, so companies such as Microsoft and Apple are high for more than their shops.
 
+**At times** means the shop has answered us, but often refuses. Then the name still comes from the link.
+
 | Shop | Website | Place | Name | Picture | Price |
 |---|---|---|---|---|---|
 | Microsoft | microsoft.com | 9 | yes | yes | yes |
@@ -171,7 +173,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Gap | gap.com | 3,702 | – | – | – |
 | Tesco | tesco.com | 3,788 | – | – | – |
 | MSI | msi.com | 3,807 | yes | – | – |
-| CVS | cvs.com | 3,989 | yes | yes | yes |
+| CVS | cvs.com | 3,989 | yes | at times | at times |
 | Chewy | chewy.com | 3,995 | yes | – | – |
 | Next | next.co.uk | 4,080 | – | – | – |
 | Victoria’s Secret | victoriassecret.com | 4,169 | yes | – | – |
@@ -213,7 +215,7 @@ These are in the order of how popular each website is, not how much it sells, be
 | Ulta Beauty | ulta.com | 5,614 | yes | yes | – |
 | Canon | canon.com | 5,636 | yes | – | – |
 | iFixit | ifixit.com | 5,638 | yes | yes | yes |
-| B&Q | diy.com | 5,652 | yes | yes | yes |
+| B&Q | diy.com | 5,652 | yes | at times | at times |
 | Tractor Supply | tractorsupply.com | 5,664 | yes | – | – |
 | Harbor Freight | harborfreight.com | 5,671 | yes | – | – |
 | MediaMarkt | mediamarkt.de, mediamarkt.nl, mediamarkt.es, mediamarkt.com.tr | 5,699 | yes | – | – |
