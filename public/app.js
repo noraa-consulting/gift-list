@@ -883,10 +883,11 @@ async function listPage(info, turn) {
     openDialog(close, close)
     return save
   }
+  // Browsers say a box has closed a moment later. If another has opened by then, that isn't about this one.
   function openDialog(run, no) {
     dialog.setAttribute('aria-labelledby', 'dialog-title')
     dialog.returnValue = ''
-    dialog.onclose = () => { const said = dialog.returnValue; if (said === 'yes' || said === 'hold') run(said); else no?.() }
+    dialog.onclose = () => { if (dialog.open) return; const said = dialog.returnValue; if (said === 'yes' || said === 'hold') run(said); else no?.() }
     dialog.showModal()
   }
   // `run` gets a promise of whether it worked. The start page opens a moment later, so whoever asked hears back first.
