@@ -26,6 +26,7 @@ export async function build() {
     for (const [k, g] of [['open', { name: 'Teapot', url: 'https://www.amazon.com/dp/B00006JSUA', price: '$38' }], ['mine', { name: 'Drill', exact: true, url: 'https://www.amazon.com/dp/B07FZ8S74R' }]]) await owner.saveItem({ quantity: 1, ...g, id: ids[k] })
     for (const k of ['some', 'full', 'beaten']) await sam.claim({ itemId: ids[k], name: 'Sam', quantity: 1 })
     for (const k of ['mine', 'beaten', 'gone']) await me.claim({ itemId: ids[k], name: 'Lena' })
+    await me.hold({ itemId: ids.open, name: 'Lena' }); await (await openList(friends, { guestKey: generateSecretKey() })).hold({ itemId: ids.some, name: 'Lee' })
     await owner.removeItem({ id: ids.gone, name: 'Vase' })
     mem('me:' + info.listId, toText(mine)); mem('picked:' + info.listId, { [ids.mine]: { name: 'Hand drill', url: '', price: '$30', exact: false } }) // so it shows as changed
     out[look] = { link, id: info.listId, own: toText(ownerKey) }
