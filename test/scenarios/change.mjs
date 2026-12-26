@@ -353,7 +353,7 @@ export default {
     await t.check('losing a choice they didn’t pick doesn’t bother them', async () => /You’re getting Big tent/.test(await text(row(friend, 'Small tent or Big tent'))) && !/was changed/.test(await text(row(friend, 'Small tent or Big tent'))))
     await changeIt(maker, 'Small tent or Big tent').click(); await button(maker, 'Remove choice 2').click(); await saveGift(maker).click(); await status(maker).getByText('Saved.').waitFor(); await news(friend)
     await t.check('losing the one they picked is pointed out', async () => /The one you picked isn’t one of the choices any more/.test(await text(row(friend, 'Small tent'))))
-    await dropIt(friend, 'Small tent').click(); await news(other)
+    await dropIt(friend, 'Small tent').click(); await status(friend).getByText('Done.').waitFor(); await news(other)
     await t.check('and changing their mind frees the gift', () => getIt(other, 'Small tent').isVisible())
   },
 
