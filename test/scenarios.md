@@ -259,6 +259,11 @@ Rules for all of them:
 - Steps: Everyone looks again.
 - Expect: One hold counts, and the other friend is told someone got there first. Whoever is getting a gift comes before whoever holds it, and the holder is told not to buy it. The holder of the gift that's gone is told too.
 
+**F7-1** · F7, F6 · F · must · several browsers
+- Start: One friend has opened two lists, and holds a gift on each. They also have a list of their own.
+- Steps: Open "Your shopping list" from the start page. Say one has been got, by mistake, and undo it. Say the other has been got. Someone else picks a gift this friend holds.
+- Expect: Both gifts show under the name of their own list, and nothing else does. What's marked shows as picked to everyone on that list, and stays in view so a slip can be undone. The friend is told not to buy the one someone else got.
+
 ## When things go wrong
 
 **R1-1** · R1 · R · should · one browser
@@ -458,6 +463,7 @@ Rules for all of them:
 | F4 | server, replay, browser (picked offline) | F4-1, F4-2, U-3 |
 | F5 | none | F5-1 |
 | F6 | replay, agent, a11y (how it looks) | F6-1, F6-2, F6-3 |
+| F7 | a11y (how it looks) | F7-1 |
 | R1 | browser, server | R1-1, R4-2, W-5, W-8, W-11 |
 | R2 | browser, server | none needed |
 | R3 | browser, server | none needed |

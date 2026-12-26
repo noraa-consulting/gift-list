@@ -86,7 +86,7 @@ test('content only opens with the right link and in its own place, and hides its
 })
 
 const hold = (who, quantity = 1, until = n + 100) => entry(CLAIM, who, 'hidden', { itemId: 'mug', quantity: 0, name: who, hold: quantity, until })
-const holds = (entries, me, now = n) => { const [i] = replay(entries, me, new Set(), now).items; return { remaining: i.remaining, free: i.free, ended: i.ended, holds: i.holds.map(h => [h.name, h.secured]) } }
+const holds = (entries, me, now = n) => { const [i] = replay(entries, me, new Set(), now).items; return { remaining: i.remaining, free: i.free, ended: !!i.ended, holds: i.holds.map(h => [h.name, h.secured]) } }
 
 test('a hold keeps a gift for someone, but it still counts as needed, and it ends by itself', () => {
   const entries = [item({ quantity: 3 }), hold('ann', 2)], after = n + 200

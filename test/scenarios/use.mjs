@@ -1,5 +1,5 @@
-// Using a list: F1 to F6
-import { button, changeIt, dialog, dropIt, fill, getIt, heard, inDialog, news, paste, pause, pick, reads, row, saveGift, savesFrom, status, submit, text } from './helpers.mjs'
+// Using a list: F1 to F7
+import { button, changeIt, dialog, dropIt, fill, getIt, heard, home, inDialog, news, paste, pause, pick, reads, row, saveGift, savesFrom, status, submit, text } from './helpers.mjs'
 
 const theirName = p => dialog(p).getByLabel('Your name (optional)')
 const confirm = p => inDialog(p, 'I’ll get it').click()
@@ -138,5 +138,20 @@ export default {
     await t.check('whoever is getting it comes first, and the holder is told', says(friend, 'Kite', /Someone else got to this first.*don’t buy it.*Ben is getting this/))
     await hold(friend, 'Teapot'); await button(friend, 'Stop holding this: Teapot').waitFor(); await list.owner.removeItem(await list.gift('Teapot')); await news(friend)
     await t.check('and told when a gift they hold is taken off the list', says(friend, 'Teapot', /This was taken off the list/))
+  },
+
+  async 'F7-1'(t) {
+    const [{ list: a, friend }, { list: b }] = await Promise.all([t.family({ maker: false, title: 'Robin’s list' }), t.family({ maker: false, friend: false, title: 'Ola’s list' })])
+    const hold = async gift => { await getIt(friend, gift).click(); await inDialog(friend, 'Hold it for 3 days').click(); await button(friend, `Stop holding this: ${gift}`).waitFor(); await status(friend).getByText('Saved.').waitFor() }
+    const open = async link => { await friend.evaluate(l => { location.hash = l }, link); await getIt(friend, 'Cups').waitFor() }, under = title => friend.locator('.shop-for').filter({ has: friend.getByRole('heading', { name: title }) }), got = gift => button(friend, `I’ve got it: ${gift}`)
+    await hold('Kite'); await open(b.friends); await hold('Lamp'); await hold('Teapot'); await home(friend)
+    await friend.getByRole('link', { name: 'Your shopping list' }).click(); await got('Kite').waitFor()
+    t.same('each gift is under its own list, and nothing else is there', [await under('Robin’s list').getByRole('heading', { level: 3 }).allTextContents(), (await under('Ola’s list').getByRole('heading', { level: 3 }).allTextContents()).sort()], [['Kite'], ['Lamp', 'Teapot']])
+    await t.check('and it says how many there are to buy', () => reads(friend, '3 gifts to buy'))
+    await got('Kite').click(); await dropIt(friend, 'Kite').waitFor(); await t.check('what’s been got is picked, for everyone on that list', async () => (await a.gift('Kite')).claims.length === 1 && (await b.gift('Kite')).claims.length === 0)
+    await dropIt(friend, 'Kite').click(); await t.check('a slip can be undone', async () => (await a.gift('Kite')).claims.length === 0)
+    await got('Lamp').click(); await t.check('the other list gets its own', async () => (await b.gift('Lamp')).claims.length === 1)
+    await b.pick('Teapot', 'Ben'); await news(friend)
+    await t.check('and they’re told when someone else got one', async () => /Someone else got to this first.*Ben is getting this/.test(await text(under('Ola’s list'))))
   },
 }

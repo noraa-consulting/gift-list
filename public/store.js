@@ -281,15 +281,17 @@ export function replay(entries, me = null, unsent = new Set(), now = Date.now() 
     // Whoever is getting it comes before anyone who only means to. `remaining` counts what nobody is getting yet, `free` what this person could still take.
     let left = remaining, free = remaining
     const forThis = held.filter(x => x.content.itemId === id)
+    const choiceOf = c => all.find(o => o.id === (c.choice ?? 'first')) ?? null, over = forThis.find(x => x.e.pubkey === me && x.until <= now)?.content
     const holds = forThis.filter(x => x.until > now).map(({ e: he, content, until }) => {
       const secured = Math.min(content.hold, left), mine = he.pubkey === me
       left -= secured
       if (!mine) free -= secured
-      return { id: he.id, name: text(content.name, 60), quantity: content.hold, secured, mine, until, choice: all.find(o => o.id === (content.choice ?? 'first')) ?? null }
+      return { id: he.id, name: text(content.name, 60), quantity: content.hold, secured, mine, until, choice: choiceOf(content) }
     }).filter(h => h.secured || h.mine)
     return {
       id, ...product(c), first: all[0].id, choices, title: choices.length ? either.format(choices.map(o => o.name)) : text(c.name, 200), quantity, exact: c.exact === true, want: [1, -1].includes(c.want) ? c.want : 0,
-      removed: c.removed === true, added: Number.isFinite(c.added) ? c.added : e.created_at, remaining, claims: itemClaims, holds, free, ended: forThis.some(x => x.e.pubkey === me && x.until <= now), waiting: unsure.has(id),
+      removed: c.removed === true, added: Number.isFinite(c.added) ? c.added : e.created_at, remaining, claims: itemClaims, holds, free, ended: over ? { name: text(over.name, 60), quantity: over.hold, choice: choiceOf(over) } : null, // this person's own hold, once it's over
+       waiting: unsure.has(id),
     }
   })
     // A gift taken off the list stays visible to anyone who already said they'd get it, or is holding it.

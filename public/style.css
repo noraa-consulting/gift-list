@@ -271,6 +271,8 @@ a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
 .status.bad{background:var(--alert-soft);color:var(--alert);border:1.5px solid var(--alert)}
 .banner{padding:12px 16px;background:var(--alert-soft);color:var(--ink);border-bottom:1.5px solid var(--alert);font-weight:600}
 .own-hint{padding:28px 0 0;color:var(--soft);font-size:.9375rem;max-width:62ch}
+.shop-for{margin-top:28px}
+.shop-for h2 a{color:var(--ink)}
 .mine-lists li{border-top:1px solid var(--line)}
 .mine-lists a{display:flex;flex-wrap:wrap;gap:2px 12px;padding:14px 0;color:var(--ink);font-weight:650;overflow-wrap:anywhere}
 .mine-lists span{font-weight:400;color:var(--soft)}
