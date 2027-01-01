@@ -4,6 +4,14 @@ import { add, answered, between, broken, button, changeIt, choose, dialog, dot, 
 const value = (p, field) => p.getByLabel(fields[field]).inputValue()
 const photo = place => place.locator('img').evaluateAll(all => all.map(i => i.complete && i.naturalWidth > 0))
 
+// The small browser that checks run in always refuses notifications, so this stands in for the browser's part: it allows them when asked, and remembers them.
+const notices = () => {
+  if (!window.isSecureContext) return // an empty tab, before the site opens
+  Object.defineProperty(Notification, 'permission', { get: () => localStorage.asked ? 'granted' : 'default' })
+  Notification.requestPermission = async () => { localStorage.asked = Number(localStorage.asked ?? 0) + 1; return 'granted' }
+  ServiceWorkerRegistration.prototype.showNotification = async (title, { body }) => { sessionStorage.shown = JSON.stringify([...JSON.parse(sessionStorage.shown ?? '[]'), `${title}: ${body}`]) }
+}
+
 export default {
   async 'C11-1'(t) {
     const gifts = [{ name: 'Kite', price: '$30' }, { name: 'Ball', price: '$5' }, { name: 'Drum', price: '' }, { name: 'Sled', price: '$60' }]
@@ -343,19 +351,20 @@ export default {
   },
 
   async 'C12-1'(t) {
-    const { list, maker } = await t.family({ friend: false, maker: { worker: true, permissions: ['notifications'] } }), now = () => text(maker.locator('#knowing-now')), later = (days, hour) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return maker.clock.setFixedTime(d) }
-    const notices = () => maker.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map(n => `${n.title}: ${n.body}`))
+    const { list, maker } = await t.family({ friend: false, maker: { worker: true, setup: notices } }), now = () => text(maker.locator('#knowing-now')), later = (days, hour) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return maker.clock.setFixedTime(d) }
+    const shown = () => maker.evaluate(() => JSON.parse(sessionStorage.shown ?? '[]'))
     await t.check('no note unless they ask', !/covered/.test(await now()))
     await list.pick('Kite', 'Lena'); await choose(maker, { often: 'Every day', tell: true }); await news(maker)
+    t.same('the browser asks them about notifications, once', await maker.evaluate(() => localStorage.asked), '1')
     await t.check('nothing is said about today', async () => /nothing to tell you yet/.test(await now()))
     await later(1, 8); await news(maker); await t.check('nor before 9 the next morning', async () => /nothing to tell you yet/.test(await now()))
     await later(1, 10); await news(maker); await t.check('then it says some are covered, and not which', async () => /Some of your list is covered/.test(await now()) && !await maker.evaluate(() => /Lena/.test(document.documentElement.outerHTML)))
     await list.pick('Lamp'); await list.pick('Cups', '', 4); await news(maker); await t.check('which doesn’t change during the day', async () => /Some of your list is covered/.test(await now()))
-    t.same('a note that’s on the page sends no notification', await notices(), [])
+    t.same('a note that’s on the page sends no notification', await shown(), [])
     await later(2, 10); await news(maker); await t.check('from three, it says how many', async () => /3 gifts on your list are covered/.test(await now()))
     await list.pick('Teapot'); await later(3, 10)
     await home(maker); await maker.reload() // somewhere else on the site, when the next note is due
-    await t.check('elsewhere, it comes as a notification, and never says that everything is covered', async () => JSON.stringify(await notices()) === JSON.stringify(['Family list: 3 gifts on your list are covered.']))
+    await t.check('elsewhere, it comes as a notification, and never says that everything is covered', async () => JSON.stringify(await shown()) === JSON.stringify(['Family list: 3 gifts on your list are covered.']))
   },
 
   async 'C7-1'(t) {
