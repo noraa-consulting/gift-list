@@ -164,7 +164,8 @@ export async function choose(p, { see, day, often, tell, sure }) {
   if (tell !== undefined) await panel.getByRole('switch', { name: 'Also send me a notification on this device' }).setChecked(tell)
   await panel.getByRole('button', { name: 'Save' }).click()
   if (sure) await inDialog(p, sure).click()
-  if (sure !== 'Cancel') await status(p).getByText('Saved').waitFor()
+  // Browsers say a moment later that a box has closed, and only then does the form go back to how it was.
+  if (sure === 'Cancel') await panel.locator('[name=show][value=no]:checked').waitFor(); else await status(p).getByText('Saved').waitFor()
 }
 export const openDetails = p => button(p, 'Change the name, date or look').click()
 export async function paste(t, p, field, words) {
