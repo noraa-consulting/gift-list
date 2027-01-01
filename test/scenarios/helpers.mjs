@@ -155,6 +155,17 @@ export async function pick(p, gift, { who, many = 1, wait = true } = {}) {
   await inDialog(p, 'I’ll get it').click()
   if (wait) await dropIt(p, gift).waitFor()
 }
+// What the maker chooses under “Surprises”. `sure` answers the question that comes before something is shown.
+export async function choose(p, { see, day, often, tell, sure }) {
+  const panel = p.locator('.knowing details'); if (await panel.getAttribute('open') === null) await panel.locator('summary').click()
+  if (see !== undefined) await panel.getByRole('radio', { name: see ? 'Show me what’s bought' : 'Keep it a surprise' }).check()
+  if (day !== undefined) await panel.getByLabel('Day of the event (optional)').fill(day)
+  if (often) await panel.getByRole('radio', { name: often }).check()
+  if (tell !== undefined) await panel.getByRole('switch', { name: 'Also send me a notification on this device' }).setChecked(tell)
+  await panel.getByRole('button', { name: 'Save' }).click()
+  if (sure) await inDialog(p, sure).click()
+  if (sure !== 'Cancel') await status(p).getByText('Saved').waitFor()
+}
 export const openDetails = p => button(p, 'Change the name, date or look').click()
 export async function paste(t, p, field, words) {
   await t.withClipboard(async () => {

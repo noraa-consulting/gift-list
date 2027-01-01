@@ -8,7 +8,7 @@ A gift list anyone can make and share with one link. No accounts, no ads, no aff
 ## Who uses it, and how
 - **The list maker** opens the site, names a list, picks a look, adds gifts, and sends one link to friends and family. They keep a second link, their own, to make changes from another device.
 - **Friends and family** open the link, see what's still needed, and say "I'm getting this", with a name if they like. They can change their mind. They never sign up.
-- **The surprise matters.** The list maker doesn't see who's getting what unless they choose to.
+- **The surprise matters.** The list maker doesn't see who's getting what unless they choose to, or the day they gave for the event has passed.
 
 ## What matters most
 1. **Easy.** Every task should be obvious without instructions, in plain everyday English. Technical words appear only on the page for nerds. When something goes wrong, the message says what happened and what to do.
@@ -29,13 +29,14 @@ A gift list anyone can make and share with one link. No accounts, no ads, no aff
 - C1 Add a gift: optional shop link, name, price, how many, and "something similar is fine" or "this exact one"
 - C2 Pasting a shop link fills in the name when it can, and the price if the shop lets a web page ask (see shops.md; general rules for other shops). Changing a link looks again, and so does opening a gift that only has a drawing
 - C3 Pictures from some shops (see shops.md); a drawing for the rest; "no picture" is possible
-- C4 Change a gift, or take it off the list. Someone who had already picked it still sees it, and is told
+- C4 Change a gift, or take it off the list. Someone who had already picked it still sees it, and is told. The maker can also say they're buying it themselves. Either way, once they've said yes, they're warned if someone may have it covered, without saying who
 - C5 Change the list's name, date, note or look
-- C6 "Show who's getting what", off unless chosen
+- C6 Choose between "Keep it a surprise" and "Show me what's bought". After the day of the event, if they gave one, it shows either way
 - C7 Close the list for good, after confirming. Its contents are erased from the record
 - C8 One gift can be a choice of up to six things. Someone picks which, and the whole gift is taken
 - C9 Say how much each gift is wanted. The most wanted go to the top, and nice-to-haves to the bottom
 - C10 Send a link that shows a colorful picture in chat apps, matching the look
+- C12 Be told every day or every week how many gifts are covered, if they ask for it: never which or who, never the same day, and only "some" while there are few. Also as a notification, while the site is open
 
 **Using a list (friends and family)**
 - F1 See each gift, how many are still needed, and links to shops exactly as they were pasted

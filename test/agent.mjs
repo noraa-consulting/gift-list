@@ -105,7 +105,7 @@ await suite(async check => {
   await use(friend, 'say_not_getting_gift', { gift_id: mugs.gift_id }); check('a friend can change their mind', (await use(friend, 'read_gift_list')).gifts.find(g => g.name === 'Mugs').still_needed === 4)
   const told = (await use(maker, 'read_gift_list')).what_has_been_picked
   await use(friend, 'say_getting_gift', { gift_id: mugs.gift_id, their_name: 'Sam' }); await maker.reload(); await has(maker, 'read_gift_list')
-  check('asked what’s been picked, an assistant learns where the person can look, and nothing else', /switching on “Show who’s getting what”/.test(told) && (await use(maker, 'read_gift_list')).what_has_been_picked === told && await maker.getByText('Show who’s getting what').count() === 1)
+  check('asked what’s been picked, an assistant learns where the person can look, and nothing else', /under “Surprises”/.test(told) && (await use(maker, 'read_gift_list')).what_has_been_picked === told && await maker.getByRole('heading', { name: 'Surprises' }).count() === 1)
   const stay = use(maker, 'close_gift_list'); await maker.waitForSelector('dialog[open]')
   check('before a list is closed, the page says what that means', /including you.*erased.*can’t be undone/.test(await maker.textContent('dialog')))
   await maker.click('dialog button[value=no]'); check('closing waits for the person, who can say no', /keep the list open/.test((await stay).result) && (await use(friend, 'read_gift_list')).gifts.length === 1)

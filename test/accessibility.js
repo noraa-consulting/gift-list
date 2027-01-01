@@ -72,10 +72,12 @@ export async function audit() {
     try { q('[data-act=get][aria-label*=glasses]').click(); q('dialog button[value=yes]').click(); await until(() => q('.unsent')); await run(look + ' friends, not connected') } finally { window.fetch = real; localStorage.removeItem('gift:unsent:' + l.id) }
     localStorage.setItem('gift:own:' + l.id, JSON.stringify(l.own)); localStorage.removeItem('gift:saved:' + l.id)
     location.hash = ''; await until(() => q('#details-form') && !q('#gifts')); location.hash = l.link; await until(() => q('#gift-form h2') && q('#gifts li h3'))
-    q('#spoil').click(); q('#change-open').click(); document.querySelectorAll('details').forEach(d => { d.open = true }); document.querySelectorAll('.link-box').forEach(b => { b.hidden = false }); await run(look + ' own list')
+    q('.knowing details').open = true; q('[name=often][value=week]').click(); q('[name=show][value=yes]').click(); q('#knowing-form button').click(); await run(look + ' asking before showing')
+    q('dialog button[value=yes]').click(); await until(() => /You can see/.test(q('#knowing-now').textContent) && q('.state')); q('#change-open').click(); document.querySelectorAll('details').forEach(d => { d.open = true }); document.querySelectorAll('.link-box').forEach(b => { b.hidden = false }); await run(look + ' own list')
     if (look === 'general') for (const which of ['list', 'own']) { q('#qr-' + which).click(); await until(() => q('.for-print[open]')); await run('QR code, ' + which); q('dialog').close('no') }
     q('[data-act=edit][aria-label*=bowl]').click(); await until(() => document.querySelectorAll('.choice-form').length === 2); q('[data-more]').click(); await run(look + ' choices form'); q('[data-cancel]').click()
     q('[data-act=remove]').click(); await run(look + ' confirm'); q('dialog').close('no')
+    q('[data-act=own][aria-label*=glasses]').click(); q('dialog button[value=yes]').click(); await until(() => /Someone may/.test(q('dialog[open] h2')?.textContent)); await run(look + ' warning'); q('dialog').close('no')
   }
   location.hash = '#list-broken'; await until(() => q('h1')?.textContent.startsWith('This link')); await run('message page')
   return { width: innerWidth, screens, bad: [...new Set(bad)], maybe: [...maybe], lowest: contrast }

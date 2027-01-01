@@ -6,6 +6,7 @@
 //   list.claim / hold / withdraw                                    (friends and family)
 import { finalizeEvent, generateSecretKey, getPublicKey, verifyEvent } from './vendor/sign.js'
 import { CLAIM, ITEM, LIST, MAX_BATCH, MAX_CHANGES, accessOf, isDelete, isNewer, keyOf, listIdFor, newestOf, wellFormed } from './rules.js'
+import { realDay } from './covered.js'
 import { sha } from './record.js'
 import { editLink, listLink, openBox, readLink } from './secret.js'
 
@@ -264,7 +265,8 @@ export function replay(entries, me = null, unsent = new Set(), now = Date.now() 
   const claims = of(CLAIM).filter(x => validQuantity(x.content.quantity)) // 0 = changed their mind
   const held = of(CLAIM).filter(x => x.content.quantity === 0 && validQuantity(x.content.hold) && Number.isFinite(x.content.until)).map(x => ({ ...x, until: Math.min(x.content.until, x.e.created_at + HOLD) })) // nobody can hold one for longer
   const d = of(LIST).at(-1)?.content ?? {}
-  const details = { title: text(d.title, 80), when: text(d.when, 80), note: text(d.note, 300), look: text(d.look, 20), theme: text(d.theme, 40), years: Number.isInteger(d.years) ? d.years : null }
+  const details = { title: text(d.title, 80), when: text(d.when, 80), note: text(d.note, 300), look: text(d.look, 20), theme: text(d.theme, 40), years: Number.isInteger(d.years) ? d.years : null,
+    day: realDay(d.day), show: d.show === true } // the day of the event, and whether the maker wants to see what's bought before it's over (see covered.js)
 
   const unsure = new Set(entries.filter(x => unsent.has(x.e.id)).map(x => x.e.kind === CLAIM ? x.content.itemId : x.e.tags[0][1]))
 
@@ -276,7 +278,7 @@ export function replay(entries, me = null, unsent = new Set(), now = Date.now() 
     const itemClaims = claims.filter(x => x.content.itemId === id && !seen.has(x.e.pubkey) && seen.add(x.e.pubkey)).map(({ e: ce, content }) => {
       const secured = Math.min(content.quantity, remaining)
       remaining -= secured
-      return { id: ce.id, name: text(content.name, 60), quantity: content.quantity, secured, mine: ce.pubkey === me, choice: all.find(o => o.id === (content.choice ?? 'first')) ?? null } // secured < quantity: someone got there first
+      return { id: ce.id, at: ce.created_at, name: text(content.name, 60), quantity: content.quantity, secured, mine: ce.pubkey === me, choice: all.find(o => o.id === (content.choice ?? 'first')) ?? null } // secured < quantity: someone got there first
     })
     // Whoever is getting it comes before anyone who only means to. `remaining` counts what nobody is getting yet, `free` what this person could still take.
     let left = remaining, free = remaining

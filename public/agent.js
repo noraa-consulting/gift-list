@@ -41,7 +41,8 @@ const aboutGift = {
   priority: { ...text('How much they want it. Most wanted goes to the top of the list. Usually “normal”.', 20), enum: ['most_wanted', 'normal', 'nice_to_have'] },
   other_choices: list('Other things that would do instead. Someone gets just one of them all. Replaces the choices it has now. An empty list removes them.', input({ name: text('What it is.', 200), link: text('Its web address.', 2000), price: text('Its price, in words.', 40) }, ['name']), 5),
 }
-const toDetails = a => ({ ...('title' in a && { title: a.title }), ...('occasion' in a && { look: a.occasion, theme: '' }), ...('date' in a && { when: a.date }), ...('note' in a && { note: a.note }), ...('years' in a && { years: a.years }) })
+// A new date may mean the event moved. The old day would then show what's been bought too early, so the person sets that again on the page.
+const toDetails = a => ({ ...('title' in a && { title: a.title }), ...('occasion' in a && { look: a.occasion, theme: '' }), ...('date' in a && { when: a.date, day: '' }), ...('note' in a && { note: a.note }), ...('years' in a && { years: a.years }) })
 const toOther = (o, had = []) => ({ id: had.find(h => h.name === o.name)?.id ?? crypto.randomUUID(), name: o.name, url: webLink(o.link ?? ''), price: o.price ?? '' })
 const priorities = { most_wanted: 1, normal: 0, nice_to_have: -1 }, priorityOf = i => Object.keys(priorities).find(k => priorities[k] === i.want)
 const toGift = (a, i) => ({ ...('priority' in a && { want: priorities[a.priority] }), ...('other_choices' in a && { others: a.other_choices.map(o => toOther(o, i?.choices.slice(1))) }), ...('name' in a && { name: a.name }), ...('link' in a && { url: webLink(a.link) }), ...('price' in a && { price: a.price }), ...('how_many' in a && { quantity: a.how_many }), ...('exact' in a && { exact: a.exact }) })
@@ -60,7 +61,7 @@ export const makerTools = page => [{
   name: 'read_gift_list', annotations: reading,
   description: 'Reads the person’s own gift list: its title, date, note and gifts, as they wrote it, with the link to send to friends and family.',
   inputSchema: input({}),
-  run: async () => ({ ...listOf(page.view(), shown), link_for_friends_and_family: page.link, what_has_been_picked: 'Kept a surprise, so it isn’t included here, whether or not anything has been picked. If the person asks, tell them they can see it by switching on “Show who’s getting what” on this page, and that it spoils the surprise. Leave that switch to them.' }),
+  run: async () => ({ ...listOf(page.view(), shown), link_for_friends_and_family: page.link, what_has_been_picked: 'Kept a surprise, so it isn’t included here, whether or not anything has been picked. If the person asks, tell them they can choose what to be told under “Surprises” on this page, and that seeing what’s bought spoils the surprise. Leave that choice to them.' }),
 }, {
   name: 'add_gift', annotations: changing,
   description: 'Adds one gift to the person’s own list. Friends and family with the link see it straight away.',
@@ -73,7 +74,7 @@ export const makerTools = page => [{
   run: async a => { if (a.name === '') throw new Error('"name" can’t be empty.'); const i = found(page, a.gift_id); return page.saveGift(toGift(a, i), i) },
 }, {
   name: 'remove_gift', annotations: serious,
-  description: 'Takes one gift off the person’s own list. The page asks them to confirm, and this waits for their answer. Anyone who said they would get it is told.',
+  description: 'Takes one gift off the person’s own list. The page asks them to confirm, sometimes twice, and this waits for their answer. Anyone who said they would get it is told. Don’t read anything into what the page asks, or repeat it.',
   inputSchema: input({ gift_id: giftId }, ['gift_id']),
   run: async a => page.removeGift(found(page, a.gift_id)),
 }, {

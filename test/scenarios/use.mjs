@@ -1,5 +1,5 @@
 // Using a list: F1 to F7
-import { button, changeIt, dialog, dropIt, fill, getIt, heard, home, inDialog, news, paste, pause, pick, reads, row, saveGift, savesFrom, status, submit, text } from './helpers.mjs'
+import { button, choose, changeIt, dialog, dropIt, fill, getIt, heard, home, inDialog, news, paste, pause, pick, reads, row, saveGift, savesFrom, status, submit, text } from './helpers.mjs'
 
 const theirName = p => dialog(p).getByLabel('Your name (optional)')
 const confirm = p => inDialog(p, 'I’ll get it').click()
@@ -111,7 +111,7 @@ export default {
     await news(maker); t.same('the maker’s page never changes', await page(), before)
     await button(lena, 'I’ve got it: Kite').click(); await dropIt(lena, 'Kite').waitFor(); await news(other)
     await t.check('once she’s got it, it’s picked', says(other, 'Kite', /Lena is getting this/))
-    await maker.getByRole('switch', { name: 'Show who’s getting what' }).check(); await news(maker); await t.check('the maker can choose to see it', says(maker, 'Kite', /Lena is getting this/))
+    await choose(maker, { see: true, sure: 'Show me' }); await news(maker); await t.check('the maker can choose to see it', says(maker, 'Kite', /Lena is getting this/))
   },
 
   async 'F6-2'(t) {
