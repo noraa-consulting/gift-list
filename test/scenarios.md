@@ -157,6 +157,11 @@ Rules for all of them:
 - Steps: Another device of the maker changes its price, and this page hasn't heard yet. Change its name here. Then change a gift that the other device has just taken off.
 - Expect: The new price and the new name are both kept. The gift that was taken off stays off.
 
+**C4-7** · C4 · F · must · several browsers
+- Start: Family list, with Kite picked by the friend as "Lena".
+- Steps: Take off Kite and a gift nobody picked, cancelling at each question, then confirm. Do the same with "I'm buying this myself", and with a gift on hold.
+- Expect: The first question is the same for both gifts. Only after yes does it warn that someone may have it covered, without saying who. The maker can still keep it. A gift nobody picked comes off at once.
+
 **C11-1** · C11 · F · should · one browser
 - Start: A list with four gifts, one without a price, open to its maker and a friend.
 - Steps: As the friend, sort by price, then by name. Give a lowest and highest price. Press "I’m not sure what to get". Then give a range with nothing in it. As the maker, sort and give a highest price.
@@ -194,8 +199,18 @@ Rules for all of them:
 
 **C6-1** · C6 · F · must · several browsers
 - Start: Family list. The friend picks Kite as "Lena" and 1 of the Cups.
-- Steps: On the maker's page, read everything on screen and in the page itself, including labels only a screen reader reads. Turn on "Show who's getting what", turn it off, then reload.
-- Expect: Before it's on, nothing shows Lena, or that anything has been picked. When on, both picks show. After turning it off, and after a reload, nothing shows again.
+- Steps: On the maker's page, read everything on screen and in the page itself, including labels only a screen reader reads. Under "Surprises", choose "Show me what's bought" and cancel, then do it and confirm. Reload. Choose "Keep it a surprise". Reload.
+- Expect: Before it's confirmed, nothing shows Lena, or that anything has been picked. Then both picks show, also after a reload. Kept a surprise again, nothing shows.
+
+**C6-2** · C6 · F · must · several browsers
+- Start: Family list. The friend picks Kite as "Lena". The maker keeps it a surprise and gives a day three days from now.
+- Steps: Change the date people read. Move the maker's clock to that day, then to the day after.
+- Expect: They're reminded to change the day too. Nothing shows on the day itself. The day after, Lena's pick shows.
+
+**C12-1** · C12 · F · must · several browsers
+- Start: Family list, with notifications allowed.
+- Steps: Ask for a note every day, as a notification too. Gifts are picked. Move the maker's clock to the next mornings, on the list and elsewhere on the site.
+- Expect: Nothing is said the same day, or before 9 the next morning. Then "some", and a number from three. It never changes during the day, never names a gift or a person, and never says everything is covered. The notification comes only when the list isn't in view.
 
 **C7-1** · C7, R7, M5 · F · must · several browsers
 - Start: A spare list, open in two of the maker's tabs and in a friend's browser. The friend has picked something.
@@ -460,13 +475,14 @@ Rules for all of them:
 | C1 | browser (name only), server | C1-1, C1-2, M4-1, R5-1, U-2, U-3, U-5, U-6, U-8, U-9, W-1, W-3, W-5, W-6, W-8, W-11 |
 | C2 | linkname (the rules, not the form) | C2-1, C2-2, C2-3 |
 | C3 | linkname (the rules, not the page) | C2-2, C2-3, C3-1 |
-| C4 | server, replay, a11y (how it looks) | C4-1, C4-2, C4-3, C4-4, F5-1, U-2, U-3, U-4, W-7 |
+| C4 | server, replay, a11y (how it looks) | C4-1, C4-2, C4-3, C4-4, C4-7, F5-1, U-2, U-3, U-4, W-7 |
 | C5 | server (two devices) | C5-1, C5-2, C5-3, M2-1, U-4, W-7 |
-| C6 | a11y (switched on, looks only) | C6-1, U-2 |
+| C6 | a11y (switched on, looks only) | C6-1, C6-2, U-2 |
 | C7 | server, browser (offline only) | C7-1, U-2, W-1, W-4 |
 | C8 | replay, agent, a11y (how it looks) | C8-1 |
 | C9 | replay, agent, a11y (how it looks) | C9-1 |
 | C10 | found (the pages and pictures) | C10-1 |
+| C12 | covered (the rules), a11y (how it looks) | C12-1 |
 | F1 | server, browser, replay | F1-1, F2-2, M1-1, C1-1, U-1, U-5, U-6, U-8, U-9, W-6 |
 | F2 | browser, server, replay | F2-1, F2-2, F4-2, U-1, U-3 to U-6, U-8, W-1 to W-3, W-5 to W-8, W-10, W-11 |
 | F3 | server, replay | F3-1, U-1, U-3, W-2, W-7, W-10 |

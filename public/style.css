@@ -439,3 +439,10 @@ a.btn{display:grid;place-items:center;text-decoration:none;text-align:center}
   .l-corner .paper-head .head-text{min-height:150px}
   .address{font:.8125rem/1.5 ui-monospace,monospace;overflow-wrap:anywhere;margin:2px 0 10px}
 }
+
+/* What the list maker has chosen to know about what's been bought */
+.knowing{padding-bottom:18px}
+.knowing>p{margin-top:6px;max-width:62ch}
+.knowing .form{padding:14px 0 4px}
+.knowing .panel .reveal{border:0;padding:0}
+.knowing .panel .reveal+p{margin:2px 0 0;font-size:.875rem}

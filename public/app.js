@@ -1,5 +1,6 @@
 import { SORTS, arrange, pickOne, pricesOf, within } from './arrange.js'
 import { outage } from './away.js'
+import { dayAfter, isOver, noteOf, noteTime, realDay, sees } from './covered.js'
 import { MOST_CHOICES, SaveError, byId, createList, openList, without } from './store.js'
 import { linkReader, tidyLink } from './linkname.js'
 import { pictureLoads } from './picture.js'
@@ -183,7 +184,7 @@ function giftRow(theme, i, { owner = false, spoil = false, shopping = false, kep
   const choices = i.choices.length > 0 && html`<ul class="choices">${i.choices.map(c => html`<li>${photo(c) && html`<img src="${photo(c)}" ${withoutCookies(photo(c))} alt="">`}<span dir="auto">${linked(c)}</span>${c.price && html`<b>${c.price}</b>`}</li>`)}</ul>`
 
   let act = ''
-  if (owner) act = html`<div class="act"><div><button class="text" data-act="edit" data-id="${i.id}" aria-label="Change ${i.title}">Change</button><button class="text" data-act="remove" data-id="${i.id}" aria-label="Take off the list: ${i.title}">Take off the list</button></div></div>`
+  if (owner) act = html`<div class="act"><div><button class="text" data-act="edit" data-id="${i.id}" aria-label="Change ${i.title}">Change</button><button class="text" data-act="own" data-id="${i.id}" aria-label="I’m buying this myself: ${i.title}">I’m buying this myself</button><button class="text" data-act="remove" data-id="${i.id}" aria-label="Take off the list: ${i.title}">Take off the list</button></div></div>`
   else if (beaten) act = html`<div class="beaten"><p>${iconAlert}<span>${mine.secured ? `Only ${mine.secured} more ${mine.secured > 1 ? 'were' : 'was'} needed, and you picked ${mine.quantity}.` : 'Someone else got to this first.'} Are you still getting it?</span></p><div class="act"><button class="btn" data-act="drop" data-id="${i.id}" aria-label="No, I’m not getting ${i.title}">No, I’m not</button><button class="btn quiet" data-act="keep" data-id="${mine.id}" data-gift="${i.id}" aria-label="Yes, I still am getting ${i.title}">Yes, I still am</button></div></div>`
   else if (changed) act = html`<div class="beaten"><p>${iconAlert}<span>This was changed after you picked it.${changed} Please check it before you buy it.</span></p><div class="act"><button class="btn" data-act="checked" data-id="${i.id}" aria-label="OK, I’m still getting it: ${i.title}">OK, I’m still getting it</button><button class="btn quiet" data-act="drop" data-id="${i.id}" aria-label="I’m not getting this: ${i.title}">I’m not getting this</button></div></div>`
   else if (mine) act = html`<div class="act"><button class="btn quiet" data-act="drop" data-id="${i.id}" aria-label="${i.removed ? 'OK, I won’t get it' : 'I’m not getting this'}: ${i.title}">${i.removed ? 'OK, I won’t get it' : 'I’m not getting this'}</button></div>`
@@ -372,7 +373,7 @@ async function openFile(file) {
 document.addEventListener('change', ev => { if (ev.target.matches('.open-file') && ev.target.files[0]) { openFile(ev.target.files[0]); ev.target.value = '' } })
 
 // A closed list. The list itself has already cleared what keptHere() holds.
-function forgetList(id) { for (const k of ['own', 'me', 'saved', 'picked']) memory.drop(`${k}:${id}`); remember(id, null) }
+function forgetList(id) { for (const k of ['own', 'me', 'saved', 'picked', 'note']) memory.drop(`${k}:${id}`); remember(id, null) }
 
 /* ---------- Changes made without internet ---------- */
 // Other people's devices. `away` means our site can't be reached, so it's time to look for them elsewhere.
@@ -436,6 +437,52 @@ async function sendOthers() {
   if (shown && !shown.contains(document.activeElement)) put(shown, myLists())
 }
 addEventListener('online', sendOthers)
+
+/* ---------- Notes that gifts are covered, for whoever made the list: see covered.js ---------- */
+// The choices are kept on this device: how often, and whether to show a notification. So is what the newest note said, because a note that
+// changed during the day would show when somebody visited.
+const noteFor = id => ({ often: '', tell: false, said: {}, told: 0, ...memory.get(`note:${id}`, {}) })
+const setNote = (id, change) => memory.set(`note:${id}`, { ...noteFor(id), ...change })
+function newestNote(id, view) {
+  const { often, said } = noteFor(id), at = often && noteTime(often)
+  if (often && said[often]?.at !== at && view.state === 'ok') setNote(id, { said: { ...said, [often]: { at, text: noteOf(view.items, at) } } })
+  return noteFor(id).said[often]
+}
+const canNotify = 'Notification' in window && 'serviceWorker' in navigator
+const mayNotify = () => canNotify && Notification.permission === 'granted'
+const askToNotify = async () => { try { return mayNotify() || await Notification.requestPermission() === 'granted' } catch { return false } }
+// Shows notes that are due as notifications. Our server has no part in this: it would have to know which list is whose. So it only
+// works while the site is open, if only in a tab behind others. They come at every set time, whether or not anything was just bought.
+let noting = false
+async function sendNotes() {
+  if (noting || !mayNotify()) return
+  noting = true
+  try {
+    for (const [id, l] of Object.entries(memory.get('lists', {}))) {
+      const own = memory.get(`own:${id}`), { often, tell, told } = noteFor(id)
+      if (!own || !often || !tell || told === noteTime(often) || (id === openId && !document.hidden)) continue // the open page shows it itself
+      try {
+        const view = await (await openList(await readLink(editLink(toBytes(own))), { others: visitors((await helping).pieces), ...keptHere(id) })).load()
+        if (view.state !== 'ok') continue // tried again in a few minutes
+        const note = newestNote(id, view)
+        if (noteFor(id).told === note?.at) continue // another tab was quicker
+        setNote(id, { told: note?.at })
+        if (!note?.text || sees(view.details)) continue
+        await (await navigator.serviceWorker.getRegistration())?.showNotification(view.details.title || 'Gift list', { body: note.text, tag: `note-${id}`, icon: 'previews/icon.png', data: { url: new URL(l.link, home()).href } })
+      } catch (err) { console.warn(err) }
+    }
+  } finally { noting = false }
+}
+setInterval(sendNotes, 5 * 60_000)
+
+const choose = (name, value, label) => html`<label><input type="radio" name="${name}" value="${value}">${label}</label>`
+const knowing = html`<section class="knowing" aria-labelledby="knowing-title"><h2 class="form-title" id="knowing-title">Surprises</h2><p id="knowing-now" role="status"></p>
+  <details class="panel"><summary>Choose what we tell you</summary><form class="form" id="knowing-form">
+    <fieldset class="pick wide"><legend>Before the event</legend>${choose('show', 'no', 'Keep it a surprise')}${choose('show', 'yes', 'Show me what’s bought')}</fieldset>
+    <label class="field wide">Day of the event (optional)<input type="date" name="day"><small>From the day after, you’ll see who got what, whichever you chose above.</small></label>
+    <fieldset class="pick wide"><legend>Tell me how many gifts are covered</legend>${choose('often', '', 'Don’t tell me')}${choose('often', 'day', 'Every day')}${choose('often', 'week', 'Every week')}<small>We never say which gifts, or who’s getting them. We leave out anything from the same day, so you can’t tell who just visited.</small></fieldset>
+    ${canNotify && html`<div class="wide"><label class="reveal"><input type="checkbox" role="switch" name="tell" aria-describedby="tell-about"><span>Also send me a notification on this device</span></label><p id="tell-about">Only while this site is open in your browser. It can be in a tab behind others.</p></div>`}
+    <button class="btn wide">Save</button></form></details></section>`
 
 // Gifts show a drawing until their picture is known to load. Each is tried once per visit.
 const photo = i => !i.noPicture && photos.get(pictureOf(i)) ? pictureOf(i) : ''
@@ -553,7 +600,7 @@ async function listPage(info, turn) {
   if (view.state === 'offline' && !view.items.length && !view.details) return messagePage('Can’t open the list right now', 'Check your internet connection, then try again.', true)
 
   const find = itemId => view.items.find(i => i.id === itemId)
-  const spoil = () => !!$('#spoil')?.checked
+  const spoil = () => owner && sees(view.details)
   const picks = () => memory.get(`picked:${id}`, {}), notePick = (i, on = true) => { const { [i.id]: _, ...rest } = picks(); memory.set(`picked:${id}`, on ? { ...rest, [i.id]: picked(i) } : rest) }
   let renew = () => {}, formHas = view.details // the form for the list's name, and the details it was last given
   function draw() {
@@ -573,7 +620,7 @@ async function listPage(info, turn) {
     if ($('#banner').textContent !== text) $('#banner').textContent = text // the same words aren't read out twice
     $('#doubt').hidden = view.honest !== false && !pieces.lied
     const noted = owner ? {} : picks()
-    if (owner) { $('#title').textContent = d.title || 'Gift list'; renew(formHas, d); formHas = d }
+    if (owner) { $('#title').textContent = d.title || 'Gift list'; renew(formHas, d); formHas = d; drawKnowing() }
     else {
       for (const i of view.items) if (!noted[i.id] && i.claims.some(c => c.mine)) { notePick(i); noted[i.id] = picked(i) } // picked before this was kept
       redraw($('#header'), header(d))
@@ -594,8 +641,39 @@ async function listPage(info, turn) {
     if ($('#left-out').textContent !== left) $('#left-out').textContent = left
     redraw($('#gifts'), shown.length ? shown.map(i => giftRow(theme, i, { owner, spoil: spoil(), kept, picks: noted, photo })) : !view.items.length && owner ? html`<li class="empty">Nothing here yet. Add your first gift.</li>` : '')
   }
+  // What the maker has chosen to know, and the newest note about how many gifts are covered.
+  let knowingTyped = false
+  const longDay = (d, more) => new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long', ...more }).format(d)
+  function drawKnowing() {
+    const { show, day } = view.details, { often, tell } = noteFor(id), note = newestNote(id, view), form = $('#knowing-form')
+    const first = spoil() ? isOver(day) ? 'The event is over, so you can see who got what.' : 'You can see what’s been bought.' : `We’re keeping what’s been bought a surprise${day ? ` until ${longDay(dayAfter(day), { year: 'numeric' })}` : ''}.`
+    const then = spoil() || !often ? '' : view.items.length === 1 ? ' With only one gift on your list, saying more would give it away.' : !note ? '' : note.text ? ` ${note.text} That’s up to the end of ${longDay(new Date((note.at - 1) * 1000), { weekday: 'long' })}.` : ' There’s nothing to tell you yet.'
+    if ($('#knowing-now').textContent !== first + then) $('#knowing-now').textContent = first + then
+    if (note && !document.hidden) setNote(id, { told: note.at }) // it's on the page, so it needs no notification
+    if (knowingTyped) return
+    form.elements.show.value = show ? 'yes' : 'no'; form.elements.day.value = day; form.elements.often.value = often
+    if (canNotify) form.elements.tell.checked = tell && mayNotify()
+  }
+  function wireKnowing() {
+    const form = $('#knowing-form')
+    form.oninput = () => { knowingTyped = true }
+    form.onsubmit = async e => {
+      e.preventDefault()
+      const f = Object.fromEntries(new FormData(form)), next = { show: f.show === 'yes', day: realDay(f.day) }, tell = !!f.tell
+      if (tell && !f.often) return say('To get a notification, choose every day or every week first.', true)
+      const allowed = !tell || await askToNotify()
+      if (turn !== current) return
+      const save = () => act('knowing', async () => {
+        setNote(id, { often: f.often, tell: tell && allowed })
+        knowingTyped = false
+        if (next.show !== view.details.show || next.day !== view.details.day) { await refresh(); await list.saveDetails({ ...view.details, ...next }) }
+      }, allowed ? 'Saved.' : 'Saved, but your browser is blocking notifications from this site. You can allow them in its settings.')
+      if (!sees(next) || spoil()) return save()
+      ask({ title: 'Show what’s been bought?', text: `${next.show ? '' : 'That day has passed. '}You’ll see which gifts are taken and who’s getting them, so it won’t be a surprise any more.`, yes: 'Show me', run: save, no: () => { knowingTyped = false; drawKnowing() } })
+    }
+  }
   const unfilter = () => { if ($('#from').value || $('#to').value) { $('#from').value = $('#to').value = ''; drawGifts() } }
-  const looksLike = () => JSON.stringify([view, gone.meeting]) // drawn again only when this changes
+  const looksLike = () => JSON.stringify([view, gone.meeting, spoil()]) // drawn again only when this changes
   async function refresh() {
     const n = ++loads, next = await list.load()
     if (turn !== current || n !== loads) return
@@ -604,7 +682,7 @@ async function listPage(info, turn) {
     const was = view
     view = next
     const now = looksLike()
-    if (now !== before) { before = now; draw() }
+    if (now !== before) { before = now; draw() } else if (owner) drawKnowing() // a new note may be due
     loadPhotos(view.items)
     tell(was)
   }
@@ -637,7 +715,7 @@ async function listPage(info, turn) {
           <div class="act"><button class="btn" id="copy-own" type="button">Copy my own link</button><a class="btn quiet" id="mail-own">Email it to myself</a><button class="btn quiet" id="qr-own" type="button">Print it as a QR code</button></div>${linkBox('own-box', 'Your own link')}</details>
       </div>
       <div class="wrap maker-main"><div><form class="form" id="gift-form"></form></div>
-      <div class="maker-list"><label class="reveal"><input type="checkbox" role="switch" id="spoil"><span>Show who’s getting what (this spoils the surprise)</span></label>${arrangeBar(true)}<ul id="gifts"></ul></div></div>
+      <div class="maker-list">${knowing}${arrangeBar(true)}<ul id="gifts"></ul></div></div>
       <div class="wrap">${filePart}
         <section class="part"><div><h2>Finished with it?</h2><p>Once a list is closed, nobody can open it again, including you. It can’t be undone. We erase what’s in it. Scrambled copies that other people’s devices already hold may stay there, but only someone with the link could read them.</p></div><div class="act"><button class="btn final" id="delete" type="button">Close this list</button></div></section></div>${foot()}${status}<dialog class="dialog"></dialog>`)
     const ownUrl = home() + editLink(info.ownerKey)
@@ -649,8 +727,7 @@ async function listPage(info, turn) {
     $('#qr-list').onclick = () => friendsCode()
     friendsCode = () => showCode({ link: shareAt(themeOf(view.details)) + link, what: 'For friends and family', about: 'Anyone who scans this can see your list and say what they’re getting. You could put it on an invitation.', onPaper: 'Scan this to see the list, and say what you’re getting so no one else buys the same thing.' })
     $('#qr-own').onclick = () => showCode({ link: ownUrl, what: 'Your own link. Don’t share it.', about: 'Scan this to change your list from another phone or computer. Keep it somewhere safe and don’t share it: anyone who scans it can change your list.', spare: COPY + editLink(info.ownerKey), kept: savedOwn })
-    $('#spoil').checked = false
-    $('#spoil').onchange = draw
+    wireKnowing()
     $('#delete').onclick = () => askToClose()
     const panel = $('#change'), opener = $('#change-open'), form = $('#details-form')
     const showChange = on => {
@@ -662,7 +739,8 @@ async function listPage(info, turn) {
     form.querySelector('[data-cancel]').onclick = () => { renew(view.details, view.details, true); showChange(false) }
     renew = wireDetails(form, async read => {
       // Looks for changes from other devices first, so saving this form can't undo them.
-      if (!await act('details', async () => { await refresh(); await list.saveDetails(read()) }, 'Saved.') || turn !== current) return
+      const { when, day } = view.details, moved = day && !sees(view.details) && read().when !== when
+      if (!await act('details', async () => { await refresh(); await list.saveDetails({ ...view.details, ...read() }) }, moved ? 'Saved. If the event has moved, change its day under “Surprises” too.' : 'Saved.') || turn !== current) return
       renew(view.details, view.details, true)
       showChange(false)
     }, view.details)
@@ -857,8 +935,8 @@ async function listPage(info, turn) {
 
   const dialog = $('dialog')
   let lastPick = null
-  function ask({ title, text, yes, run, no }) {
-    put(dialog, html`<form method="dialog"><h2 id="dialog-title">${title}</h2><p>${text}</p><div class="act"><button class="btn quiet" value="no">Cancel</button><button class="btn" value="yes">${yes}</button></div></form>`)
+  function ask({ title, text, yes, keep = 'Cancel', run, no }) {
+    put(dialog, html`<form method="dialog"><h2 id="dialog-title">${title}</h2><p>${text}</p><div class="act"><button class="btn quiet" value="no">${keep}</button><button class="btn" value="yes">${yes}</button></div></form>`)
     openDialog(run, no)
   }
   // A link as a QR code in the list's own look, to print or save. While this is open, only its page prints (see style.css).
@@ -951,7 +1029,23 @@ async function listPage(info, turn) {
     return mine?.secured ? `Saved. ${mine.secured < mine.quantity ? `Only ${mine.secured} more ${mine.secured > 1 ? 'were' : 'was'} left to hold. ` : ''}You’re holding this until ${until(mine)}.` : 'Someone else got to this first.'
   })
   const drop = i => act(`drop ${i.id}`, async () => { await list.withdraw(i.id); notePick(i, false) }, i.removed ? 'Done.' : 'Done. Someone else can get it now.')
-  const askToRemove = (i, then = {}) => ask({ title: 'Take this off your list?', text: `${quote(i.title)} will disappear from your list. If someone has already said they’ll get it, they’ll be told.`, yes: 'Take it off', run: () => { const done = act(`remove ${i.id}`, async () => { await list.removeItem(i); if (editing === i.id) giftForm() }, 'Taken off your list.'); then.run?.(done) }, no: then.no })
+  // If someone has picked it, or is holding it, the maker is warned, without saying who. That comes only after they've said yes once: otherwise
+  // opening this box and choosing Cancel would be a free way to find out what's been picked. Saying yes to a gift nobody has picked takes it off.
+  function askToRemove(i, then = {}, buying = false) {
+    const takeOff = () => { const done = act(`remove ${i.id}`, async () => { await list.removeItem(i); if (editing === i.id) giftForm() }, 'Taken off your list.'); then.run?.(done) }
+    const warnFirst = async () => {
+      say('One moment…')
+      try { await Promise.race([refresh(), new Promise(r => setTimeout(r, 3000))]) } catch (err) { console.warn(err) } // someone may have picked it just now
+      if (turn !== current) return then.no?.()
+      say('')
+      if (dialog.open) { then.no?.(); return say('That gift is still on your list. Try again to take it off.', true) } // they've opened something else meanwhile
+      const now = find(i.id)
+      if (!now || ![...now.claims, ...now.holds].some(c => c.secured)) return takeOff()
+      ask({ title: 'Someone may have this covered', text: buying ? 'So you may not need to buy it. If you still want to, we’ll take it off your list and they’ll be told.' : `If you still take ${quote(i.title)} off your list, they’ll be told.`, yes: 'Take it off anyway', keep: 'Keep it on my list', run: takeOff, no: then.no })
+    }
+    ask({ ...(buying ? { title: 'Buying this yourself?', text: `Tell us before you buy it. We’ll take ${quote(i.title)} off your list, so no one else gets it too.${i.quantity > 1 ? ' If you’re only buying some of them, choose “Change” and lower how many instead.' : ''}` }
+      : { title: 'Take this off your list?', text: `${quote(i.title)} will disappear from your list. If someone has already said they’ll get it, they’ll be told.` }), yes: 'Take it off', run: warnFirst, no: then.no })
+  }
 
   $('#gifts').onclick = e => {
     const b = e.target.closest('[data-act]')
@@ -965,6 +1059,7 @@ async function listPage(info, turn) {
     else if (b.dataset.act === 'drop') drop(i)
     else if (b.dataset.act === 'edit') giftForm(i)
     else if (b.dataset.act === 'remove') askToRemove(i)
+    else if (b.dataset.act === 'own') askToRemove(i, {}, true)
   }
 
   if (owner) giftForm()
@@ -1036,6 +1131,6 @@ async function route() {
 const announce = () => { const h = $('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }) } }
 let sayNext = '' // a message for the next page
 addEventListener('hashchange', () => route().then(() => { announce(); if (sayNext) { say(sayNext); sayNext = '' } sendOthers() }))
-route().then(() => { help(); sendOthers() })
+route().then(() => { help(); sendOthers(); sendNotes() })
 // Keeps the site itself on this device, so it opens without internet. See sw.js.
 navigator.serviceWorker?.register(trusted.createScriptURL('sw.js')).catch(err => console.warn(err))

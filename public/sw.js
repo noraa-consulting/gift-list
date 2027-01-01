@@ -3,7 +3,7 @@
 // It never touches lists (/api) or anything from another site, such as shop pictures.
 // If this ever has to be switched off, publish an sw.js that deletes this cache and unregisters itself. Don't just remove the file.
 const NAME = 'gift-list-site', WAIT = 5000
-const FILES = ['/agent.js', '/', '/app.js', '/arrange.js', '/art.js', '/away.js', '/cover.js', '/how-it-works', '/linkname.js', '/meet.js', '/nerds', '/nerds.js', '/papers.js', '/picture.js', '/pieces.js', '/qr.js', '/record.js', '/rules.js', '/scan.js', '/secret.js',
+const FILES = ['/agent.js', '/', '/app.js', '/arrange.js', '/art.js', '/away.js', '/cover.js', '/covered.js', '/how-it-works', '/linkname.js', '/meet.js', '/nerds', '/nerds.js', '/papers.js', '/picture.js', '/pieces.js', '/qr.js', '/record.js', '/rules.js', '/scan.js', '/secret.js',
   '/shops.js', '/store.js', '/style.css', '/themes.js', '/themes/index.json', '/vendor/scan.js', '/vendor/sign.js', '/where.js', '/wrap.js'] // a test checks that nothing is missing
 const BASE = new URL(self.registration.scope).pathname.slice(0, -1) // the copy on GitHub lives in a folder
 const nameOf = url => { const { origin, pathname } = new URL(url); return origin === location.origin && pathname.startsWith(`${BASE}/`) ? pathname.slice(BASE.length) : null }
@@ -43,4 +43,11 @@ self.addEventListener('fetch', e => {
       return fresh.status >= 500 && old ? old : fresh
     } catch (err) { if (old) return old; throw err }
   })())
+})
+
+// A note about covered gifts was tapped (see sendNotes in app.js). Its address never leaves this device.
+self.addEventListener('notificationclick', e => {
+  const url = e.notification.data?.url
+  e.notification.close()
+  if (url) e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(open => open.find(c => c.url === url)?.focus() ?? clients.openWindow(url)))
 })

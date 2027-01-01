@@ -53,9 +53,13 @@ Without WebMCP, use the page: fill in "What's the list for?", pick a look, press
 
 **For an invitation or a card,** show the QR code of the friends and family link. Save it in the list's look, or in plain black and white if they're putting it in a design of their own. Printing is a button they press themselves. Their own link has a QR code too, under "Your own link". Never open that one for them: anyone who sees it can change the list.
 
-**Don't spoil the surprise.** Never look up or mention what's been picked. That includes switching on "Show who's getting what", and opening the friends' link in another browser.
+**Don't spoil the surprise.** Never look up or mention what's been picked. That includes choosing "Show me what's bought" or setting the day of the event under "Surprises", and opening the friends' link in another browser.
 
-**If they ask what's been picked,** tell them they can see it by switching on "Show who's getting what" on their list, and that it spoils the surprise. Let them do that themselves.
+**If they ask what's been picked,** tell them they can choose what to be told under "Surprises" on their list. They can hear only how many gifts are covered, or see everything, which spoils the surprise. Let them do that themselves.
+
+**If you change the date,** the day of the event under "Surprises" is cleared, so nothing is shown too early. Tell them they can set it again.
+
+**Taking a gift off** can bring up a second question on the page. Let them answer it, and don't mention what it might mean about other gifts.
 
 **Closing a list can't be undone.** Only do it if they ask. Tell them first that nobody will be able to open it again, including them, and that everything on it is erased. The page asks them to confirm: let them answer that themselves, never press it for them.
 

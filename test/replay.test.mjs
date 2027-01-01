@@ -60,7 +60,7 @@ test('a removed gift is shown only to people who were getting it', () => {
   assert.equal(replay(entries).items.length, 0)
 })
 test('odd or missing details do not break the page', () => {
-  assert.deepEqual(replay([entry(LIST, 'owner', 'list', { title: 5, years: 'x' })]).details, { title: '', when: '', note: '', look: '', theme: '', years: null })
+  assert.deepEqual(replay([entry(LIST, 'owner', 'list', { title: 5, years: 'x' })]).details, { title: '', when: '', note: '', look: '', theme: '', years: null, day: '', show: false })
 })
 
 test('both links open the same list, and the friends link has no editing key', async () => {

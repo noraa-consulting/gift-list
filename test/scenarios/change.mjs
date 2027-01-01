@@ -1,8 +1,16 @@
 // Changing a list: C1 to C10
-import { add, answered, between, broken, button, changeIt, dialog, dot, dropIt, family, fields, fill, gate, getIt, heading, heard, home, inDialog, news, openDetails, order, paste, pick, picture, reads, removeIt, row, saveDetails, saveGift, says, site, status, submit, text, toAdd, toMake } from './helpers.mjs'
+import { add, answered, between, broken, button, changeIt, choose, dialog, dot, dropIt, family, fields, fill, gate, getIt, heading, heard, home, inDialog, news, openDetails, order, paste, pick, picture, reads, removeIt, row, saveDetails, saveGift, says, site, status, submit, text, toAdd, toMake } from './helpers.mjs'
 
 const value = (p, field) => p.getByLabel(fields[field]).inputValue()
 const photo = place => place.locator('img').evaluateAll(all => all.map(i => i.complete && i.naturalWidth > 0))
+
+// The small browser that checks run in always refuses notifications, so this stands in for the browser's part: it allows them when asked, and remembers them.
+const notices = () => {
+  if (!window.isSecureContext) return // an empty tab, before the site opens
+  Object.defineProperty(Notification, 'permission', { get: () => localStorage.asked ? 'granted' : 'default' })
+  Notification.requestPermission = async () => { localStorage.asked = Number(localStorage.asked ?? 0) + 1; return 'granted' }
+  ServiceWorkerRegistration.prototype.showNotification = async (title, { body }) => { sessionStorage.shown = JSON.stringify([...JSON.parse(sessionStorage.shown ?? '[]'), `${title}: ${body}`]) }
+}
 
 export default {
   async 'C11-1'(t) {
@@ -223,7 +231,7 @@ export default {
     await pick(friend, 'Lamp'); await news(other)
     await removeIt(maker, 'Lamp').click(); await inDialog(maker, 'Cancel').click(); await news(maker)
     await t.check('Cancel changes nothing', await row(maker, 'Lamp').isVisible() && !(await list.gift('Lamp')).removed)
-    await removeIt(maker, 'Lamp').click(); await inDialog(maker, 'Take it off').click()
+    await removeIt(maker, 'Lamp').click(); await inDialog(maker, 'Take it off').click(); await inDialog(maker, 'Take it off anyway').click()
     await t.check('it’s gone for the maker', async () => await row(maker, 'Lamp').count() === 0)
     await Promise.all([news(friend), news(other)])
     await t.check('and for someone who hadn’t picked it', async () => await row(other, 'Lamp').count() === 0)
@@ -301,19 +309,62 @@ export default {
   },
 
   async 'C6-1'(t) {
-    const { list, maker, friend } = await t.family(), spoil = maker.getByRole('switch', { name: 'Show who’s getting what' })
+    const { list, maker, friend } = await t.family()
     const everything = async () => ({ kite: await row(maker, 'Kite').evaluate(e => e.outerHTML), cups: await row(maker, 'Cups').evaluate(e => e.outerHTML) }), page = () => maker.evaluate(() => document.documentElement.outerHTML)
     const before = await everything()
     await pick(friend, 'Kite', { who: 'Lena' }); await pick(friend, 'Cups', { who: 'Lena' })
     await list.owner.saveItem({ name: 'Marker', url: '', price: '', quantity: 1, exact: false }); await news(maker); await row(maker, 'Marker').waitFor() // so we know the page has the latest
-    t.same('with the switch off, the page is the same as before anything was picked', await everything(), before)
+    t.same('kept a surprise, the page is the same as before anything was picked', await everything(), before)
     await t.check('and Lena’s name is nowhere in it', !/Lena/.test(await page()))
-    await spoil.check()
-    await t.check('switched on, both picks show', async () => /Lena is getting this/.test(await text(row(maker, 'Kite'))) && /Lena is getting this.*3 of 4 still needed/.test(await text(row(maker, 'Cups'))))
-    await spoil.uncheck()
-    t.same('switched off again, nothing shows', await everything(), before)
+    await choose(maker, { see: true, sure: 'Cancel' }); t.same('it asks first, and Cancel shows nothing', await everything(), before)
+    await choose(maker, { see: true, sure: 'Show me' })
+    await t.check('chosen, both picks show', async () => /Lena is getting this/.test(await text(row(maker, 'Kite'))) && /Lena is getting this.*3 of 4 still needed/.test(await text(row(maker, 'Cups'))))
+    await maker.reload(); await t.check('and still do after a reload', async () => /Lena is getting this/.test(await text(row(maker, 'Kite'))))
+    await choose(maker, { see: false }); t.same('a surprise again, nothing shows', await everything(), before)
     await maker.reload(); await row(maker, 'Marker').waitFor()
-    await t.check('nor after a reload', !await spoil.isChecked() && JSON.stringify(await everything()) === JSON.stringify(before) && !/Lena/.test(await page()))
+    await t.check('nor after a reload', async () => JSON.stringify(await everything()) === JSON.stringify(before) && !/Lena/.test(await page()))
+  },
+
+  async 'C6-2'(t) {
+    const { maker, friend } = await t.family(), lena = () => maker.evaluate(() => /Lena/.test(document.documentElement.outerHTML)), now = text(maker.locator('#knowing-now')), day = n => { const d = new Date(Date.now() + n * 86_400_000); return new Date(d - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10) }
+    await pick(friend, 'Kite', { who: 'Lena' }); await now
+    await choose(maker, { day: day(3) }); await news(maker)
+    await t.check('before the event, it’s a surprise, and the page says until when', async () => !await lena() && /a surprise until /.test(await text(maker.locator('#knowing-now'))))
+    await openDetails(maker); await fill(maker, { when: 'A week later' }); await saveDetails(maker).click()
+    await t.check('changing the date people read is a reminder to change the day too', async () => (await heard(maker)).some(s => /change its day under “Surprises”/.test(s)))
+    await maker.clock.setFixedTime(Date.now() + 3 * 86_400_000); await news(maker); await t.check('nothing shows on the day itself', async () => !await lena())
+    await maker.clock.setFixedTime(Date.now() + 4 * 86_400_000); await news(maker); await t.check('the day after, it shows who got what', async () => /Lena is getting this/.test(await text(row(maker, 'Kite'))) && /The event is over/.test(await text(maker.locator('#knowing-now'))))
+  },
+
+  async 'C4-7'(t) {
+    const { list, maker, friend } = await t.family(), own = gift => button(maker, `I’m buying this myself: ${gift}`), ask = async gift => { await removeIt(maker, gift).click(); const said = (await text(dialog(maker))).replaceAll(gift, ''); await inDialog(maker, 'Cancel').click(); return said }
+    await pick(friend, 'Kite', { who: 'Lena' }); await news(maker)
+    t.same('the first question is the same whether or not someone picked it', await ask('Kite'), await ask('Lamp'))
+    await removeIt(maker, 'Kite').click(); await inDialog(maker, 'Take it off').click()
+    await t.check('then it warns that someone may have it covered, without saying who', async () => { const s = await text(dialog(maker)); return /Someone may have this covered/.test(s) && !/Lena/.test(s) })
+    await inDialog(maker, 'Keep it on my list').click(); await news(maker); await t.check('it can still stay', async () => await row(maker, 'Kite').isVisible() && !(await list.gift('Kite')).removed)
+    await own('Kite').click(); await inDialog(maker, 'Take it off').click(); await t.check('the same goes for buying it themselves', async () => /Someone may have this covered.*may not need to buy it/.test(await text(dialog(maker))))
+    await inDialog(maker, 'Take it off anyway').click(); await status(maker).getByText('Taken off your list.').waitFor(); await news(friend); await t.check('and the friend is told', async () => /taken off the list/.test(await text(row(friend, 'Kite'))))
+    await own('Lamp').click(); await inDialog(maker, 'Take it off').click(); await t.check('a gift nobody picked comes off straight away', async () => await row(maker, 'Lamp').count() === 0 && !await dialog(maker).isVisible())
+    await getIt(friend, 'Teapot').click(); await inDialog(friend, 'Hold it for 3 days').click(); await button(friend, 'Stop holding this: Teapot').waitFor() // the maker's page hasn't heard yet
+    await removeIt(maker, 'Teapot').click(); await inDialog(maker, 'Take it off').click(); await t.check('a gift put on hold just now gets the warning too', async () => /Someone may have this covered/.test(await text(dialog(maker))))
+  },
+
+  async 'C12-1'(t) {
+    const { list, maker } = await t.family({ friend: false, maker: { worker: true, setup: notices } }), now = () => text(maker.locator('#knowing-now')), later = (days, hour) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return maker.clock.setFixedTime(d) }
+    const shown = () => maker.evaluate(() => JSON.parse(sessionStorage.shown ?? '[]'))
+    await t.check('no note unless they ask', !/covered/.test(await now()))
+    await list.pick('Kite', 'Lena'); await choose(maker, { often: 'Every day', tell: true }); await news(maker)
+    t.same('the browser asks them about notifications, once', await maker.evaluate(() => localStorage.asked), '1')
+    await t.check('nothing is said about today', async () => /nothing to tell you yet/.test(await now()))
+    await later(1, 8); await news(maker); await t.check('nor before 9 the next morning', async () => /nothing to tell you yet/.test(await now()))
+    await later(1, 10); await news(maker); await t.check('then it says some are covered, and not which', async () => /Some of your list is covered/.test(await now()) && !await maker.evaluate(() => /Lena/.test(document.documentElement.outerHTML)))
+    await list.pick('Lamp'); await list.pick('Cups', '', 4); await news(maker); await t.check('which doesn’t change during the day', async () => /Some of your list is covered/.test(await now()))
+    t.same('a note that’s on the page sends no notification', await shown(), [])
+    await later(2, 10); await news(maker); await t.check('from three, it says how many', async () => /3 gifts on your list are covered/.test(await now()))
+    await list.pick('Teapot'); await later(3, 10)
+    await home(maker); await maker.reload() // somewhere else on the site, when the next note is due
+    await t.check('elsewhere, it comes as a notification, and never says that everything is covered', async () => JSON.stringify(await shown()) === JSON.stringify(['Family list: 3 gifts on your list are covered.']))
   },
 
   async 'C7-1'(t) {

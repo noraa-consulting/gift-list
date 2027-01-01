@@ -1,5 +1,5 @@
 // About pages: A1. (A2 is part of W-4, and covered by test/browser.mjs, test/server.mjs and test/accessibility.mjs.)
-import { button, getIt, heading, home, inDialog, makeList, news, pick, removeIt, row, saves, site, status, text, toAdd, toMake } from './helpers.mjs'
+import { button, choose, getIt, heading, home, inDialog, makeList, news, pick, removeIt, row, saves, site, status, text, toAdd, toMake } from './helpers.mjs'
 
 // Everything a person could read or hear: words on the page with every part opened, labels, hints and messages.
 const words = async p => {
@@ -29,7 +29,7 @@ export default {
     await list.pick('Kite', 'Sam'); await pick(friend, 'Kite', { wait: false }); await button(friend, 'No, I’m not getting Kite').waitFor(); await read('friend', friend)
     await friend.route(saves, r => r.abort()); await pick(friend, 'Lamp'); await row(friend, 'Lamp').getByText('Not sent yet').waitFor(); await read('friend', friend); await friend.unroute(saves)
     await friend.route(saves, r => (r.request().method() === 'POST' ? r.fulfill({ status: 400, json: {} }) : r.continue())); await button(friend, 'No, I’m not getting Kite').click(); await status(friend).getByText('Something went wrong').waitFor(); await read('friend', friend)
-    await maker.getByRole('switch', { name: 'Show who’s getting what' }).check(); await news(maker); await read('maker', maker)
+    await removeIt(maker, 'Kite').click(); await inDialog(maker, 'Take it off').click(); await read('maker', maker); await inDialog(maker, 'Keep it on my list').click(); await choose(maker, { see: true, sure: 'Show me' }); await news(maker); await read('maker', maker)
     for (const [name, all] of Object.entries(seen)) t.same(`no technical words on the ${name} page`, [...new Set(all.replaceAll(/works like a house key/g, '').match(technical) ?? [])], [])
 
     await start.getByRole('link', { name: 'Who can see what' }).click(); await t.check('“Who can see what” opens at that part', async () => start.url().endsWith('/how-it-works#private') && await start.getByRole('heading', { name: 'What can still be seen?' }).isVisible())
